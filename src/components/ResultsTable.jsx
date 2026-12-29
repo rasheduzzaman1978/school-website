@@ -20,11 +20,13 @@ const toBengaliNumber = (value) => {
 const uniqueValues = (results, key) =>
   [...new Set(results.map((result) => result[key]).filter(Boolean))];
 
-// আইডি সার্চ সহজ করতে: বাংলা সংখ্যা → ইংরেজি, হাইফেন/স্পেস বাদ
+// আইডি সার্চ সহজ করতে: বাংলা সংখ্যা → ইংরেজি, শাখা ক → k, খ → kh, হাইফেন/স্পেস বাদ
 const normalizeSearch = (value) =>
   String(value || "")
     .toLowerCase()
     .replace(/[০-৯]/g, (digit) => "০১২৩৪৫৬৭৮৯".indexOf(digit))
+    .replace(/খ/g, "kh")
+    .replace(/ক/g, "k")
     .replace(/[-\s]/g, "");
 
 const avatarColors = [

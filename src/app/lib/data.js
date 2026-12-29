@@ -5,6 +5,7 @@ const API_URL =
 export const getResults = async () => {
   const res = await fetch(`${API_URL}/results`, {
     cache: "no-store",
+    signal: AbortSignal.timeout(25000),
   });
 
   if (!res.ok) {
@@ -18,6 +19,7 @@ export const getResults = async () => {
 export const getResultById = async (resultId) => {
   const res = await fetch(`${API_URL}/results/${resultId}`, {
     cache: "no-store",
+    signal: AbortSignal.timeout(25000),
   });
 
   if (!res.ok) {

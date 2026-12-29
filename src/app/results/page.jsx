@@ -13,6 +13,8 @@ import { addResult, deleteResult } from "../lib/action";
 import AddResultModal from "@/components/AddResultModal";
 import ResultsTable from "@/components/ResultsTable";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "ফলাফল | গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়",
   description:

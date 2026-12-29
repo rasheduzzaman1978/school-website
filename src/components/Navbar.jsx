@@ -58,6 +58,9 @@ export default function CustomNavbar() {
     { name: "শপথ বাক্য", path: "/oath" },
     { name: "সমাবেশের নিয়মাবলি", path: "/assembly-rules" },
     { name: "ফলাফলের PDF আর্কাইভ", path: "/results/archive" },
+    { name: "বৃত্তি", path: "/scholarship" },
+    { name: "গান", path: "/songs" },
+    { name: "ভিডিও", path: "/videos" },
   ];
   const isOthersActive = othersLinks.some((link) => pathname === link.path);
 

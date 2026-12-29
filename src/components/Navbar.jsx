@@ -6,7 +6,7 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { FaBars, FaTimes } from "react-icons/fa";
+import { FaBars, FaChevronDown, FaTimes } from "react-icons/fa";
 import { FiLogIn } from "react-icons/fi";
 
 import ThemeToggle from "@/components/ThemeToggle";
@@ -26,6 +26,8 @@ export default function CustomNavbar() {
   const router = useRouter();
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isOthersOpen, setIsOthersOpen] = useState(false);
+  const [isMobileOthersOpen, setIsMobileOthersOpen] = useState(false);
 
   // Better Auth Session
   const session = authClient.useSession();
@@ -43,9 +45,21 @@ export default function CustomNavbar() {
     { name: "গ্যালারি", path: "/gallery" },
     { name: "নোটিশ", path: "/notices" },
     { name: "পরামর্শ", path: "/advice" },
-    { name: "অন্যান্য", path: "/others" },
     { name: "যোগাযোগ", path: "/contact" },
   ];
+
+  // অন্যান্য মেনুর পেজসমূহ
+  const othersLinks = [
+    { name: "প্রধান শিক্ষকদের তালিকা", path: "/headteachers" },
+    { name: "এসএমসি সভাপতিদের তালিকা", path: "/smc-chairmen" },
+    { name: "ক্যাচমেন্ট এলাকার ম্যাপ", path: "/catchment-map" },
+    { name: "ছুটির তালিকা ২০২৬", path: "/holidays" },
+    { name: "পরীক্ষার সময়সূচী ২০২৬", path: "/exam-routine" },
+    { name: "শপথ বাক্য", path: "/oath" },
+    { name: "সমাবেশের নিয়মাবলি", path: "/assembly-rules" },
+    { name: "ফলাফলের PDF আর্কাইভ", path: "/results/archive" },
+  ];
+  const isOthersActive = othersLinks.some((link) => pathname === link.path);
 
   // Results Menu Authentication
   const handleResultsClick = (e) => {
@@ -115,7 +129,7 @@ export default function CustomNavbar() {
             className="hidden lg:flex flex-1 gap-1 items-center"
           >
 
-            {navLinks.map((link) => {
+            {navLinks.slice(0, -1).map((link) => {
               const isActive = pathname === link.path;
 
               return (
@@ -140,6 +154,66 @@ export default function CustomNavbar() {
                 </NavbarItem>
               );
             })}
+
+            {/* অন্যান্য ড্রপডাউন */}
+            <NavbarItem>
+              <div
+                className="relative"
+                onMouseEnter={() => setIsOthersOpen(true)}
+                onMouseLeave={() => setIsOthersOpen(false)}
+              >
+                <button
+                  onClick={() => setIsOthersOpen((value) => !value)}
+                  className={`flex items-center gap-1 px-2 xl:px-3 py-2 text-sm font-medium rounded-lg whitespace-nowrap transition-all duration-300 ${
+                    isOthersActive
+                      ? "bg-blue-600 text-white shadow-md"
+                      : "text-slate-700 dark:text-gray-100 hover:text-blue-600 dark:hover:text-sky-400"
+                  }`}
+                >
+                  অন্যান্য
+                  <FaChevronDown
+                    size={10}
+                    className={`transition-transform duration-300 ${
+                      isOthersOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+
+                {isOthersOpen && (
+                  <div className="absolute left-0 top-full z-50 w-64 pt-2">
+                    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white py-2 shadow-xl dark:border-slate-700 dark:bg-[#04122d]">
+                      {othersLinks.map((link) => (
+                        <Link
+                          key={link.path}
+                          href={link.path}
+                          onClick={() => setIsOthersOpen(false)}
+                          className={`block px-5 py-2.5 text-sm transition ${
+                            pathname === link.path
+                              ? "bg-blue-50 font-bold text-blue-700 dark:bg-slate-800 dark:text-sky-300"
+                              : "text-slate-700 hover:bg-slate-50 hover:text-blue-700 dark:text-gray-100 dark:hover:bg-slate-800 dark:hover:text-sky-300"
+                          }`}
+                        >
+                          {link.name}
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </NavbarItem>
+
+            <NavbarItem>
+              <Link
+                href="/contact"
+                className={`px-2 xl:px-3 py-2 text-sm font-medium rounded-lg whitespace-nowrap transition-all duration-300 ${
+                  pathname === "/contact"
+                    ? "bg-blue-600 text-white shadow-md"
+                    : "text-slate-700 dark:text-gray-100 hover:text-blue-600 dark:hover:text-sky-400"
+                }`}
+              >
+                যোগাযোগ
+              </Link>
+            </NavbarItem>
 
           </NavbarContent>
 
@@ -228,7 +302,7 @@ export default function CustomNavbar() {
           <div className="px-4 py-4 space-y-1">
 
             {/* Mobile Navigation Links */}
-            {navLinks.map((link) => {
+            {navLinks.slice(0, -1).map((link) => {
               const isActive = pathname === link.path;
 
               return (
@@ -254,6 +328,57 @@ export default function CustomNavbar() {
 
               );
             })}
+
+            {/* মোবাইলে অন্যান্য মেনু */}
+            <button
+              onClick={() =>
+                setIsMobileOthersOpen((value) => !value)
+              }
+              className={`flex w-full items-center justify-between px-4 py-2 rounded-lg text-sm transition-all ${
+                isOthersActive
+                  ? "bg-blue-600 text-white"
+                  : "text-slate-700 dark:text-gray-100 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-white"
+              }`}
+            >
+              অন্যান্য
+              <FaChevronDown
+                size={10}
+                className={`transition-transform duration-300 ${
+                  isMobileOthersOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            {isMobileOthersOpen &&
+              othersLinks.map((link) => (
+                <Link
+                  key={link.path}
+                  href={link.path}
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    setIsMobileOthersOpen(false);
+                  }}
+                  className={`block px-8 py-2 rounded-lg text-sm transition-all ${
+                    pathname === link.path
+                      ? "bg-blue-600 text-white"
+                      : "text-slate-600 dark:text-gray-300 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-white"
+                  }`}
+                >
+                  {link.name}
+                </Link>
+              ))}
+
+            <Link
+              href="/contact"
+              onClick={() => setIsMenuOpen(false)}
+              className={`block px-4 py-2 rounded-lg text-sm transition-all ${
+                pathname === "/contact"
+                  ? "bg-blue-600 text-white"
+                  : "text-slate-700 dark:text-gray-100 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-white"
+              }`}
+            >
+              যোগাযোগ
+            </Link>
 
             {/* Mobile Authentication */}
             <div className="border-t border-slate-300 dark:border-slate-700 mt-4 pt-4">

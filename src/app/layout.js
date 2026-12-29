@@ -4,6 +4,7 @@ import CustomNavbar from "@/components/Navbar";
 import Providers from "@/components/ThemeProvider";
 import { Geist, Geist_Mono, Noto_Sans_Bengali } from "next/font/google";
 import Footer from "@/components/Footer";
+import FaqChatbot from "@/components/FaqChatbot";
 import { ToastContainer } from "react-toastify";
 
 const geistSans = Geist({
@@ -49,6 +50,7 @@ export default function RootLayout({ children }) {
           </main>
 
           <Footer />
+          <FaqChatbot />
 
           <ToastContainer
             position="top-right"

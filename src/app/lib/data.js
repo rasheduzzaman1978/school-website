@@ -1,5 +1,6 @@
 const API_URL =
-  process.env.SERVER_API_URL || "http://localhost:8000";
+  process.env.SERVER_API_URL ||
+  "https://goyhatta-gps-server.onrender.com";
 
 export const getResults = async () => {
   const res = await fetch(`${API_URL}/results`, {

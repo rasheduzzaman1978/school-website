@@ -1,3 +1,4 @@
+// ফলাফলের সার্ভার Render-এ ডিপ্লয় করা (goyhatta-gps-server)
 const API_URL =
   process.env.SERVER_API_URL ||
   "https://goyhatta-gps-server.onrender.com";

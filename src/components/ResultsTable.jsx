@@ -20,6 +20,13 @@ const toBengaliNumber = (value) => {
 const uniqueValues = (results, key) =>
   [...new Set(results.map((result) => result[key]).filter(Boolean))];
 
+// আইডি সার্চ সহজ করতে: বাংলা সংখ্যা → ইংরেজি, হাইফেন/স্পেস বাদ
+const normalizeSearch = (value) =>
+  String(value || "")
+    .toLowerCase()
+    .replace(/[০-৯]/g, (digit) => "০১২৩৪৫৬৭৮৯".indexOf(digit))
+    .replace(/[-\s]/g, "");
+
 const avatarColors = [
   "from-blue-500 to-indigo-600",
   "from-green-500 to-emerald-600",
@@ -56,12 +63,15 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
 
   const filteredResults = useMemo(() => {
     const query = search.trim().toLowerCase();
+    const normalizedQuery = normalizeSearch(search);
 
     const filtered = results.filter((result) => {
       const matchesSearch =
         !query ||
         String(result.name || "").toLowerCase().includes(query) ||
-        String(result.studentId || "").toLowerCase().includes(query);
+        String(result.studentId || "").toLowerCase().includes(query) ||
+        (normalizedQuery &&
+          normalizeSearch(result.studentId).includes(normalizedQuery));
 
       const matchesClass =
         selectedClass === "সব শ্রেণি" || result.class === selectedClass;

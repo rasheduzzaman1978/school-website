@@ -1,0 +1,363 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
+
+const EXAM_ORDER = [
+  "১ম প্রান্তিক মূল্যায়ন",
+  "২য় প্রান্তিক মূল্যায়ন",
+  "চূড়ান্ত মূল্যায়ন",
+];
+
+const SUBJECT_LABELS = {
+  environment: "পরিবেশ পরিচিতি",
+  bangla: "বাংলা",
+  english: "ইংরেজি",
+  math: "গণিত",
+  science: "বিজ্ঞান",
+  bawobi: "বাংলাদেশ ও বিশ্বপরিচয়",
+  religion: "ধর্ম",
+  others: "অন্যান্য",
+};
+
+const LOWER_ORDER = [
+  "bangla",
+  "english",
+  "math",
+  "environment",
+  "religion",
+  "others",
+];
+const UPPER_ORDER = [
+  "bangla",
+  "english",
+  "math",
+  "science",
+  "bawobi",
+  "religion",
+  "others",
+];
+
+const toBn = (value) => {
+  if (value === null || value === undefined || value === "") return "—";
+  return String(value).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
+};
+
+export default function Marksheet({ current, allResults }) {
+  const [view, setView] = useState("single"); // single | combined
+
+  const studentResults = useMemo(
+    () =>
+      allResults.filter(
+        (r) =>
+          r.studentId === current.studentId &&
+          String(r.academicYear) === String(current.academicYear)
+      ),
+    [allResults, current]
+  );
+
+  const byExam = useMemo(() => {
+    const map = {};
+    for (const exam of EXAM_ORDER) {
+      map[exam] = studentResults.find((r) => r.examName === exam) || null;
+    }
+    return map;
+  }, [studentResults]);
+
+  const isUpper = ["তৃতীয়", "চতুর্থ", "পঞ্চম"].includes(current.class);
+  const subjectOrder = isUpper ? UPPER_ORDER : LOWER_ORDER;
+
+  // তিন পরীক্ষার সম্মিলিত মেধাক্রম: একই শ্রেণি, শাখা ও শিক্ষাবর্ষে
+  // যাদের তিন পরীক্ষারই ফলাফল আছে, তাদের সর্বমোটের ভিত্তিতে
+  const combined = useMemo(() => {
+    const group = allResults.filter(
+      (r) =>
+        r.class === current.class &&
+        r.section === current.section &&
+        String(r.academicYear) === String(current.academicYear)
+    );
+    const totalsByStudent = new Map();
+    for (const r of group) {
+      if (!totalsByStudent.has(r.studentId)) {
+        totalsByStudent.set(r.studentId, { exams: new Set(), sum: 0 });
+      }
+      const entry = totalsByStudent.get(r.studentId);
+      if (!entry.exams.has(r.examName)) {
+        entry.exams.add(r.examName);
+        entry.sum += Number(r.total) || 0;
+      }
+    }
+    const complete = [...totalsByStudent.entries()]
+      .filter(([, v]) => v.exams.size === EXAM_ORDER.length)
+      .map(([studentId, v]) => ({ studentId, sum: v.sum }))
+      .sort((a, b) => b.sum - a.sum);
+
+    const mine = complete.find((s) => s.studentId === current.studentId);
+    if (!mine) return { total: null, position: null, count: complete.length };
+    const position =
+      complete.findIndex((s) => s.sum === mine.sum) + 1;
+    return { total: mine.sum, position, count: complete.length };
+  }, [allResults, current]);
+
+  const roll = String(current.studentId || "").split("-").pop();
+  const hasAllExams = EXAM_ORDER.every((exam) => byExam[exam]);
+
+  const cell =
+    "border border-slate-400 px-3 py-2 text-center dark:border-slate-600";
+  const labelCell = `${cell} bg-slate-50 font-semibold dark:bg-slate-800`;
+
+  return (
+    <div className="mx-auto w-full max-w-4xl px-4 py-8">
+      {/* নিয়ন্ত্রণ বোতাম (প্রিন্টে আসবে না) */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <Link
+          href="/results"
+          className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
+        >
+          ← ফলাফলের তালিকা
+        </Link>
+
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => setView("single")}
+            className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
+              view === "single"
+                ? "bg-green-700 text-white"
+                : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
+            }`}
+          >
+            শুধু এই পরীক্ষা
+          </button>
+          <button
+            onClick={() => setView("combined")}
+            className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
+              view === "combined"
+                ? "bg-green-700 text-white"
+                : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
+            }`}
+          >
+            তিন পরীক্ষা একত্রে
+          </button>
+          <button
+            onClick={() => window.print()}
+            className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
+          >
+            🖨️ প্রিন্ট করুন
+          </button>
+        </div>
+      </div>
+
+      {/* নম্বরপত্র */}
+      <div
+        id="print-area"
+        className="rounded-2xl border border-slate-300 bg-white p-6 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-[#04122d] dark:text-white sm:p-10 print:rounded-none print:border-0 print:shadow-none"
+      >
+        {/* হেডার */}
+        <div className="flex items-center justify-center gap-4 text-center">
+          <Image
+            src="/logo.jpg"
+            width={64}
+            height={64}
+            alt="বিদ্যালয়ের লোগো"
+            className="rounded-full border border-yellow-400"
+          />
+          <div>
+            <h1 className="text-xl font-bold leading-tight text-green-800 dark:text-green-300 sm:text-3xl">
+              গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়
+            </h1>
+            <p className="mt-1 text-xs sm:text-sm">
+              গ্রাম: পারকুল, ডাকঘর: গয়হাট্টা-৬৭৬২, উপজেলা: উল্লাপাড়া,
+              জেলা: সিরাজগঞ্জ।
+            </p>
+            <p className="text-xs sm:text-sm">
+              EMIS Code: 91115010701, School Code: 117853
+            </p>
+            <p className="text-xs sm:text-sm">
+              Email: ggps1929@gmail.com, Mobile: 01716-651946
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 border-t-[3px] border-green-800" />
+
+        <div className="mt-5 text-center">
+          <span className="inline-flex items-center justify-center rounded-md border-2 border-green-700 px-8 py-1.5 text-lg font-bold tracking-wide text-green-800 dark:text-green-300">
+            নম্বরপত্র
+          </span>
+          <p className="mt-3 font-semibold text-red-600">
+            {view === "single"
+              ? `${current.examName} • ${toBn(current.academicYear)}`
+              : `১ম প্রান্তিক মূল্যায়ন + ২য় প্রান্তিক মূল্যায়ন + চূড়ান্ত মূল্যায়ন • ${toBn(current.academicYear)}`}
+          </p>
+        </div>
+
+        {/* শিক্ষার্থীর তথ্য */}
+        <table className="mt-6 w-full border-collapse text-sm sm:text-base">
+          <tbody>
+            <tr>
+              <td className={labelCell}>নাম</td>
+              <td className={cell}>{current.name}</td>
+              <td className={labelCell}>শ্রেণি</td>
+              <td className={cell}>{current.class}</td>
+              <td className={labelCell}>রোল</td>
+              <td className={cell}>{toBn(Number(roll) || roll)}</td>
+              <td className={labelCell}>শাখা</td>
+              <td className={cell}>{current.section}</td>
+            </tr>
+            <tr>
+              <td className={labelCell}>আইডি</td>
+              <td className={cell} colSpan={3}>
+                {current.studentId}
+              </td>
+              <td className={labelCell}>শিক্ষাবর্ষ</td>
+              <td className={cell}>{toBn(current.academicYear)}</td>
+              <td className={labelCell}>উপস্থিতি</td>
+              <td className={cell}>{current.attendance || "—"}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        {/* নম্বর */}
+        {view === "single" ? (
+          <table className="mt-5 w-full border-collapse text-sm sm:text-base">
+            <thead>
+              <tr>
+                <th className={labelCell}>বিষয়সমূহ</th>
+                <th className={labelCell}>{current.examName}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {subjectOrder.map((subject) => (
+                <tr key={subject}>
+                  <td className={`${cell} text-left`}>
+                    {SUBJECT_LABELS[subject]}
+                  </td>
+                  <td className={cell}>
+                    {toBn(current.subjects?.[subject] ?? "—")}
+                  </td>
+                </tr>
+              ))}
+              <tr className="font-bold">
+                <td className={`${cell} text-left`}>মোট</td>
+                <td className={cell}>{toBn(current.total)}</td>
+              </tr>
+              <tr className="font-bold">
+                <td className={`${cell} text-left`}>বর্তমান অবস্থান</td>
+                <td className={cell}>{toBn(current.position)}</td>
+              </tr>
+            </tbody>
+          </table>
+        ) : (
+          <>
+            <table className="mt-5 w-full border-collapse text-sm sm:text-base">
+              <thead>
+                <tr>
+                  <th className={labelCell}>বিষয়সমূহ</th>
+                  {EXAM_ORDER.map((exam) => (
+                    <th key={exam} className={labelCell}>
+                      {exam}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {subjectOrder.map((subject) => (
+                  <tr key={subject}>
+                    <td className={`${cell} text-left`}>
+                      {SUBJECT_LABELS[subject]}
+                    </td>
+                    {EXAM_ORDER.map((exam) => (
+                      <td key={exam} className={cell}>
+                        {toBn(byExam[exam]?.subjects?.[subject] ?? "—")}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+                <tr className="font-bold">
+                  <td className={`${cell} text-left`}>মোট</td>
+                  {EXAM_ORDER.map((exam) => (
+                    <td key={exam} className={cell}>
+                      {toBn(byExam[exam]?.total ?? "—")}
+                    </td>
+                  ))}
+                </tr>
+                <tr className="font-bold">
+                  <td className={`${cell} text-left`}>বর্তমান অবস্থান</td>
+                  {EXAM_ORDER.map((exam) => (
+                    <td key={exam} className={cell}>
+                      {toBn(byExam[exam]?.position ?? "—")}
+                    </td>
+                  ))}
+                </tr>
+                <tr className="bg-green-50 font-bold dark:bg-green-900/30">
+                  <td className={`${cell} text-left`}>সর্বমোট</td>
+                  <td className={cell} colSpan={3}>
+                    {combined.total !== null
+                      ? toBn(combined.total)
+                      : toBn(
+                          EXAM_ORDER.reduce(
+                            (sum, exam) =>
+                              sum + (Number(byExam[exam]?.total) || 0),
+                            0
+                          )
+                        )}
+                  </td>
+                </tr>
+                <tr className="bg-green-50 font-bold dark:bg-green-900/30">
+                  <td className={`${cell} text-left`}>
+                    সম্মিলিত মেধাক্রম
+                  </td>
+                  <td className={cell} colSpan={3}>
+                    {combined.position !== null
+                      ? toBn(combined.position)
+                      : "—"}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            {!hasAllExams && (
+              <p className="mt-3 text-center text-sm text-amber-600 print:hidden">
+                এই শিক্ষার্থীর তিন পরীক্ষার সব ফলাফল এখনো যোগ হয়নি, তাই
+                সম্মিলিত মেধাক্রম দেখানো যাচ্ছে না।
+              </p>
+            )}
+          </>
+        )}
+
+        {/* স্বাক্ষর */}
+        <div className="mt-20 grid grid-cols-3 gap-6 text-center text-xs sm:text-sm">
+          <div>
+            <div className="mx-auto mb-2 w-full max-w-[160px] border-t border-slate-700 dark:border-slate-300" />
+            <p>অভিভাবকের স্বাক্ষর</p>
+          </div>
+          <div>
+            <div className="mx-auto mb-2 w-full max-w-[160px] border-t border-slate-700 dark:border-slate-300" />
+            <p>শ্রেণি শিক্ষকের স্বাক্ষর</p>
+          </div>
+          <div>
+            <div className="mx-auto mb-2 w-full max-w-[160px] border-t border-slate-700 dark:border-slate-300" />
+            <p className="font-bold">মোঃ রাশেদুজ্জামান</p>
+            <p>প্রধান শিক্ষক (ভারপ্রাপ্ত)</p>
+            <p>গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়</p>
+          </div>
+        </div>
+      </div>
+
+      <style>{`
+        @page { size: A4 portrait; margin: 10mm; }
+        @media print {
+          body * { visibility: hidden; }
+          #print-area, #print-area * { visibility: visible; }
+          #print-area {
+            position: absolute;
+            left: 0; top: 0;
+            width: 100%;
+            background: white !important;
+            color: black !important;
+          }
+        }
+      `}</style>
+    </div>
+  );
+}

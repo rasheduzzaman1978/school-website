@@ -1,93 +1,386 @@
 "use client";
 
-
-import { AlertDialog, Button, Table } from "@heroui/react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
+import { AlertDialog, Button } from "@heroui/react";
+import {
+  FaEdit,
+  FaEye,
+  FaMedal,
+  FaSearch,
+  FaTrashAlt,
+  FaTrophy,
+} from "react-icons/fa";
 
-const ResultsTable = ({ results, deleteResultAction }) => {
+const toBengaliNumber = (value) => {
+  if (value === null || value === undefined || value === "") return "—";
+  return String(value).replace(/\d/g, (digit) => "০১২৩৪৫৬৭৮৯"[digit]);
+};
+
+const uniqueValues = (results, key) =>
+  [...new Set(results.map((result) => result[key]).filter(Boolean))];
+
+const avatarColors = [
+  "from-blue-500 to-indigo-600",
+  "from-green-500 to-emerald-600",
+  "from-amber-500 to-orange-600",
+  "from-rose-500 to-pink-600",
+  "from-purple-500 to-violet-600",
+  "from-cyan-500 to-sky-600",
+];
+
+const positionBadge = (position) => {
+  const rank = Number(position);
+  if (rank === 1) return "🥇";
+  if (rank === 2) return "🥈";
+  if (rank === 3) return "🥉";
+  return null;
+};
+
+export default function ResultsTable({ results = [], deleteResultAction }) {
+  const [search, setSearch] = useState("");
+  const [selectedClass, setSelectedClass] = useState("সব শ্রেণি");
+  const [selectedExam, setSelectedExam] = useState("সব পরীক্ষা");
+  const [selectedYear, setSelectedYear] = useState("সব শিক্ষাবর্ষ");
+  const [sortBy, setSortBy] = useState("position");
+
+  const classes = useMemo(() => uniqueValues(results, "class"), [results]);
+  const exams = useMemo(() => uniqueValues(results, "examName"), [results]);
+  const years = useMemo(
+    () =>
+      uniqueValues(results, "academicYear").sort(
+        (a, b) => Number(b) - Number(a)
+      ),
+    [results]
+  );
+
+  const filteredResults = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    const filtered = results.filter((result) => {
+      const matchesSearch =
+        !query ||
+        String(result.name || "").toLowerCase().includes(query) ||
+        String(result.studentId || "").toLowerCase().includes(query);
+
+      const matchesClass =
+        selectedClass === "সব শ্রেণি" || result.class === selectedClass;
+      const matchesExam =
+        selectedExam === "সব পরীক্ষা" || result.examName === selectedExam;
+      const matchesYear =
+        selectedYear === "সব শিক্ষাবর্ষ" ||
+        String(result.academicYear) === String(selectedYear);
+
+      return matchesSearch && matchesClass && matchesExam && matchesYear;
+    });
+
+    return [...filtered].sort((a, b) => {
+      if (sortBy === "total") return Number(b.total || 0) - Number(a.total || 0);
+      if (sortBy === "name")
+        return String(a.name || "").localeCompare(String(b.name || ""), "bn");
+      return Number(a.position || 9999) - Number(b.position || 9999);
+    });
+  }, [results, search, selectedClass, selectedExam, selectedYear, sortBy]);
 
   const handleDelete = async (resultId) => {
     await deleteResultAction(resultId);
-    
-    };
-    
+  };
+
+  const selectClassName =
+    "w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm font-medium text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/15 dark:border-slate-600 dark:bg-slate-900 dark:text-white";
+
+  const renderActions = (result) => (
+    <div className="flex flex-wrap items-center gap-2">
+      <Link
+        href={`/results/${result._id}`}
+        className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+      >
+        <FaEye />
+        বিস্তারিত
+      </Link>
+
+      <Link
+        href={`/results/${result._id}/edit`}
+        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:border-blue-400 hover:text-blue-700 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200 dark:hover:text-sky-300"
+      >
+        <FaEdit />
+        এডিট
+      </Link>
+
+      <AlertDialog>
+        <Button
+          variant="danger"
+          className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold"
+        >
+          <FaTrashAlt />
+          মুছুন
+        </Button>
+        <AlertDialog.Backdrop>
+          <AlertDialog.Container>
+            <AlertDialog.Dialog className="sm:max-w-[400px]">
+              <AlertDialog.CloseTrigger />
+              <AlertDialog.Header>
+                <AlertDialog.Icon status="danger" />
+                <AlertDialog.Heading>
+                  ফলাফল স্থায়ীভাবে মুছে ফেলতে চান?
+                </AlertDialog.Heading>
+              </AlertDialog.Header>
+              <AlertDialog.Body>
+                <p>
+                  এটি স্থায়ীভাবে মুছে ফেলবে <strong>{result.name}</strong>{" "}
+                  এবং এর সব তথ্য। এই কাজটি পরে আর ফিরিয়ে আনা যাবে না।
+                </p>
+              </AlertDialog.Body>
+              <AlertDialog.Footer>
+                <Button slot="close" variant="tertiary">
+                  বাতিল করুন
+                </Button>
+                <Button
+                  slot="close"
+                  onClick={() => handleDelete(result._id)}
+                  variant="danger"
+                >
+                  মুছে ফেলুন
+                </Button>
+              </AlertDialog.Footer>
+            </AlertDialog.Dialog>
+          </AlertDialog.Container>
+        </AlertDialog.Backdrop>
+      </AlertDialog>
+    </div>
+  );
 
   return (
-    <Table variant="secondary">
-      <Table.ScrollContainer>
-        <Table.Content className="min-w-[600px]">
-          <Table.Header>
-            <Table.Column isRowHeader>শিক্ষার্থী আইডি</Table.Column>
-            <Table.Column>নাম</Table.Column>
-            <Table.Column>শ্রেণি</Table.Column>
-            <Table.Column>শাখা</Table.Column>
-            <Table.Column>মোট নম্বর</Table.Column>
-            <Table.Column>বর্তমান অবস্থান</Table.Column>
-            <Table.Column>পরীক্ষার নাম</Table.Column>
-            <Table.Column>শিক্ষাবর্ষ</Table.Column>
-            <Table.Column>Action</Table.Column>
-          </Table.Header>
+    <div>
+      {/* Search and filters */}
+      <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-[#04122d] md:p-6">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1.6fr_1fr_1fr_1fr_1fr]">
+          <label className="relative block">
+            <FaSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="নাম বা শিক্ষার্থী আইডি দিয়ে খুঁজুন..."
+              className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-11 pr-4 text-sm font-medium text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/15 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
+            />
+          </label>
 
-          <Table.Body>
-            {results?.map((result) => (
-              <Table.Row key={result._id}>
-                <Table.Cell>{result.studentId}</Table.Cell>
-                <Table.Cell>{result.name}</Table.Cell>
-                <Table.Cell>{result.class}</Table.Cell>
-                <Table.Cell>{result.section}</Table.Cell>
-                <Table.Cell>{result.total}</Table.Cell>
-                <Table.Cell>{result.position}</Table.Cell>
-                <Table.Cell>{result.examName}</Table.Cell>
-                <Table.Cell>{result.academicYear}</Table.Cell>
-
-                <Table.Cell>
-                  <div className="flex gap-2">
-                    <Link href={`/results/${result._id}`}>
-                      <Button>বিস্তারিত</Button>
-                    </Link>
-
-                    <Link href={`/results/${result._id}/edit`}>
-                      <Button variant="outline">
-                        এডিট
-                      </Button>
-                    </Link>
-                      <AlertDialog>
-                      <Button variant="danger">মুছে ফেলুন</Button>
-                      <AlertDialog.Backdrop>
-                        <AlertDialog.Container>
-                          <AlertDialog.Dialog className="sm:max-w-[400px]">
-                            <AlertDialog.CloseTrigger />
-                            <AlertDialog.Header>
-                              <AlertDialog.Icon status="danger" />
-                              <AlertDialog.Heading>ফলাফল স্থায়ীভাবে মুছে ফেলতে চান?</AlertDialog.Heading>
-                            </AlertDialog.Header>
-                            <AlertDialog.Body>
-                              <p>
-                                এটি স্থায়ীভাবে মুছে ফেলবে <strong>{result.name}</strong> এবং এর সব তথ্য।
-                                এই কাজটি পরে আর ফিরিয়ে আনা যাবে না。
-                              </p>
-                            </AlertDialog.Body>
-                            <AlertDialog.Footer>
-                              <Button slot="close" variant="tertiary">
-                                বাতিল করুন
-                              </Button>
-                              <Button slot="close" onClick={() => handleDelete(result._id)} variant="danger">
-                                মুছে ফেলুন
-                              </Button>
-                            </AlertDialog.Footer>
-                          </AlertDialog.Dialog>
-                        </AlertDialog.Container>
-                      </AlertDialog.Backdrop>
-                    </AlertDialog>
-                    </div>
-                </Table.Cell>
-              </Table.Row>
+          <select
+            aria-label="শ্রেণি বেছে নিন"
+            value={selectedClass}
+            onChange={(event) => setSelectedClass(event.target.value)}
+            className={selectClassName}
+          >
+            <option>সব শ্রেণি</option>
+            {classes.map((className) => (
+              <option key={className} value={className}>
+                {className} শ্রেণি
+              </option>
             ))}
-          </Table.Body>
-        </Table.Content>
-      </Table.ScrollContainer>
-    </Table>
-  );
-};
+          </select>
 
-export default ResultsTable;
+          <select
+            aria-label="পরীক্ষা বেছে নিন"
+            value={selectedExam}
+            onChange={(event) => setSelectedExam(event.target.value)}
+            className={selectClassName}
+          >
+            <option>সব পরীক্ষা</option>
+            {exams.map((exam) => (
+              <option key={exam} value={exam}>
+                {exam}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="শিক্ষাবর্ষ বেছে নিন"
+            value={selectedYear}
+            onChange={(event) => setSelectedYear(event.target.value)}
+            className={selectClassName}
+          >
+            <option>সব শিক্ষাবর্ষ</option>
+            {years.map((year) => (
+              <option key={year} value={year}>
+                {toBengaliNumber(year)}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="সাজানোর ধরন বেছে নিন"
+            value={sortBy}
+            onChange={(event) => setSortBy(event.target.value)}
+            className={selectClassName}
+          >
+            <option value="position">মেধাক্রম অনুযায়ী</option>
+            <option value="total">মোট নম্বর অনুযায়ী</option>
+            <option value="name">নাম অনুযায়ী</option>
+          </select>
+        </div>
+
+        <p className="mt-4 flex items-center gap-2 text-sm font-medium text-slate-500 dark:text-slate-400">
+          <FaTrophy className="text-amber-500" />
+          মোট {toBengaliNumber(results.length)}টি ফলাফলের মধ্যে{" "}
+          {toBengaliNumber(filteredResults.length)}টি দেখানো হচ্ছে
+        </p>
+      </div>
+
+      {/* Empty state */}
+      {filteredResults.length === 0 ? (
+        <div className="mt-6 rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center dark:border-slate-600 dark:bg-[#04122d]">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-blue-100 text-3xl text-blue-600 dark:bg-blue-900/30 dark:text-sky-300">
+            <FaSearch />
+          </div>
+          <h3 className="mt-5 text-xl font-extrabold text-slate-900 dark:text-white">
+            কোনো ফলাফল পাওয়া যায়নি
+          </h3>
+          <p className="mx-auto mt-2 max-w-md text-slate-600 dark:text-slate-300">
+            খোঁজার তথ্য বা ফিল্টার বদলে আবার চেষ্টা করুন। নতুন ফলাফল যোগ
+            করতে ওপরের “ফলাফল যোগ করুন” বোতাম ব্যবহার করুন।
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* Mobile cards */}
+          <div className="mt-6 grid gap-4 md:hidden">
+            {filteredResults.map((result, index) => (
+              <article
+                key={result._id}
+                className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-[#04122d]"
+              >
+                <div className="flex items-start gap-4">
+                  <span
+                    className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br text-2xl font-extrabold text-white shadow-md ${
+                      avatarColors[index % avatarColors.length]
+                    }`}
+                  >
+                    {String(result.name || "?").charAt(0)}
+                  </span>
+
+                  <div className="min-w-0 flex-1">
+                    <h3 className="truncate text-lg font-extrabold text-slate-900 dark:text-white">
+                      {positionBadge(result.position)}{" "}
+                      {result.name || "নাম নেই"}
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                      আইডি: {result.studentId || "—"} · {result.class || "—"}{" "}
+                      শ্রেণি · শাখা {result.section || "—"}
+                    </p>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">
+                      {result.examName || "—"} ·{" "}
+                      {toBengaliNumber(result.academicYear)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-5 grid grid-cols-2 gap-3">
+                  <div className="rounded-2xl bg-blue-50 p-3 text-center dark:bg-blue-950/50">
+                    <p className="text-xs font-semibold text-blue-600 dark:text-sky-300">
+                      মোট নম্বর
+                    </p>
+                    <p className="mt-1 text-2xl font-extrabold text-slate-900 dark:text-white">
+                      {toBengaliNumber(result.total)}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl bg-amber-50 p-3 text-center dark:bg-amber-950/40">
+                    <p className="flex items-center justify-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                      <FaMedal />
+                      মেধাক্রম
+                    </p>
+                    <p className="mt-1 text-2xl font-extrabold text-slate-900 dark:text-white">
+                      {toBengaliNumber(result.position)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-5">{renderActions(result)}</div>
+              </article>
+            ))}
+          </div>
+
+          {/* Desktop table */}
+          <div className="mt-6 hidden overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-[#04122d] md:block">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[980px] border-collapse text-left">
+                <thead>
+                  <tr className="bg-gradient-to-r from-blue-700 to-green-600 text-white">
+                    <th className="px-5 py-4 font-bold">শিক্ষার্থী</th>
+                    <th className="px-4 py-4 font-bold">শ্রেণি ও শাখা</th>
+                    <th className="px-4 py-4 font-bold">পরীক্ষা</th>
+                    <th className="px-4 py-4 text-center font-bold">
+                      মোট নম্বর
+                    </th>
+                    <th className="px-4 py-4 text-center font-bold">
+                      মেধাক্রম
+                    </th>
+                    <th className="px-5 py-4 font-bold">কার্যক্রম</th>
+                  </tr>
+                </thead>
+
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                  {filteredResults.map((result, index) => (
+                    <tr
+                      key={result._id}
+                      className="transition hover:bg-blue-50/70 dark:hover:bg-slate-900/70"
+                    >
+                      <td className="px-5 py-4">
+                        <div className="flex items-center gap-3">
+                          <span
+                            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-lg font-extrabold text-white ${
+                              avatarColors[index % avatarColors.length]
+                            }`}
+                          >
+                            {String(result.name || "?").charAt(0)}
+                          </span>
+                          <div>
+                            <p className="font-bold text-slate-900 dark:text-white">
+                              {positionBadge(result.position)}{" "}
+                              {result.name || "নাম নেই"}
+                            </p>
+                            <p className="text-sm text-slate-500 dark:text-slate-400">
+                              আইডি: {result.studentId || "—"}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="px-4 py-4 text-slate-700 dark:text-slate-200">
+                        {result.class || "—"} শ্রেণি
+                        <span className="block text-sm text-slate-500 dark:text-slate-400">
+                          শাখা: {result.section || "—"}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-4 text-slate-700 dark:text-slate-200">
+                        {result.examName || "—"}
+                        <span className="block text-sm text-slate-500 dark:text-slate-400">
+                          শিক্ষাবর্ষ: {toBengaliNumber(result.academicYear)}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-4 text-center">
+                        <span className="inline-flex min-w-14 justify-center rounded-full bg-blue-100 px-3 py-1.5 text-lg font-extrabold text-blue-700 dark:bg-blue-900/40 dark:text-sky-300">
+                          {toBengaliNumber(result.total)}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-4 text-center">
+                        <span className="inline-flex min-w-14 justify-center rounded-full bg-amber-100 px-3 py-1.5 text-lg font-extrabold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+                          {toBengaliNumber(result.position)}
+                        </span>
+                      </td>
+
+                      <td className="px-5 py-4">{renderActions(result)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

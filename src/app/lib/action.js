@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 
 const API_URL =
   process.env.SERVER_API_URL ||
-  "http://localhost:8000";
+  "https://goyhatta-gps-server.onrender.com";
 
 // ====================================
 // FORM DATA TO RESULT OBJECT

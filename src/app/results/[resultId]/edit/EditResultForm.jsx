@@ -20,17 +20,27 @@ const EditResultForm = ({ result }) => {
     bangla: Number(result?.subjects?.bangla || 0),
     english: Number(result?.subjects?.english || 0),
     math: Number(result?.subjects?.math || 0),
+    science: Number(result?.subjects?.science || 0),
+    bawobi: Number(result?.subjects?.bawobi || 0),
     religion: Number(result?.subjects?.religion || 0),
     others: Number(result?.subjects?.others || 0),
   });
 
+  // তৃতীয়-পঞ্চম শ্রেণিতে বিজ্ঞান ও বাংলাদেশ ও বিশ্বপরিচয় থাকে
+  const hasUpperSubjects =
+    ["তৃতীয়", "চতুর্থ", "পঞ্চম"].includes(result?.class) ||
+    result?.subjects?.science !== undefined ||
+    result?.subjects?.bawobi !== undefined;
+
   const [loading, setLoading] = useState(false);
 
   // Automatic Total
-  const total = Object.values(subjects).reduce(
-    (sum, mark) => sum + (Number(mark) || 0),
-    0
-  );
+  const total = Object.entries(subjects).reduce((sum, [subject, mark]) => {
+    if (hasUpperSubjects && subject === "environment") return sum;
+    if (!hasUpperSubjects && (subject === "science" || subject === "bawobi"))
+      return sum;
+    return sum + (Number(mark) || 0);
+  }, 0);
 
   // Subject Change
   const handleSubjectChange = (e) => {
@@ -63,10 +73,15 @@ const EditResultForm = ({ result }) => {
       examName: form.examName,
 
       subjects: {
-        environment: Number(subjects.environment || 0),
         bangla: Number(subjects.bangla || 0),
         english: Number(subjects.english || 0),
         math: Number(subjects.math || 0),
+        ...(hasUpperSubjects
+          ? {
+              science: Number(subjects.science || 0),
+              bawobi: Number(subjects.bawobi || 0),
+            }
+          : { environment: Number(subjects.environment || 0) }),
         religion: Number(subjects.religion || 0),
         others: Number(subjects.others || 0),
       },
@@ -79,7 +94,7 @@ const EditResultForm = ({ result }) => {
 
     try {
       const res = await fetch(
-        `http://localhost:8000/results/${result._id}`,
+        `https://goyhatta-gps-server.onrender.com/results/${result._id}`,
         {
           method: "PATCH",
 
@@ -153,15 +168,17 @@ const EditResultForm = ({ result }) => {
           <Input />
         </TextField>
 
-        <TextField name="environment">
-          <Label>পরিবেশ</Label>
-          <Input
-            type="number"
-            name="environment"
-            value={String(subjects.environment)}
-            onChange={handleSubjectChange}
-          />
-        </TextField>
+        {!hasUpperSubjects && (
+          <TextField name="environment">
+            <Label>পরিবেশ পরিচিতি</Label>
+            <Input
+              type="number"
+              name="environment"
+              value={String(subjects.environment)}
+              onChange={handleSubjectChange}
+            />
+          </TextField>
+        )}
 
         <TextField name="bangla">
           <Label>বাংলা</Label>
@@ -192,6 +209,30 @@ const EditResultForm = ({ result }) => {
             onChange={handleSubjectChange}
           />
         </TextField>
+
+        {hasUpperSubjects && (
+          <>
+            <TextField name="science">
+              <Label>বিজ্ঞান</Label>
+              <Input
+                type="number"
+                name="science"
+                value={String(subjects.science)}
+                onChange={handleSubjectChange}
+              />
+            </TextField>
+
+            <TextField name="bawobi">
+              <Label>বাংলাদেশ ও বিশ্বপরিচয়</Label>
+              <Input
+                type="number"
+                name="bawobi"
+                value={String(subjects.bawobi)}
+                onChange={handleSubjectChange}
+              />
+            </TextField>
+          </>
+        )}
 
         <TextField name="religion">
           <Label>ধর্ম</Label>

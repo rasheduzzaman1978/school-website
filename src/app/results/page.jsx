@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   FaAward,
   FaBookOpen,
@@ -103,6 +104,12 @@ export default async function ResultsPage() {
                 ফলাফল এখানে শ্রেণি, পরীক্ষা ও শিক্ষাবর্ষ অনুযায়ী খুঁজে
                 দেখা যাবে।
               </p>
+              <Link
+                href="/results/archive"
+                className="mt-5 inline-flex items-center gap-2 rounded-xl border border-white/50 bg-white/10 px-5 py-2.5 text-sm font-bold text-white backdrop-blur transition hover:bg-white/20"
+              >
+                📄 পুরনো ফলাফলের PDF আর্কাইভ দেখুন
+              </Link>
             </div>
 
             <div className="shrink-0 rounded-3xl border border-white/20 bg-white/10 p-5 shadow-xl backdrop-blur">

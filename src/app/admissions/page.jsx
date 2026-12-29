@@ -143,7 +143,7 @@ export default function AdmissionsPage() {
         <div className="relative mx-auto max-w-7xl px-4 py-16 text-center md:px-6 md:py-24">
           <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-4 py-2 text-sm font-semibold backdrop-blur">
             <FaSchool />
-            নতুন শিক্ষাবর্ষে ভর্তি
+            ২০২৭ শিক্ষাবর্ষে ভর্তি চলমান
           </span>
 
           <h1 className="mx-auto mt-6 max-w-4xl text-3xl font-extrabold leading-tight sm:text-4xl lg:text-6xl">
@@ -174,6 +174,38 @@ export default function AdmissionsPage() {
               বিদ্যালয়ের ঠিকানা দেখুন
             </Link>
           </div>
+        </div>
+      </section>
+
+      {/* ২০২৭ ভর্তি বিজ্ঞপ্তি (পুরনো সাইট থেকে) */}
+      <section className="mx-auto max-w-7xl px-4 pt-12 md:px-6">
+        <div className="rounded-3xl border border-green-200 bg-green-50 p-6 shadow-sm dark:border-green-900/50 dark:bg-green-900/20 md:p-8">
+          <h2 className="text-xl font-extrabold text-green-800 dark:text-green-300 md:text-2xl">
+            📢 ভর্তি ২০২৭
+          </h2>
+          <p className="mt-3 leading-relaxed text-slate-700 dark:text-slate-200">
+            ২০২৭ শিক্ষাবর্ষে ৪+, ৫+ (প্রাক-প্রাথমিক) এবং ১ম থেকে ৫ম
+            শ্রেণিতে ভর্তি কার্যক্রম চলমান। ভর্তি সংক্রান্ত যেকোনো
+            সহায়তার জন্য বিদ্যালয় অফিসে যোগাযোগ করুন।
+          </p>
+          <ul className="mt-4 list-disc space-y-1 pl-6 text-slate-700 dark:text-slate-200">
+            <li>প্রাক-প্রাথমিক (৪+ বছর)</li>
+            <li>প্রাক-প্রাথমিক (৫+ বছর)</li>
+            <li>১ম থেকে ৫ম শ্রেণি (আসন সাপেক্ষে)</li>
+          </ul>
+          <p className="mt-4 text-slate-700 dark:text-slate-200">
+            🕒 অফিস: রবিবার – বৃহস্পতিবার (সকাল ৯:০০ – বিকেল ৪:১৫) ·
+            মোবাইল: 01716-651946
+          </p>
+          <a
+            href="https://rasheduzzaman1978.github.io/my-school-project/admission-form.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-green-700 px-7 py-3.5 font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-green-800"
+          >
+            <FaFileAlt />
+            ভর্তি ফরম ডাউনলোড (PDF)
+          </a>
         </div>
       </section>
 

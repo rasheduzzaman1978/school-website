@@ -288,7 +288,9 @@ export default function CertificateGenerator({ type }) {
           (r) =>
             canonicalStudentId(r.studentId) === cid &&
             String(r.academicYear) === String(yearNum) &&
-            String(r.examName || "").includes("চূড়ান্ত")
+            String(r.examName || "")
+              .replace(/\u09a1\u09bc/g, "\u09dc")
+              .includes("\u099a\u09c2\u09dc\u09be\u09a8\u09cd\u09a4")
         );
         if (!record) {
           setGradeNote(

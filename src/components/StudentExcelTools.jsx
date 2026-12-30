@@ -206,7 +206,7 @@ export default function StudentExcelTools({ students, onImported, setNotice }) {
     try {
       const { ok, data } = await apiFetch("/bulk", {
         method: "POST",
-        body: JSON.stringify({ students: validRows.map((r) => r.payload) }),
+        body: JSON.stringify(validRows.map((r) => r.payload)),
       });
       if (!ok) {
         setError(data?.message || "আমদানি করা যায়নি।");
@@ -215,6 +215,9 @@ export default function StudentExcelTools({ students, onImported, setNotice }) {
       const { inserted, skipped } = bulkCounts(data);
       setNotice(
         `আমদানি সম্পন্ন: ${toBengaliDigits(inserted ?? validRows.length)} জন যোগ হয়েছে` +
+          (data?.updatedCount
+            ? `, ${toBengaliDigits(data.updatedCount)} জনের তথ্য হালনাগাদ হয়েছে`
+            : "") +
           (skipped != null
             ? `, ${toBengaliDigits(skipped)}টি সারি বাদ গেছে।`
             : "।")

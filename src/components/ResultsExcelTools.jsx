@@ -195,7 +195,7 @@ export default function ResultsExcelTools({ results = [] }) {
       const res = await fetch("/api/results/bulk", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ results: validRows.map((r) => r.payload) }),
+        body: JSON.stringify(validRows.map((r) => r.payload)),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {

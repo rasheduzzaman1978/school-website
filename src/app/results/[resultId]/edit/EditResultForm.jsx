@@ -10,11 +10,13 @@ import {
 } from "@heroui/react";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
+  STUDENT_ID_TOO_LONG_MESSAGE,
   canonicalStudentId,
   formatStudentId,
+  isStudentIdTooLong,
   normalizeDigits,
   toBengaliDigits,
 } from "@/lib/studentId";
@@ -40,6 +42,30 @@ const EditResultForm = ({ result }) => {
     result?.subjects?.bawobi !== undefined;
 
   const [loading, setLoading] = useState(false);
+  const [studentIdValue, setStudentIdValue] = useState(
+    formatStudentId(result?.studentId)
+  );
+  const studentIdWrapRef = useRef(null);
+  const idTooLong = isStudentIdTooLong(studentIdValue);
+  const idTooLongRef = useRef(false);
+  idTooLongRef.current = idTooLong;
+
+  const focusStudentId = () => {
+    studentIdWrapRef.current?.querySelector("input")?.focus();
+  };
+
+  useEffect(() => {
+    if (!idTooLong) return;
+    const active = document.activeElement;
+    const idInput = studentIdWrapRef.current?.querySelector("input");
+    if (
+      active &&
+      active !== idInput &&
+      ["INPUT", "SELECT", "TEXTAREA"].includes(active.tagName)
+    ) {
+      focusStudentId();
+    }
+  }, [idTooLong]);
 
   // Automatic Total
   const total = Object.entries(subjects).reduce((sum, [subject, mark]) => {
@@ -67,6 +93,11 @@ const EditResultForm = ({ result }) => {
   // Submit Form
   const handleSubmit = async (e) => {
     e.preventDefault();
+
+    if (idTooLong) {
+      focusStudentId();
+      return;
+    }
 
     setLoading(true);
 
@@ -157,10 +188,38 @@ const EditResultForm = ({ result }) => {
         className="grid grid-cols-1 md:grid-cols-2 gap-4"
       >
 
-        <TextField name="studentId" defaultValue={formatStudentId(result?.studentId)}>
-          <Label>শিক্ষার্থী আইডি <span className="text-red-500">*</span></Label>
-          <Input placeholder="যেমন: ২০২৬০০০১ (শর্টহ্যান্ড ২৬১-ও চলবে)" />
-        </TextField>
+        <div ref={studentIdWrapRef}>
+          <TextField
+            name="studentId"
+            value={studentIdValue}
+            onChange={setStudentIdValue}
+          >
+            <Label>শিক্ষার্থী আইডি <span className="text-red-500">*</span></Label>
+            <Input
+              placeholder="যেমন: ২০২৬০০০১ (শর্টহ্যান্ড ২৬১-ও চলবে)"
+              onBlur={() => {
+                if (idTooLongRef.current) setTimeout(focusStudentId, 0);
+              }}
+              onKeyDown={(e) => {
+                if (
+                  idTooLongRef.current &&
+                  (e.key === "Tab" || e.key === "Enter")
+                ) {
+                  e.preventDefault();
+                  focusStudentId();
+                }
+              }}
+            />
+          </TextField>
+          {idTooLong && (
+            <p
+              role="alert"
+              className="mt-1 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300"
+            >
+              {STUDENT_ID_TOO_LONG_MESSAGE}
+            </p>
+          )}
+        </div>
 
         <TextField name="name" defaultValue={result?.name}>
           <Label>নাম <span className="text-red-500">*</span></Label>
@@ -330,7 +389,7 @@ const EditResultForm = ({ result }) => {
 
           <Button
             type="submit"
-            isDisabled={loading}
+            isDisabled={loading || idTooLong}
           >
             {loading ? "আপডেট হচ্ছে..." : "আপডেট করুন"}
           </Button>

@@ -13,7 +13,9 @@ import {
 } from "react-icons/fa";
 
 import {
+  STUDENT_ID_TOO_LONG_MESSAGE,
   formatStudentId,
+  isStudentIdTooLong,
   normalizeStudentId,
 } from "@/lib/studentId";
 
@@ -137,6 +139,8 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
     selectedYear,
     sortBy,
   ]);
+
+  const searchIdTooLong = isStudentIdTooLong(search);
 
   const handleDelete = async (resultId) => {
     await deleteResultAction(resultId);
@@ -351,13 +355,27 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-blue-100 text-3xl text-blue-600 dark:bg-blue-900/30 dark:text-sky-300">
             <FaSearch />
           </div>
-          <h3 className="mt-5 text-xl font-extrabold text-slate-900 dark:text-white">
-            কোনো ফলাফল পাওয়া যায়নি
-          </h3>
-          <p className="mx-auto mt-2 max-w-md text-slate-600 dark:text-slate-300">
-            খোঁজার তথ্য বা ফিল্টার বদলে আবার চেষ্টা করুন। নতুন ফলাফল যোগ
-            করতে ওপরের “ফলাফল যোগ করুন” বোতাম ব্যবহার করুন।
-          </p>
+          {searchIdTooLong ? (
+            <>
+              <h3 className="mt-5 text-xl font-extrabold text-red-600 dark:text-red-400">
+                {STUDENT_ID_TOO_LONG_MESSAGE}
+              </h3>
+              <p className="mx-auto mt-2 max-w-md text-slate-600 dark:text-slate-300">
+                শর্টহ্যান্ডেও খোঁজা যাবে, যেমন: ২২১ লিখলেই ২০২২০০০১-এর
+                ফলাফল আসবে।
+              </p>
+            </>
+          ) : (
+            <>
+              <h3 className="mt-5 text-xl font-extrabold text-slate-900 dark:text-white">
+                কোনো ফলাফল পাওয়া যায়নি
+              </h3>
+              <p className="mx-auto mt-2 max-w-md text-slate-600 dark:text-slate-300">
+                খোঁজার তথ্য বা ফিল্টার বদলে আবার চেষ্টা করুন। নতুন ফলাফল যোগ
+                করতে ওপরের “ফলাফল যোগ করুন” বোতাম ব্যবহার করুন।
+              </p>
+            </>
+          )}
         </div>
       ) : (
         <>

@@ -14,8 +14,10 @@ import {
 } from "@heroui/react";
 
 import {
+  STUDENT_ID_TOO_LONG_MESSAGE,
   canonicalStudentId,
   formatStudentId,
+  isStudentIdTooLong,
   isValidStudentId,
   normalizeDigits,
   toBengaliDigits,
@@ -131,15 +133,17 @@ const AddResultModal = ({ addResultAction }) => {
   // ডুপ্লিকেট আইডি হলে কার্সর আইডির ঘরেই আটকে থাকবে:
   // অন্য ঘরে (input/select/textarea) যেতে চাইলে ফোকাস আইডির ঘরে ফিরে আসবে।
   // আইডির ঘর নিজে সম্পাদনা/মুছে ফেলা যাবে, বাতিল বোতামেও বাধা নেই।
+  const idTooLong = isStudentIdTooLong(studentId);
+  const idLocked = hasIdConflict || idTooLong;
   const hasIdConflictRef = useRef(false);
-  hasIdConflictRef.current = hasIdConflict;
+  hasIdConflictRef.current = idLocked;
 
   const focusStudentId = () => {
     studentIdWrapRef.current?.querySelector("input")?.focus();
   };
 
   useEffect(() => {
-    if (!hasIdConflict) return;
+    if (!idLocked) return;
     const active = document.activeElement;
     const idInput = studentIdWrapRef.current?.querySelector("input");
     if (
@@ -149,7 +153,7 @@ const AddResultModal = ({ addResultAction }) => {
     ) {
       focusStudentId();
     }
-  }, [hasIdConflict]);
+  }, [idLocked]);
 
   const handleStudentIdBlur = () => {
     if (hasIdConflictRef.current) {
@@ -302,7 +306,7 @@ const AddResultModal = ({ addResultAction }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (isSubmitting || hasIdConflict) return;
+    if (isSubmitting || hasIdConflict || idTooLong) return;
 
     setFormError("");
     setIsSubmitting(true);
@@ -473,6 +477,15 @@ const AddResultModal = ({ addResultAction }) => {
                   {lookupStatus === "found" && existingStudent && !hasIdConflict && (
                     <p className="md:col-span-2 -mt-2 rounded-lg border border-green-300 bg-green-50 px-3 py-2 text-sm font-medium text-green-800 dark:border-green-800 dark:bg-green-950/40 dark:text-green-300">
                       আইডিটি {existingStudent.name}-এর নামে নিবন্ধিত
+                    </p>
+                  )}
+
+                  {idTooLong && (
+                    <p
+                      role="alert"
+                      className="md:col-span-2 -mt-2 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300"
+                    >
+                      {STUDENT_ID_TOO_LONG_MESSAGE}
                     </p>
                   )}
 
@@ -784,7 +797,7 @@ const AddResultModal = ({ addResultAction }) => {
 
                     <Button
                       type="submit"
-                      isDisabled={isSubmitting || hasIdConflict}
+                      isDisabled={isSubmitting || hasIdConflict || idTooLong}
                       className="bg-green-600 text-white hover:bg-green-700"
                     >
 

@@ -10,8 +10,10 @@ import {
   readSpreadsheet,
 } from "@/lib/spreadsheet";
 import {
+  STUDENT_ID_TOO_LONG_MESSAGE,
   canonicalStudentId,
   formatStudentId,
+  isStudentIdTooLong,
   isValidStudentId,
   normalizeDigits,
   toBengaliDigits,
@@ -131,7 +133,11 @@ export default function ResultsExcelTools({ results = [] }) {
             pick(r, ["শিক্ষাবর্ষ", "academicYear", "year"])
           );
           if (!isValidStudentId(studentId))
-            errors.push("সঠিক আইডি নেই (যেমন: ২০২৬০০০১ বা শর্টহ্যান্ড ২৬১)");
+            errors.push(
+              isStudentIdTooLong(studentId)
+                ? STUDENT_ID_TOO_LONG_MESSAGE
+                : "সঠিক আইডি নেই (যেমন: ২০২৬০০০১ বা শর্টহ্যান্ড ২৬১)"
+            );
           if (!name) errors.push("নাম নেই");
           if (!cls) errors.push("শ্রেণি নেই");
           if (!examName) errors.push("পরীক্ষার নাম নেই");

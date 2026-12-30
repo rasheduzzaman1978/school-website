@@ -4,10 +4,12 @@ import { useRef, useState } from "react";
 
 import {
   CLASSES,
+  STUDENT_ID_TOO_LONG_MESSAGE,
   apiFetch,
   canonicalStudentId,
   classLabel,
   formatStudentId,
+  isStudentIdTooLong,
   isValidStudentId,
   normalizeDigits,
   normalizeMobile,
@@ -147,7 +149,11 @@ export default function StudentExcelTools({ students, onImported, setNotice }) {
           const name = pick(r, HEADERS.name);
           const cls = classLabel(pick(r, HEADERS.class));
           if (!rawId || !isValidStudentId(rawId))
-            errors.push("সঠিক আইডি নেই (যেমন: ২০২৬০০০১ বা শর্টহ্যান্ড ২৬১)");
+            errors.push(
+              isStudentIdTooLong(rawId)
+                ? STUDENT_ID_TOO_LONG_MESSAGE
+                : "সঠিক আইডি নেই (যেমন: ২০২৬০০০১ বা শর্টহ্যান্ড ২৬১)"
+            );
           if (!name) errors.push("নাম নেই");
           if (!CLASSES.includes(cls)) errors.push("সঠিক শ্রেণি নেই");
           const studentId = canonicalStudentId(rawId);

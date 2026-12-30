@@ -7,10 +7,12 @@ import { authClient } from "@/lib/auth-client";
 import {
   CLASSES,
   SECTIONS,
+  STUDENT_ID_TOO_LONG_MESSAGE,
   apiFetch,
   canonicalStudentId,
   extractStudents,
   formatStudentId,
+  isStudentIdTooLong,
   normalizeDigits,
   toBengaliDigits,
 } from "@/app/student-info/shared";
@@ -308,6 +310,11 @@ export default function CertificateGenerator({ type }) {
                 onChange={set("studentId")}
                 placeholder="যেমন: ২০২৬০০০১"
               />
+              {isStudentIdTooLong(form.studentId) && (
+                <p role="alert" className="mt-1 text-sm font-semibold text-red-600">
+                  {STUDENT_ID_TOO_LONG_MESSAGE}
+                </p>
+              )}
             </div>
             <div>
               <label className={labelCls}>পিতার নাম</label>

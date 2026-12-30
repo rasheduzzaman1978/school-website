@@ -31,7 +31,7 @@ export const normalizeStudentId = (value) => {
     return null;
   }
   if (year < 2015 || year > 2099) return null;
-  if (!serial || Number(serial) < 1) return null;
+  if (!serial || serial.length > 4 || Number(serial) < 1) return null;
   return `${year}${serial.padStart(4, "0")}`;
 };
 
@@ -40,6 +40,23 @@ export const canonicalStudentId = (value) =>
   normalizeStudentId(value) ?? String(value ?? "").trim();
 
 export const isValidStudentId = (value) => normalizeStudentId(value) !== null;
+
+export const STUDENT_ID_TOO_LONG_MESSAGE =
+  "আইডি সর্বোচ্চ ৮ ডিজিটের হবে (যেমন: ২০২৬০০০১)";
+
+// আইডি ৮ ডিজিটের বেশি কিনা: সরাসরি ৯+ ডিজিট, অথবা শর্টহ্যান্ডে ক্রমিক ৪ ঘরের বেশি
+// (যেমন: 202600001 বা 2600001 — দুটোই canonical রূপে ৯ ডিজিট হয়ে যায়)
+export const isStudentIdTooLong = (value) => {
+  const digits = normalizeDigits(value).replace(/\D/g, "");
+  if (digits.length > 8) return true;
+  if (digits.startsWith("20") && digits.length >= 5) {
+    return digits.slice(4).length > 4;
+  }
+  if (digits.length >= 3 && digits.length <= 8) {
+    return digits.slice(2).length > 4;
+  }
+  return false;
+};
 
 // প্রদর্শনের রূপ: বাংলা সংখ্যায়, হাইফেন ছাড়া (পুরনো হাইফেনসহ আইডিও ঠিক হয়ে আসে)
 export const formatStudentId = (value) => {

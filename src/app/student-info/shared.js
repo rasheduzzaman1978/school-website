@@ -17,8 +17,10 @@ export const statusLabel = (value) =>
 // আইডি/সংখ্যার অভিন্ন সহায়ক ফাংশন (src/lib/studentId.js থেকে)
 export { normalizeDigits };
 export {
+  STUDENT_ID_TOO_LONG_MESSAGE,
   canonicalStudentId,
   formatStudentId,
+  isStudentIdTooLong,
   isValidStudentId,
   normalizeStudentId,
   toBengaliDigits,

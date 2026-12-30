@@ -100,7 +100,10 @@ export default function Marksheet({ current, allResults }) {
     return { total: mine.sum, position, count: complete.length };
   }, [allResults, current]);
 
-  const roll = String(current.studentId || "").split("-").pop();
+  const roll =
+    current.roll !== undefined && current.roll !== null && current.roll !== ""
+      ? current.roll
+      : String(current.studentId || "").split("-").pop();
   const hasAllExams = EXAM_ORDER.every((exam) => byExam[exam]);
 
   const cell =
@@ -215,6 +218,18 @@ export default function Marksheet({ current, allResults }) {
               <td className={labelCell}>উপস্থিতি</td>
               <td className={cell}>{current.attendance || "—"}</td>
             </tr>
+            {(current.fatherName || current.motherName) && (
+              <tr>
+                <td className={labelCell}>পিতার নাম</td>
+                <td className={cell} colSpan={3}>
+                  {current.fatherName || "—"}
+                </td>
+                <td className={labelCell}>মাতার নাম</td>
+                <td className={cell} colSpan={3}>
+                  {current.motherName || "—"}
+                </td>
+              </tr>
+            )}
           </tbody>
         </table>
 

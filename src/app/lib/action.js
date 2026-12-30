@@ -46,9 +46,21 @@ const formToResult = (formData) => {
     }
   });
 
+  const rollValue = String(form.roll || "").trim();
+  const roll = rollValue === "" ? undefined : Number(rollValue);
+  if (roll !== undefined && (!Number.isFinite(roll) || roll < 0)) {
+    throw new Error("রোল সঠিক নয়।");
+  }
+
   return {
-    studentId: String(form.studentId || "").trim(),
+    studentId: String(form.studentId || "")
+      .trim()
+      .replace(/[০-৯]/g, (digit) => "০১২৩৪৫৬৭৮৯".indexOf(digit)),
     name: String(form.name || "").trim(),
+    roll,
+    fatherName: String(form.fatherName || "").trim() || undefined,
+    motherName: String(form.motherName || "").trim() || undefined,
+    gender: String(form.gender || "").trim() || undefined,
     academicYear: Number(form.academicYear),
     class: form.class,
     section: form.section,

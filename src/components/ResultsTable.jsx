@@ -29,6 +29,14 @@ const normalizeSearch = (value) =>
     .replace(/ক/g, "k")
     .replace(/[-\s]/g, "");
 
+// রোল মিল: বাংলা/ইংরেজি সংখ্যা এক করে, হুবহু (exact) মিল
+const normalizeRoll = (value) => {
+  const digits = String(value ?? "")
+    .replace(/[০-৯]/g, (digit) => "০১২৩৪৫৬৭৮৯".indexOf(digit))
+    .replace(/\D/g, "");
+  return digits === "" ? "" : String(Number(digits));
+};
+
 const avatarColors = [
   "from-blue-500 to-indigo-600",
   "from-green-500 to-emerald-600",
@@ -48,12 +56,15 @@ const positionBadge = (position) => {
 
 export default function ResultsTable({ results = [], deleteResultAction }) {
   const [search, setSearch] = useState("");
+  const [rollSearch, setRollSearch] = useState("");
   const [selectedClass, setSelectedClass] = useState("সব শ্রেণি");
+  const [selectedSection, setSelectedSection] = useState("সব শাখা");
   const [selectedExam, setSelectedExam] = useState("সব পরীক্ষা");
   const [selectedYear, setSelectedYear] = useState("সব শিক্ষাবর্ষ");
   const [sortBy, setSortBy] = useState("position");
 
   const classes = useMemo(() => uniqueValues(results, "class"), [results]);
+  const sections = useMemo(() => uniqueValues(results, "section"), [results]);
   const exams = useMemo(() => uniqueValues(results, "examName"), [results]);
   const years = useMemo(
     () =>
@@ -75,15 +86,29 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
         (normalizedQuery &&
           normalizeSearch(result.studentId).includes(normalizedQuery));
 
+      const normalizedRollQuery = normalizeRoll(rollSearch);
+      const matchesRoll =
+        !normalizedRollQuery ||
+        normalizeRoll(result.roll) === normalizedRollQuery;
+
       const matchesClass =
         selectedClass === "সব শ্রেণি" || result.class === selectedClass;
+      const matchesSection =
+        selectedSection === "সব শাখা" || result.section === selectedSection;
       const matchesExam =
         selectedExam === "সব পরীক্ষা" || result.examName === selectedExam;
       const matchesYear =
         selectedYear === "সব শিক্ষাবর্ষ" ||
         String(result.academicYear) === String(selectedYear);
 
-      return matchesSearch && matchesClass && matchesExam && matchesYear;
+      return (
+        matchesSearch &&
+        matchesRoll &&
+        matchesClass &&
+        matchesSection &&
+        matchesExam &&
+        matchesYear
+      );
     });
 
     return [...filtered].sort((a, b) => {
@@ -92,7 +117,16 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
         return String(a.name || "").localeCompare(String(b.name || ""), "bn");
       return Number(a.position || 9999) - Number(b.position || 9999);
     });
-  }, [results, search, selectedClass, selectedExam, selectedYear, sortBy]);
+  }, [
+    results,
+    search,
+    rollSearch,
+    selectedClass,
+    selectedSection,
+    selectedExam,
+    selectedYear,
+    sortBy,
+  ]);
 
   const handleDelete = async (resultId) => {
     await deleteResultAction(resultId);
@@ -166,9 +200,16 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
     <div>
       {/* Search and filters */}
       <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-[#04122d] md:p-6">
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1.6fr_1fr_1fr_1fr_1fr]">
-          <label className="relative block">
-            <FaSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+        <p className="mb-3 text-sm font-medium text-slate-600 dark:text-slate-300">
+          শুধু আইডি দিয়ে খুঁজুন, অথবা রোল + শাখা + শ্রেণি + শিক্ষাবর্ষ +
+          পরীক্ষার নাম একসঙ্গে দিয়ে খুঁজুন।
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <label className="relative block sm:col-span-2">
+            <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+              নাম / শিক্ষার্থী আইডি
+            </span>
+            <FaSearch className="pointer-events-none absolute bottom-3.5 left-4 text-slate-400" />
             <input
               type="search"
               value={search}
@@ -178,6 +219,25 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
             />
           </label>
 
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+              রোল
+            </span>
+            <input
+              type="search"
+              inputMode="numeric"
+              value={rollSearch}
+              onChange={(event) => setRollSearch(event.target.value)}
+              placeholder="রোল লিখুন (যেমন: ৫)"
+              aria-label="রোল দিয়ে খুঁজুন"
+              className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/15 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
+            />
+          </label>
+
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+              শ্রেণি
+            </span>
           <select
             aria-label="শ্রেণি বেছে নিন"
             value={selectedClass}
@@ -191,7 +251,31 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
               </option>
             ))}
           </select>
+          </label>
 
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+              শাখা
+            </span>
+            <select
+              aria-label="শাখা বেছে নিন"
+              value={selectedSection}
+              onChange={(event) => setSelectedSection(event.target.value)}
+              className={selectClassName}
+            >
+              <option>সব শাখা</option>
+              {sections.map((section) => (
+                <option key={section} value={section}>
+                  শাখা {section}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+              পরীক্ষার নাম
+            </span>
           <select
             aria-label="পরীক্ষা বেছে নিন"
             value={selectedExam}
@@ -205,7 +289,12 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
               </option>
             ))}
           </select>
+          </label>
 
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+              শিক্ষাবর্ষ
+            </span>
           <select
             aria-label="শিক্ষাবর্ষ বেছে নিন"
             value={selectedYear}
@@ -219,7 +308,12 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
               </option>
             ))}
           </select>
+          </label>
 
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+              সাজানো
+            </span>
           <select
             aria-label="সাজানোর ধরন বেছে নিন"
             value={sortBy}
@@ -230,6 +324,7 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
             <option value="total">মোট নম্বর অনুযায়ী</option>
             <option value="name">নাম অনুযায়ী</option>
           </select>
+          </label>
         </div>
 
         <p className="mt-4 flex items-center gap-2 text-sm font-medium text-slate-500 dark:text-slate-400">
@@ -277,7 +372,8 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
                       {result.name || "নাম নেই"}
                     </h3>
                     <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                      আইডি: {result.studentId || "—"} · {result.class || "—"}{" "}
+                      আইডি: {result.studentId || "—"} · রোল:{" "}
+                      {toBengaliNumber(result.roll)} · {result.class || "—"}{" "}
                       শ্রেণি · শাখা {result.section || "—"}
                     </p>
                     <p className="text-sm text-slate-500 dark:text-slate-400">
@@ -319,6 +415,7 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
                 <thead>
                   <tr className="bg-gradient-to-r from-blue-700 to-green-600 text-white">
                     <th className="px-5 py-4 font-bold">শিক্ষার্থী</th>
+                    <th className="px-4 py-4 text-center font-bold">রোল</th>
                     <th className="px-4 py-4 font-bold">শ্রেণি ও শাখা</th>
                     <th className="px-4 py-4 font-bold">পরীক্ষা</th>
                     <th className="px-4 py-4 text-center font-bold">
@@ -356,6 +453,10 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
                             </p>
                           </div>
                         </div>
+                      </td>
+
+                      <td className="px-4 py-4 text-center font-bold text-slate-700 dark:text-slate-200">
+                        {toBengaliNumber(result.roll)}
                       </td>
 
                       <td className="px-4 py-4 text-slate-700 dark:text-slate-200">

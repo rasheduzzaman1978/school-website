@@ -1,7 +1,7 @@
 
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import {
@@ -65,6 +65,26 @@ const emptySubjects = {
   others: "",
 };
 
+const API_URL =
+  process.env.NEXT_PUBLIC_API_URL ||
+  "https://goyhatta-gps-server.onrender.com";
+
+// বাংলা সংখ্যা → ইংরেজি (আইডি YYYY-NNNN আকারে যাচাইয়ের জন্য)
+const normalizeDigits = (value) =>
+  String(value || "")
+    .trim()
+    .replace(/[০-৯]/g, (digit) => "০১২৩৪৫৬৭৮৯".indexOf(digit));
+
+const normalizeName = (value) =>
+  String(value || "").trim().replace(/\s+/g, " ");
+
+const normalizeGender = (value) => {
+  const gender = String(value || "").trim().toLowerCase();
+  if (["ছেলে", "male", "boy", "m"].includes(gender)) return "ছেলে";
+  if (["মেয়ে", "মেয়ে", "female", "girl", "f"].includes(gender)) return "মেয়ে";
+  return "";
+};
+
 // ======================================
 // MAIN COMPONENT
 // ======================================
@@ -78,6 +98,19 @@ const AddResultModal = ({ addResultAction }) => {
   const [studentId, setStudentId] =
     useState("");
 
+  const [name, setName] = useState("");
+  const [roll, setRoll] = useState("");
+  const [fatherName, setFatherName] = useState("");
+  const [motherName, setMotherName] = useState("");
+  const [gender, setGender] = useState("");
+
+  // আইডি যাচাই: idle | checking | found | not-found | error
+  const [lookupStatus, setLookupStatus] = useState("idle");
+  const [existingStudent, setExistingStudent] = useState(null);
+  const [formError, setFormError] = useState("");
+  const nameRef = useRef("");
+  nameRef.current = name;
+
   const [subjects, setSubjects] =
     useState({ ...emptySubjects });
 
@@ -85,6 +118,74 @@ const AddResultModal = ({ addResultAction }) => {
     useState(false);
 
   const currentSubjects = getSubjects(selectedClass);
+
+  const hasIdConflict =
+    lookupStatus === "found" &&
+    existingStudent &&
+    normalizeName(name) !== "" &&
+    normalizeName(name) !== normalizeName(existingStudent.name);
+
+  // ======================================
+  // STUDENT ID LOOKUP (debounced)
+  // ======================================
+
+  useEffect(() => {
+    const normalizedId = normalizeDigits(studentId);
+
+    if (!/^\d{4}-\d+$/.test(normalizedId)) {
+      setLookupStatus("idle");
+      setExistingStudent(null);
+      return undefined;
+    }
+
+    setLookupStatus("checking");
+    const controller = new AbortController();
+
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `${API_URL}/students/${encodeURIComponent(normalizedId)}`,
+          { signal: controller.signal, cache: "no-store" }
+        );
+
+        if (res.status === 404) {
+          setExistingStudent(null);
+          setLookupStatus("not-found");
+          return;
+        }
+
+        if (!res.ok) throw new Error("lookup failed");
+
+        const data = await res.json();
+        const student = data?.student || data;
+
+        if (!student?.name) throw new Error("lookup failed");
+
+        setExistingStudent(student);
+        setLookupStatus("found");
+
+        // নামের ঘর খালি থাকলে নিবন্ধিত তথ্য বসিয়ে দিন
+        if (normalizeName(nameRef.current) === "") {
+          setName(student.name || "");
+          setFatherName(student.fatherName || "");
+          setMotherName(student.motherName || "");
+          setGender(normalizeGender(student.gender));
+        }
+      } catch (error) {
+        if (error?.name !== "AbortError") {
+          // সার্ভার এখনো তৈরি না থাকলে/যোগাযোগ ব্যর্থ হলে বাধা না দিয়ে এগিয়ে যান;
+          // চূড়ান্ত যাচাই সার্ভারেই হবে (409)।
+          setExistingStudent(null);
+          setLookupStatus("error");
+        }
+      }
+    }, 500);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [studentId]);
 
   // ======================================
   // AUTOMATIC TOTAL
@@ -158,8 +259,9 @@ const AddResultModal = ({ addResultAction }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (isSubmitting) return;
+    if (isSubmitting || hasIdConflict) return;
 
+    setFormError("");
     setIsSubmitting(true);
 
     try {
@@ -170,8 +272,14 @@ const AddResultModal = ({ addResultAction }) => {
       // Student ID
       formData.set(
         "studentId",
-        studentId.trim()
+        normalizeDigits(studentId)
       );
+
+      formData.set("name", name.trim());
+      formData.set("roll", String(roll).trim());
+      formData.set("fatherName", fatherName.trim());
+      formData.set("motherName", motherName.trim());
+      formData.set("gender", gender);
 
       // Class
       formData.set(
@@ -191,7 +299,8 @@ const AddResultModal = ({ addResultAction }) => {
       const response = await addResultAction(formData);
 
       if (!response?.success) {
-        alert(
+        // সার্ভারের বার্তা (যেমন 409 আইডি-সংঘাত) ফর্মেই দেখান, মোডাল বন্ধ করবেন না
+        setFormError(
           response?.message ||
           "ফলাফল সংরক্ষণ করা যায়নি।"
         );
@@ -208,6 +317,14 @@ const AddResultModal = ({ addResultAction }) => {
       form.reset();
 
       setStudentId("");
+      setName("");
+      setRoll("");
+      setFatherName("");
+      setMotherName("");
+      setGender("");
+      setLookupStatus("idle");
+      setExistingStudent(null);
+      setFormError("");
       setSelectedClass("প্রথম");
       setSubjects({ ...emptySubjects });
 
@@ -216,7 +333,7 @@ const AddResultModal = ({ addResultAction }) => {
     } catch (error) {
       console.error("Submit Error:", error);
 
-      alert(
+      setFormError(
         error.message ||
         "ফলাফল সংরক্ষণ করতে সমস্যা হয়েছে।"
       );
@@ -276,12 +393,47 @@ const AddResultModal = ({ addResultAction }) => {
                       name="studentId"
                       value={studentId}
                       onChange={handleStudentIdChange}
-                      placeholder="শিক্ষার্থী আইডি লিখুন"
+                      placeholder="যেমন: 2027-0001"
                       disabled={isSubmitting}
                       required
                     />
 
                   </TextField>
+
+                  {/* ID LOOKUP NOTE */}
+
+                  {lookupStatus === "checking" && (
+                    <p className="md:col-span-2 -mt-2 text-sm text-slate-500 dark:text-slate-400">
+                      আইডি যাচাই করা হচ্ছে...
+                    </p>
+                  )}
+
+                  {lookupStatus === "found" && existingStudent && !hasIdConflict && (
+                    <p className="md:col-span-2 -mt-2 rounded-lg border border-green-300 bg-green-50 px-3 py-2 text-sm font-medium text-green-800 dark:border-green-800 dark:bg-green-950/40 dark:text-green-300">
+                      আইডিটি {existingStudent.name}-এর নামে নিবন্ধিত
+                    </p>
+                  )}
+
+                  {hasIdConflict && (
+                    <p
+                      role="alert"
+                      className="md:col-span-2 -mt-2 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300"
+                    >
+                      এই আইডিটি {existingStudent.name}-এর জন্য ব্যবহৃত হয়েছে, অন্য আইডি দিন
+                    </p>
+                  )}
+
+                  {lookupStatus === "not-found" && (
+                    <p className="md:col-span-2 -mt-2 rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-600 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-300">
+                      নতুন শিক্ষার্থী হিসেবে নিবন্ধিত হবে
+                    </p>
+                  )}
+
+                  {lookupStatus === "error" && (
+                    <p className="md:col-span-2 -mt-2 text-sm text-slate-500 dark:text-slate-400">
+                      এই মুহূর্তে আইডি যাচাই করা যাচ্ছে না; সংরক্ষণের সময় সার্ভার যাচাই করবে।
+                    </p>
+                  )}
 
                   {/* NAME */}
 
@@ -291,8 +443,82 @@ const AddResultModal = ({ addResultAction }) => {
 
                     <Input
                       name="name"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
                       placeholder="নাম লিখুন"
                       required
+                      disabled={isSubmitting}
+                    />
+
+                  </TextField>
+
+                  {/* ROLL */}
+
+                  <TextField name="roll">
+
+                    <Label>রোল</Label>
+
+                    <Input
+                      name="roll"
+                      type="number"
+                      min="0"
+                      value={roll}
+                      onChange={(e) => setRoll(e.target.value)}
+                      placeholder="রোল লিখুন"
+                      disabled={isSubmitting}
+                    />
+
+                  </TextField>
+
+                  {/* GENDER */}
+
+                  <div className="flex flex-col gap-2">
+
+                    <Label>লিঙ্গ</Label>
+
+                    <select
+                      name="gender"
+                      value={gender}
+                      onChange={(e) => setGender(e.target.value)}
+                      disabled={isSubmitting}
+                      className={selectStyle}
+                    >
+
+                      <option value="">বেছে নিন</option>
+                      <option value="ছেলে">ছেলে</option>
+                      <option value="মেয়ে">মেয়ে</option>
+
+                    </select>
+
+                  </div>
+
+                  {/* FATHER NAME */}
+
+                  <TextField name="fatherName">
+
+                    <Label>পিতার নাম</Label>
+
+                    <Input
+                      name="fatherName"
+                      value={fatherName}
+                      onChange={(e) => setFatherName(e.target.value)}
+                      placeholder="পিতার নাম লিখুন"
+                      disabled={isSubmitting}
+                    />
+
+                  </TextField>
+
+                  {/* MOTHER NAME */}
+
+                  <TextField name="motherName">
+
+                    <Label>মাতার নাম</Label>
+
+                    <Input
+                      name="motherName"
+                      value={motherName}
+                      onChange={(e) => setMotherName(e.target.value)}
+                      placeholder="মাতার নাম লিখুন"
                       disabled={isSubmitting}
                     />
 
@@ -472,6 +698,15 @@ const AddResultModal = ({ addResultAction }) => {
 
                   </div>
 
+                  {formError && (
+                    <p
+                      role="alert"
+                      className="md:col-span-2 rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 dark:border-red-800 dark:bg-red-950/40 dark:text-red-300"
+                    >
+                      {formError}
+                    </p>
+                  )}
+
                   {/* BUTTONS */}
 
                   <div className="md:col-span-2 flex justify-end gap-3 mt-5">
@@ -487,7 +722,7 @@ const AddResultModal = ({ addResultAction }) => {
 
                     <Button
                       type="submit"
-                      isDisabled={isSubmitting}
+                      isDisabled={isSubmitting || hasIdConflict}
                       className="bg-green-600 text-white hover:bg-green-700"
                     >
 

@@ -73,7 +73,7 @@ export default function Marksheet({ current, allResults }) {
     return map;
   }, [studentResults]);
 
-  const isUpper = ["তৃতীয়", "চতুর্থ", "পঞ্চম"].includes(current.class);
+  const isUpper = ["তৃতীয়", "চতুর্থ", "পঞ্চম"].includes(current.className);
   const subjectOrder = isUpper ? UPPER_ORDER : LOWER_ORDER;
 
   // তিন পরীক্ষার সম্মিলিত মেধাক্রম: একই শ্রেণি, শাখা ও শিক্ষাবর্ষে
@@ -81,7 +81,7 @@ export default function Marksheet({ current, allResults }) {
   const combined = useMemo(() => {
     const group = allResults.filter(
       (r) =>
-        r.class === current.class &&
+        r.className === current.className &&
         r.section === current.section &&
         String(r.academicYear) === String(current.academicYear)
     );
@@ -213,7 +213,7 @@ export default function Marksheet({ current, allResults }) {
               <td className={labelCell}>নাম</td>
               <td className={cell}>{current.name}</td>
               <td className={labelCell}>শ্রেণি</td>
-              <td className={cell}>{classDisplayLabel(current.class)}</td>
+              <td className={cell}>{classDisplayLabel(current.className)}</td>
               <td className={labelCell}>রোল</td>
               <td className={cell}>{toBn(Number(roll) || roll)}</td>
               <td className={labelCell}>শাখা</td>

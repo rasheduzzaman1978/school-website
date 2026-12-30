@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertDialog, Button } from "@heroui/react";
 import {
@@ -77,6 +77,10 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
   const [selectedYear, setSelectedYear] = useState("সব শিক্ষাবর্ষ");
   const [sortBy, setSortBy] = useState("position");
   const [deletingId, setDeletingId] = useState(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const printRef = useRef(null);
 
   // শ্রেণির ড্রপডাউনে সব শ্রেণি (প্রাক-প্রাথমিকসহ) থাকবে
   const classes = CLASS_OPTIONS;
@@ -114,7 +118,7 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
 
       const matchesClass =
         selectedClass === "সব শ্রেণি" ||
-        classLabel(result.class) === selectedClass;
+        classLabel(result.className) === selectedClass;
       const matchesSection =
         selectedSection === "সব শাখা" || result.section === selectedSection;
       const matchesExam =
@@ -151,6 +155,69 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
   ]);
 
   const searchIdTooLong = isStudentIdTooLong(search);
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, rollSearch, selectedClass, selectedSection, selectedExam, selectedYear, sortBy, pageSize]);
+
+  const totalPages = pageSize === "all" ? 1 : Math.max(1, Math.ceil(filteredResults.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedResults =
+    pageSize === "all"
+      ? filteredResults
+      : filteredResults.slice((safePage - 1) * pageSize, safePage * pageSize);
+  const pageNumbers = useMemo(() => {
+    const nums = [];
+    const start = Math.max(1, Math.min(safePage - 2, totalPages - 4));
+    for (let i = start; i <= Math.min(totalPages, start + 4); i++) nums.push(i);
+    return nums;
+  }, [safePage, totalPages]);
+
+  const printTitle = [
+    selectedExam !== "সব পরীক্ষা" ? selectedExam : "সব পরীক্ষা",
+    selectedClass !== "সব শ্রেণি" ? classDisplayLabel(selectedClass) : "সব শ্রেণি",
+    selectedSection !== "সব শাখা" ? `শাখা ${selectedSection}` : "সব শাখা",
+    selectedYear !== "সব শিক্ষাবর্ষ" ? `শিক্ষাবর্ষ ${toBengaliNumber(selectedYear)}` : "সব শিক্ষাবর্ষ",
+  ].join(" • ");
+
+  const handleDownloadPdf = async () => {
+    if (downloadingPdf || filteredResults.length === 0) return;
+    setDownloadingPdf(true);
+    let clone = null;
+    try {
+      const html2pdf = (await import("html2pdf.js")).default;
+      clone = printRef.current.cloneNode(true);
+      clone.style.display = "block";
+      clone.style.position = "absolute";
+      clone.style.left = "-9999px";
+      clone.style.top = "0";
+      clone.style.width = "1123px";
+      clone.style.background = "#ffffff";
+      clone.style.color = "#000000";
+      document.body.appendChild(clone);
+      const worker = html2pdf().set({
+        margin: 0,
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
+        jsPDF: { unit: "mm", format: "a4", orientation: "landscape" },
+      }).from(clone);
+      const canvas = await worker.toCanvas().get("canvas");
+      const pdf = await worker.toPdf().get("pdf");
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const ratio = Math.min(pageW / canvas.width, pageH / canvas.height);
+      const imgW = canvas.width * ratio;
+      const imgH = canvas.height * ratio;
+      pdf.addImage(canvas.toDataURL("image/jpeg", 0.98), "JPEG", (pageW - imgW) / 2, (pageH - imgH) / 2, imgW, imgH);
+      pdf.save("results.pdf");
+      toastSuccess("ফলাফলের PDF ডাউনলোড হয়েছে।");
+    } catch {
+      toastError("PDF তৈরি করা যায়নি। আবার চেষ্টা করুন।");
+    } finally {
+      if (clone) clone.remove();
+      setDownloadingPdf(false);
+    }
+  };
 
   const handleDelete = async (result) => {
     if (deletingId) return;
@@ -377,6 +444,40 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
           মোট {toBengaliNumber(results.length)}টি ফলাফলের মধ্যে{" "}
           {toBengaliNumber(filteredResults.length)}টি দেখানো হচ্ছে
         </p>
+
+        <div className="mt-4 flex flex-wrap items-end gap-3">
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+              প্রতি পৃষ্ঠায়
+            </span>
+            <select
+              aria-label="প্রতি পৃষ্ঠায় কতটি"
+              value={pageSize}
+              onChange={(e) => setPageSize(e.target.value === "all" ? "all" : Number(e.target.value))}
+              className={selectClassName}
+            >
+              <option value="all">সবগুলো</option>
+              <option value={10}>১০</option>
+              <option value={20}>২০</option>
+              <option value={50}>৫০</option>
+              <option value={100}>১০০</option>
+            </select>
+          </label>
+          <button
+            onClick={() => window.print()}
+            disabled={filteredResults.length === 0}
+            className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-50"
+          >
+            🖨️ প্রিন্ট করুন
+          </button>
+          <button
+            onClick={handleDownloadPdf}
+            disabled={downloadingPdf || filteredResults.length === 0}
+            className="rounded-xl bg-green-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800 disabled:opacity-50"
+          >
+            {downloadingPdf ? <ButtonSpinner label="PDF তৈরি হচ্ছে…" /> : "⬇️ PDF ডাউনলোড"}
+          </button>
+        </div>
       </div>
 
       {/* Empty state */}
@@ -411,7 +512,7 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
         <>
           {/* Mobile cards */}
           <div className="mt-6 grid gap-4 md:hidden">
-            {filteredResults.map((result, index) => (
+            {pagedResults.map((result, index) => (
               <article
                 key={result._id}
                 className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-[#04122d]"
@@ -433,7 +534,7 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
                     <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                       আইডি: {formatStudentId(result.studentId) || "—"} · রোল:{" "}
                       {toBengaliNumber(result.roll)} ·{" "}
-                      {classDisplayLabel(result.class) || "—"} · শাখা {result.section || "—"}
+                      {classDisplayLabel(result.className) || "—"} · শাখা {result.section || "—"}
                     </p>
                     <p className="text-sm text-slate-500 dark:text-slate-400">
                       {result.examName || "—"} ·{" "}
@@ -488,7 +589,7 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
                 </thead>
 
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {filteredResults.map((result, index) => (
+                  {pagedResults.map((result, index) => (
                     <tr
                       key={result._id}
                       className="transition hover:bg-blue-50/70 dark:hover:bg-slate-900/70"
@@ -519,7 +620,7 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
                       </td>
 
                       <td className="px-4 py-4 text-slate-700 dark:text-slate-200">
-                        {classDisplayLabel(result.class) || "—"}
+                        {classDisplayLabel(result.className) || "—"}
                         <span className="block text-sm text-slate-500 dark:text-slate-400">
                           শাখা: {result.section || "—"}
                         </span>
@@ -551,8 +652,117 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
               </table>
             </div>
           </div>
+
+          {/* Pagination */}
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2 print:hidden">
+            <button
+              onClick={() => setPage(Math.max(1, safePage - 1))}
+              disabled={safePage <= 1}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-40 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
+            >
+              ← আগের
+            </button>
+            {pageNumbers.map((n) => (
+              <button
+                key={n}
+                onClick={() => setPage(n)}
+                className={`min-w-10 rounded-lg px-3 py-2 text-sm font-bold transition ${
+                  n === safePage
+                    ? "bg-green-700 text-white"
+                    : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
+                }`}
+              >
+                {toBengaliNumber(n)}
+              </button>
+            ))}
+            <button
+              onClick={() => setPage(Math.min(totalPages, safePage + 1))}
+              disabled={safePage >= totalPages}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-40 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
+            >
+              পরের →
+            </button>
+            <span className="w-full text-center text-sm text-slate-500 dark:text-slate-400 sm:w-auto">
+              পৃষ্ঠা {toBengaliNumber(safePage)} / {toBengaliNumber(totalPages)}
+            </span>
+          </div>
         </>
       )}
+
+      {/* Print / PDF area: current filtered list, school header, A4 landscape */}
+      <div ref={printRef} className="results-print hidden print:block" style={{ fontFamily: "inherit" }}>
+        <div style={{ textAlign: "center", padding: "8mm 10mm 0" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="https://rasheduzzaman1978.github.io/my-school-project/school_image/school-logo.png"
+            alt="বিদ্যালয়ের লোগো"
+            width={64}
+            height={64}
+            style={{ margin: "0 auto", borderRadius: "9999px" }}
+            crossOrigin="anonymous"
+          />
+          <h1 style={{ color: "#166534", fontSize: "26px", fontWeight: 800, margin: "4px 0" }}>
+            গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়
+          </h1>
+          <p style={{ fontSize: "13px", margin: 0 }}>
+            গ্রাম: পারকুল, ডাকঘর: গয়হাট্টা-৬৭৬২, উল্লাপাড়া, সিরাজগঞ্জ।
+          </p>
+          <p style={{ fontSize: "13px", margin: 0 }}>
+            স্থাপিত: ১৯২৯ খ্রিষ্টাব্দ | EMIS Code: 91115010701 | ইমেইল: ggps1929@gmail.com
+          </p>
+          <div style={{ borderTop: "3px solid #166534", marginTop: "8px" }} />
+          <h2 style={{ fontSize: "17px", fontWeight: 700, margin: "10px 0 2px" }}>
+            ফলাফলের তালিকা — {printTitle}
+          </h2>
+          <p style={{ fontSize: "12px", margin: "0 0 8px" }}>
+            মোট {toBengaliNumber(filteredResults.length)}টি ফলাফল
+          </p>
+        </div>
+        <div style={{ padding: "0 10mm 8mm" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "11px" }}>
+            <thead style={{ display: "table-header-group" }}>
+              <tr>
+                {["আইডি", "নাম", "শ্রেণি", "শাখা", "রোল", "পরীক্ষা", "শিক্ষাবর্ষ", "মোট", "মেধাক্রম"].map((h) => (
+                  <th key={h} style={{ border: "1px solid #94a3b8", background: "#f1f5f9", padding: "4px 6px", textAlign: "center" }}>
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {filteredResults.map((result) => (
+                <tr key={result._id} style={{ breakInside: "avoid" }}>
+                  <td style={{ border: "1px solid #94a3b8", padding: "3px 6px", textAlign: "center" }}>{formatStudentId(result.studentId) || "—"}</td>
+                  <td style={{ border: "1px solid #94a3b8", padding: "3px 6px" }}>{result.name || "—"}</td>
+                  <td style={{ border: "1px solid #94a3b8", padding: "3px 6px", textAlign: "center" }}>{classDisplayLabel(result.className) || "—"}</td>
+                  <td style={{ border: "1px solid #94a3b8", padding: "3px 6px", textAlign: "center" }}>{result.section || "—"}</td>
+                  <td style={{ border: "1px solid #94a3b8", padding: "3px 6px", textAlign: "center" }}>{toBengaliNumber(result.roll)}</td>
+                  <td style={{ border: "1px solid #94a3b8", padding: "3px 6px", textAlign: "center" }}>{result.examName || "—"}</td>
+                  <td style={{ border: "1px solid #94a3b8", padding: "3px 6px", textAlign: "center" }}>{toBengaliNumber(result.academicYear)}</td>
+                  <td style={{ border: "1px solid #94a3b8", padding: "3px 6px", textAlign: "center", fontWeight: 700 }}>{toBengaliNumber(result.total)}</td>
+                  <td style={{ border: "1px solid #94a3b8", padding: "3px 6px", textAlign: "center", fontWeight: 700 }}>{toBengaliNumber(result.position)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <style>{`
+        @page { size: A4 landscape; margin: 0; }
+        @media print {
+          body * { visibility: hidden; }
+          .results-print, .results-print * { visibility: visible; }
+          .results-print {
+            display: block !important;
+            position: absolute;
+            left: 0; top: 0;
+            width: 100%;
+            background: white !important;
+            color: black !important;
+          }
+        }
+      `}</style>
     </div>
   );
 }

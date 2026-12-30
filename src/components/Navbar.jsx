@@ -273,6 +273,13 @@ export default function CustomNavbar() {
                     {user?.name}
                   </span>
 
+                  <Link
+                    href="/student-info"
+                    className="hidden lg:block rounded-md bg-green-700 px-3 py-1.5 text-sm font-bold text-white hover:bg-green-800"
+                  >
+                    শিক্ষার্থীর তথ্য
+                  </Link>
+
                   <Button
                     color="danger"
                     size="sm"

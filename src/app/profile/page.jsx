@@ -3,6 +3,7 @@
 
 import { authClient } from "@/lib/auth-client";
 import { Avatar, Card } from "@heroui/react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { IoClose } from "react-icons/io5";
@@ -73,6 +74,22 @@ const ProfilePage = () => {
             <p className="text-gray-500 text-base">
               {user?.email}
             </p>
+          </div>
+
+          {/* Admin links (logged-in only) */}
+          <div className="flex flex-col gap-2 w-full">
+            <Link
+              href="/student-info"
+              className="rounded-xl bg-green-700 px-5 py-2.5 text-center font-bold text-white hover:bg-green-800"
+            >
+              শিক্ষার্থীর তথ্য
+            </Link>
+            <Link
+              href="/student-info/promotion"
+              className="rounded-xl border border-green-700 px-5 py-2.5 text-center font-bold text-green-700 hover:bg-green-50"
+            >
+              শ্রেণি উত্তীর্ণ (প্রমোশন)
+            </Link>
           </div>
 
         </div>

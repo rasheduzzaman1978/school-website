@@ -126,3 +126,5 @@ export default function AdmissionFormPrint({ data = {}, photoUrl = "", reference
     </div>
   );
 }
+
+// অনলাইন ভর্তি ফরম

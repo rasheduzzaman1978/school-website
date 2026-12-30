@@ -5,6 +5,7 @@ import Providers from "@/components/ThemeProvider";
 import { Geist, Geist_Mono, Noto_Sans_Bengali } from "next/font/google";
 import Footer from "@/components/Footer";
 import FaqChatbot from "@/components/FaqChatbot";
+import PrintBadgeGuard from "@/components/PrintBadgeGuard";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
@@ -52,6 +53,7 @@ export default function RootLayout({ children }) {
 
           <Footer />
           <FaqChatbot />
+          <PrintBadgeGuard />
 
           <ToastContainer
             position="top-right"

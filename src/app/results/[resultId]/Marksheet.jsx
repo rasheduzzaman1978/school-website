@@ -170,7 +170,7 @@ export default function Marksheet({ current, allResults }) {
         {/* হেডার */}
         <div className="flex items-center justify-center gap-4 text-center">
           <Image
-            src="/logo.jpg"
+            src="https://rasheduzzaman1978.github.io/my-school-project/school_image/school-logo.png"
             width={64}
             height={64}
             alt="বিদ্যালয়ের লোগো"

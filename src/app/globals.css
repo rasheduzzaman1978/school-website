@@ -76,7 +76,8 @@ body {
   [class*="netlify"],
   [id*="netlify"],
   a[href*="netlify.com"],
-  .Toastify {
+  .Toastify,
+  .print-badge-hidden {
     display: none !important;
   }
 }

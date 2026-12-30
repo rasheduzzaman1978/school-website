@@ -441,7 +441,7 @@ export default function CertificateGenerator({ type }) {
           <div className="certificate-print rounded-2xl border-2 border-green-800 bg-white p-8 text-slate-900 shadow-lg">
             <div className="text-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/logo.jpg" alt="বিদ্যালয়ের লোগো" className="mx-auto mb-2 h-16 w-16 rounded-full object-cover" />
+              <img src="https://rasheduzzaman1978.github.io/my-school-project/school_image/school-logo.png" alt="বিদ্যালয়ের লোগো" className="mx-auto mb-2 h-16 w-16 rounded-full object-cover" />
               <h2 className="text-2xl font-extrabold text-green-900">
                 গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়
               </h2>

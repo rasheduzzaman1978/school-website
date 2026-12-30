@@ -1003,14 +1003,14 @@ export default function StudentInfoPage() {
     </main>
 
     {/* প্রিন্টের জন্য: বর্তমান ফিল্টারের সব শিক্ষার্থী */}
-    <section className="hidden bg-white px-[10mm] py-[8mm] text-black print:block">
-      <style>{`@media print { @page { size: A4 landscape; margin: 0; } html, body { background: #fff !important; } thead { display: table-header-group; } tr { page-break-inside: avoid; } }`}</style>
+    <section className="student-info-print hidden bg-white px-[10mm] py-[8mm] text-black print:block">
+      <style>{`@media print { @page { size: A4 landscape; margin: 0; } html, body { background: #fff !important; } body * { visibility: hidden; } .student-info-print, .student-info-print * { visibility: visible; } .student-info-print { position: absolute; left: 0; top: 0; width: 100%; } thead { display: table-header-group; } tr { page-break-inside: avoid; } }`}</style>
       {/* হেডার: মাঝে লোগো, বিদ্যালয়ের নাম ও ঠিকানা */}
       <div className="mb-3 flex items-center justify-center gap-4 border-b-2 border-[#1a7a4a] pb-3 text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/logo.jpg"
-          alt=""
+          src="https://rasheduzzaman1978.github.io/my-school-project/school_image/school-logo.png"
+          alt="বিদ্যালয়ের লোগো"
           className="h-20 w-20 shrink-0 object-contain"
         />
         <div className="text-center">

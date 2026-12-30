@@ -55,7 +55,7 @@ export default function Footer() {
           <div>
             <div className="flex items-center gap-3">
               <Image
-                src="/logo.jpg"
+                src="https://rasheduzzaman1978.github.io/my-school-project/school_image/school-logo.png"
                 alt="বিদ্যালয়ের লোগো"
                 width={56}
                 height={56}

@@ -148,8 +148,8 @@ export default function FaqChatbot() {
   return (
     <div className="fixed bottom-24 right-5 z-[9999] print:hidden">
       {open && (
-        <div className="mb-3 flex h-[28rem] w-[min(22rem,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-[#04122d]">
-          <div className="flex items-center justify-between bg-gradient-to-r from-blue-700 to-green-600 px-5 py-4 text-white">
+        <div className="mb-3 flex h-[24rem] w-[min(19rem,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-[#04122d]">
+          <div className="flex items-center justify-between bg-gradient-to-r from-blue-700 to-green-600 px-4 py-3 text-white">
             <div>
               <p className="font-extrabold">সহায়তা</p>
               <p className="text-xs text-blue-100">
@@ -228,7 +228,7 @@ export default function FaqChatbot() {
       <button
         onClick={() => setOpen((value) => !value)}
         aria-label="সহায়তা চ্যাট"
-        className="ml-auto flex items-center gap-2 rounded-full bg-gradient-to-r from-blue-700 to-green-600 px-5 py-3.5 font-bold text-white shadow-xl transition hover:-translate-y-0.5"
+        className="ml-auto flex items-center gap-2 rounded-full bg-gradient-to-r from-blue-700 to-green-600 px-4 py-2.5 text-sm font-bold text-white shadow-xl transition hover:-translate-y-0.5"
       >
         {open ? <FaTimes /> : <FaComments />}
         সহায়তা

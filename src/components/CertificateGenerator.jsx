@@ -67,11 +67,28 @@ const classPhrase = (cls) => {
   return canonical;
 };
 
-function GovHeader({ title, showGradeTable = false }) {
+function CertTitle({ title }) {
+  return (
+    <div className="mt-9 flex items-center justify-center gap-3">
+      <span className="h-[2px] w-16 bg-gradient-to-l from-green-800 to-transparent" />
+      <span className="h-2 w-2 rotate-45 bg-amber-500" />
+      <p
+        className="rounded-full border-2 border-green-800 bg-green-50 px-9 py-1.5 text-[24px] font-extrabold tracking-wide text-green-900 shadow-sm"
+        style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}
+      >
+        {title}
+      </p>
+      <span className="h-2 w-2 rotate-45 bg-amber-500" />
+      <span className="h-[2px] w-16 bg-gradient-to-r from-green-800 to-transparent" />
+    </div>
+  );
+}
+
+function GovHeader({ title, showGradeTable = false, withLogo = false }) {
   return (
     <div className="relative text-center">
       {showGradeTable && (
-        <table className="absolute right-0 top-0 border-collapse text-[11px] leading-tight">
+        <table className="absolute -right-4 -top-2 border-collapse text-[11px] leading-tight">
           <thead>
             <tr>
               <th className="border border-slate-700 px-1.5 py-0.5">নম্বর</th>
@@ -101,13 +118,30 @@ function GovHeader({ title, showGradeTable = false }) {
       <p className="text-[15px] font-semibold">গণপ্রজাতন্ত্রী বাংলাদেশ সরকার</p>
       <p className="text-[15px]">প্রাথমিক ও গণশিক্ষা মন্ত্রণালয়</p>
       <p className="text-[15px]">প্রাথমিক শিক্ষা অধিদপ্তর</p>
-      <h2 className="mt-3 text-[26px] font-extrabold leading-snug text-green-900">
-        {SCHOOL}
-      </h2>
-      <p className="text-[15px]">{ADDRESS}</p>
-      <p className="mt-2 text-[22px] font-extrabold underline underline-offset-4">
-        {title}
-      </p>
+      {withLogo ? (
+        <div className="mt-3 flex items-center justify-center gap-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="https://rasheduzzaman1978.github.io/my-school-project/school_image/school-logo.png"
+            alt="বিদ্যালয়ের লোগো"
+            className="h-[72px] w-[72px] shrink-0 rounded-full object-cover"
+          />
+          <div className="text-left">
+            <h2 className="text-[26px] font-extrabold leading-snug text-green-900">
+              {SCHOOL}
+            </h2>
+            <p className="text-[15px]">{ADDRESS}</p>
+          </div>
+        </div>
+      ) : (
+        <>
+          <h2 className="mt-3 text-[26px] font-extrabold leading-snug text-green-900">
+            {SCHOOL}
+          </h2>
+          <p className="text-[15px]">{ADDRESS}</p>
+        </>
+      )}
+      <CertTitle title={title} />
       <p className="mt-1 text-[13px]">
         ওয়েবসাইট লিংক: goyhatta-gps.netlify.app&nbsp;&nbsp;EMIS Code:
         91115010701
@@ -133,9 +167,7 @@ function TransferHeader({ title }) {
         স্থাপিত: ১৯২৯ খ্রিষ্টাব্দ&nbsp;&nbsp;EMIS Code: 91115010701,
         Email: ggps1929@gmail.com
       </p>
-      <p className="mt-4 text-[22px] font-extrabold underline underline-offset-4">
-        {title}
-      </p>
+      <CertTitle title={title} />
     </div>
   );
 }
@@ -462,10 +494,10 @@ export default function CertificateGenerator({ type }) {
             left: 0;
             top: 0;
             width: 100%;
+            height: 296mm;
             box-shadow: none !important;
-            border: none !important;
             border-radius: 0 !important;
-            padding: 18mm 16mm !important;
+            padding: 8mm !important;
           }
           @page {
             size: A4;
@@ -789,15 +821,25 @@ export default function CertificateGenerator({ type }) {
 
         {/* প্রিভিউ — PDF ফরম্যাট অনুযায়ী */}
         <div>
-          <div className="certificate-print relative overflow-hidden rounded-2xl border-2 border-green-800 bg-white p-8 text-slate-900 shadow-lg">
+          <div className="certificate-print relative overflow-hidden border-2 border-green-900 bg-white p-2 text-slate-900 shadow-lg">
+            <div
+              className="relative flex min-h-[760px] flex-col border border-amber-600/80 px-7 py-6 print:h-full print:min-h-0"
+              style={{
+                outline: "1px solid rgba(22,101,52,0.55)",
+                outlineOffset: "3px",
+                printColorAdjust: "exact",
+                WebkitPrintColorAdjust: "exact",
+              }}
+            >
             <DpeWatermark />
-            <div className="relative z-10">
+            <div className="relative z-10 flex flex-1 flex-col">
               {type === "transfer" ? (
                 <TransferHeader title={title} />
               ) : (
                 <GovHeader
                   title={title}
                   showGradeTable={type === "testimonial"}
+                  withLogo={type === "certificate"}
                 />
               )}
 
@@ -816,7 +858,7 @@ export default function CertificateGenerator({ type }) {
               </div>
 
               {type === "certificate" ? (
-                <div className="mt-16 flex items-end justify-between">
+                <div className="mt-auto flex items-end justify-between pt-24">
                   <div className="text-center">
                     <div className="mb-1 h-12 w-52 border-b border-slate-500" />
                     <p className="font-bold">
@@ -828,7 +870,7 @@ export default function CertificateGenerator({ type }) {
                   <HeadTeacherSignature />
                 </div>
               ) : (
-                <div className="mt-16 flex items-end justify-between">
+                <div className="mt-auto flex items-end justify-between pt-24">
                   {type === "testimonial" ? (
                     <p className="pb-2 text-[15px]">
                       তারিখ: {extra.date} খ্রিষ্টাব্দ।
@@ -839,6 +881,7 @@ export default function CertificateGenerator({ type }) {
                   <HeadTeacherSignature withPlace={type === "transfer"} />
                 </div>
               )}
+            </div>
             </div>
           </div>
         </div>

@@ -53,9 +53,14 @@ const formToResult = (formData) => {
   }
 
   return {
-    studentId: String(form.studentId || "")
-      .trim()
-      .replace(/[০-৯]/g, (digit) => "০১২৩৪৫৬৭৮৯".indexOf(digit)),
+    studentId: (() => {
+      const raw = String(form.studentId || "").trim();
+      const cleaned = raw
+        .replace(/[০-৯]/g, (digit) => "০১২৩৪৫৬৭৮৯".indexOf(digit))
+        .replace(/[-–—\s]/g, "");
+      const match = cleaned.match(/^(\d{4})(\d+)$/);
+      return match ? `${match[1]}-${match[2].padStart(4, "0")}` : raw;
+    })(),
     name: String(form.name || "").trim(),
     roll,
     fatherName: String(form.fatherName || "").trim() || undefined,

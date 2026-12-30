@@ -211,7 +211,7 @@ export default function Marksheet({ current, allResults }) {
             <tr>
               <td className={labelCell}>আইডি</td>
               <td className={cell} colSpan={3}>
-                {current.studentId}
+                {toBn(current.studentId)}
               </td>
               <td className={labelCell}>শিক্ষাবর্ষ</td>
               <td className={cell}>{toBn(current.academicYear)}</td>

@@ -75,6 +75,20 @@ const normalizeDigits = (value) =>
     .trim()
     .replace(/[০-৯]/g, (digit) => "০১২৩৪৫৬৭৮৯".indexOf(digit));
 
+// আইডি canonical রূপে আনা: বাংলা সংখ্যা → ইংরেজি, হাইফেন/স্পেস বাদ,
+// YYYY + ক্রমিক নম্বর (leading zero যেকোনো) → YYYY-NNNN
+// যেমন ২০২৭-০০১ / 2027-1 / 20270001 → 2027-0001
+// পুরনো (demo) আকারের আইডি অপরিবর্তিত থাকে।
+const canonicalStudentId = (value) => {
+  const cleaned = normalizeDigits(value).replace(/[-–—\s]/g, "");
+  const match = cleaned.match(/^(\d{4})(\d+)$/);
+  if (!match) return String(value || "").trim();
+  return `${match[1]}-${match[2].padStart(4, "0")}`;
+};
+
+const toBengaliDigits = (value) =>
+  String(value || "").replace(/\d/g, (digit) => "০১২৩৪৫৬৭৮৯"[digit]);
+
 const normalizeName = (value) =>
   String(value || "").trim().replace(/\s+/g, " ");
 
@@ -130,7 +144,7 @@ const AddResultModal = ({ addResultAction }) => {
   // ======================================
 
   useEffect(() => {
-    const normalizedId = normalizeDigits(studentId);
+    const normalizedId = canonicalStudentId(studentId);
 
     if (!/^\d{4}-\d+$/.test(normalizedId)) {
       setLookupStatus("idle");
@@ -272,7 +286,7 @@ const AddResultModal = ({ addResultAction }) => {
       // Student ID
       formData.set(
         "studentId",
-        normalizeDigits(studentId)
+        canonicalStudentId(studentId)
       );
 
       formData.set("name", name.trim());
@@ -393,12 +407,21 @@ const AddResultModal = ({ addResultAction }) => {
                       name="studentId"
                       value={studentId}
                       onChange={handleStudentIdChange}
-                      placeholder="যেমন: 2027-0001"
+                      placeholder="যেমন: ২০২৭-০০০১ বা 2027-0001"
                       disabled={isSubmitting}
                       required
                     />
 
                   </TextField>
+
+                  {/^\d{4}-\d{4,}$/.test(canonicalStudentId(studentId)) &&
+                    canonicalStudentId(studentId) !== studentId.trim() && (
+                      <p className="md:col-span-2 -mt-2 text-sm text-slate-500 dark:text-slate-400">
+                        সংরক্ষিত আইডি হবে:{" "}
+                        {toBengaliDigits(canonicalStudentId(studentId))} (
+                        {canonicalStudentId(studentId)})
+                      </p>
+                    )}
 
                   {/* ID LOOKUP NOTE */}
 

@@ -37,6 +37,17 @@ const normalizeRoll = (value) => {
   return digits === "" ? "" : String(Number(digits));
 };
 
+// আইডি canonical রূপ: ২০২৭-১ / 2027-001 / 20270001 → 2027-0001
+// পুরনো আকারের আইডি অপরিবর্তিত (null ফেরত, যাতে আগের সার্চই কাজ করে)
+const canonicalStudentId = (value) => {
+  const cleaned = String(value || "")
+    .trim()
+    .replace(/[০-৯]/g, (digit) => "০১২৩৪৫৬৭৮৯".indexOf(digit))
+    .replace(/[-–—\s]/g, "");
+  const match = cleaned.match(/^(\d{4})(\d+)$/);
+  return match ? `${match[1]}-${match[2].padStart(4, "0")}` : null;
+};
+
 const avatarColors = [
   "from-blue-500 to-indigo-600",
   "from-green-500 to-emerald-600",
@@ -84,7 +95,10 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
         String(result.name || "").toLowerCase().includes(query) ||
         String(result.studentId || "").toLowerCase().includes(query) ||
         (normalizedQuery &&
-          normalizeSearch(result.studentId).includes(normalizedQuery));
+          normalizeSearch(result.studentId).includes(normalizedQuery)) ||
+        (canonicalStudentId(search) &&
+          canonicalStudentId(search) ===
+            canonicalStudentId(result.studentId));
 
       const normalizedRollQuery = normalizeRoll(rollSearch);
       const matchesRoll =
@@ -372,7 +386,7 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
                       {result.name || "নাম নেই"}
                     </h3>
                     <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                      আইডি: {result.studentId || "—"} · রোল:{" "}
+                      আইডি: {toBengaliNumber(result.studentId)} · রোল:{" "}
                       {toBengaliNumber(result.roll)} · {result.class || "—"}{" "}
                       শ্রেণি · শাখা {result.section || "—"}
                     </p>
@@ -449,7 +463,7 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
                               {result.name || "নাম নেই"}
                             </p>
                             <p className="text-sm text-slate-500 dark:text-slate-400">
-                              আইডি: {result.studentId || "—"}
+                              আইডি: {toBengaliNumber(result.studentId)}
                             </p>
                           </div>
                         </div>

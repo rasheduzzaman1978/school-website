@@ -84,16 +84,16 @@ function CertTitle({ title }) {
   );
 }
 
-function GovHeader({ title, showGradeTable = false, withLogo = false }) {
+function GovHeader({ title, showGradeTable = false, withLogo = false, withEmblem = false }) {
   return (
     <div className="relative text-center">
       {showGradeTable && (
-        <table className="absolute -right-4 -top-2 border-collapse text-[11px] leading-tight">
+        <table className="absolute -right-4 -top-4 border-collapse text-[9px] leading-tight">
           <thead>
             <tr>
-              <th className="border border-slate-700 px-1.5 py-0.5">নম্বর</th>
-              <th className="border border-slate-700 px-1.5 py-0.5">গ্রেড</th>
-              <th className="border border-slate-700 px-1.5 py-0.5">
+              <th className="border border-slate-700 px-1 py-0">নম্বর</th>
+              <th className="border border-slate-700 px-1 py-0">গ্রেড</th>
+              <th className="border border-slate-700 px-1 py-0">
                 শিখনের অর্জিত মাত্রা
               </th>
             </tr>
@@ -101,19 +101,27 @@ function GovHeader({ title, showGradeTable = false, withLogo = false }) {
           <tbody>
             {GRADE_TABLE.map((g) => (
               <tr key={g.grade}>
-                <td className="border border-slate-700 px-1.5 py-0.5">
+                <td className="border border-slate-700 px-1 py-0">
                   {g.range}
                 </td>
-                <td className="border border-slate-700 px-1.5 py-0.5">
+                <td className="border border-slate-700 px-1 py-0">
                   {g.grade}
                 </td>
-                <td className="border border-slate-700 px-1.5 py-0.5">
+                <td className="border border-slate-700 px-1 py-0">
                   {g.level}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+      )}
+      {withEmblem && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src="https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/National_emblem_of_Bangladesh.svg/250px-National_emblem_of_Bangladesh.svg.png"
+          alt="বাংলাদেশের জাতীয় প্রতীক"
+          className="mx-auto mb-1 h-[56px] w-[56px] object-contain"
+        />
       )}
       <p className="text-[15px] font-semibold">গণপ্রজাতন্ত্রী বাংলাদেশ সরকার</p>
       <p className="text-[15px]">প্রাথমিক ও গণশিক্ষা মন্ত্রণালয়</p>
@@ -141,11 +149,12 @@ function GovHeader({ title, showGradeTable = false, withLogo = false }) {
           <p className="text-[15px]">{ADDRESS}</p>
         </>
       )}
-      <CertTitle title={title} />
       <p className="mt-1 text-[13px]">
         ওয়েবসাইট লিংক: goyhatta-gps.netlify.app&nbsp;&nbsp;EMIS Code:
         91115010701
       </p>
+      <div className="mx-auto mt-2 h-[2px] w-full bg-green-800" style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }} />
+      <CertTitle title={title} />
     </div>
   );
 }
@@ -839,7 +848,8 @@ export default function CertificateGenerator({ type }) {
                 <GovHeader
                   title={title}
                   showGradeTable={type === "testimonial"}
-                  withLogo={type === "certificate"}
+                  withLogo
+                  withEmblem
                 />
               )}
 
@@ -858,7 +868,7 @@ export default function CertificateGenerator({ type }) {
               </div>
 
               {type === "certificate" ? (
-                <div className="mt-auto flex items-end justify-between pt-24">
+                <div className="mt-auto flex items-end justify-between pb-40 pt-10 print:pb-[46mm]">
                   <div className="text-center">
                     <div className="mb-1 h-12 w-52 border-b border-slate-500" />
                     <p className="font-bold">
@@ -870,7 +880,7 @@ export default function CertificateGenerator({ type }) {
                   <HeadTeacherSignature />
                 </div>
               ) : (
-                <div className="mt-auto flex items-end justify-between pt-24">
+                <div className="mt-auto flex items-end justify-between pb-40 pt-10 print:pb-[46mm]">
                   {type === "testimonial" ? (
                     <p className="pb-2 text-[15px]">
                       তারিখ: {extra.date} খ্রিষ্টাব্দ।

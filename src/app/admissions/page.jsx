@@ -197,15 +197,24 @@ export default function AdmissionsPage() {
             🕒 অফিস: রবিবার – বৃহস্পতিবার (সকাল ৯:০০ – বিকেল ৪:১৫) ·
             মোবাইল: 01716-651946
           </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Link
+              href="/admissions/apply"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-700 px-7 py-3.5 font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-blue-800"
+            >
+              <FaClipboardList />
+              অনলাইনে ভর্তি ফরম পূরণ করুন
+            </Link>
           <a
             href="https://rasheduzzaman1978.github.io/my-school-project/admission-form.pdf"
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-green-700 px-7 py-3.5 font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-green-800"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-green-700 px-7 py-3.5 font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-green-800"
           >
             <FaFileAlt />
             ভর্তি ফরম ডাউনলোড (PDF)
           </a>
+          </div>
         </div>
       </section>
 

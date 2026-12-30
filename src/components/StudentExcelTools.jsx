@@ -4,9 +4,12 @@ import { useRef, useState } from "react";
 
 import {
   CLASSES,
+  STUDENT_ID_TOO_LONG_MESSAGE,
   apiFetch,
   canonicalStudentId,
   classLabel,
+  formatStudentId,
+  isStudentIdTooLong,
   isValidStudentId,
   normalizeDigits,
   normalizeMobile,
@@ -47,7 +50,8 @@ const statusValue = (raw) => {
 
 const toExportRow = (s, includePrivate) => {
   const row = {
-    আইডি: toBengaliDigits(s.studentId),
+    // রপ্তানিতে canonical আইডি (হাইফেন ছাড়া): 20260001
+    আইডি: canonicalStudentId(s.studentId),
     নাম: s.name || "",
     শ্রেণি: classLabel(s.currentClass),
     শাখা: s.currentSection || "",
@@ -98,7 +102,7 @@ export default function StudentExcelTools({ students, onImported, setNotice }) {
         [
           toExportRow(
             {
-              studentId: "2027-0001",
+              studentId: "20270001",
               name: "উদাহরণ: মোঃ আরিফ হোসেন",
               currentClass: "প্রথম",
               currentSection: "ক",
@@ -145,7 +149,11 @@ export default function StudentExcelTools({ students, onImported, setNotice }) {
           const name = pick(r, HEADERS.name);
           const cls = classLabel(pick(r, HEADERS.class));
           if (!rawId || !isValidStudentId(rawId))
-            errors.push("সঠিক আইডি নেই (যেমন: ২০২৭-০০০১)");
+            errors.push(
+              isStudentIdTooLong(rawId)
+                ? STUDENT_ID_TOO_LONG_MESSAGE
+                : "সঠিক আইডি নেই (যেমন: ২০২৬০০০১ বা শর্টহ্যান্ড ২৬১)"
+            );
           if (!name) errors.push("নাম নেই");
           if (!CLASSES.includes(cls)) errors.push("সঠিক শ্রেণি নেই");
           const studentId = canonicalStudentId(rawId);
@@ -304,7 +312,7 @@ export default function StudentExcelTools({ students, onImported, setNotice }) {
                       }`}
                     >
                       <td className="px-3 py-2">
-                        {toBengaliDigits(row.payload.studentId)}
+                        {formatStudentId(row.payload.studentId)}
                       </td>
                       <td className="px-3 py-2">{row.payload.name || "—"}</td>
                       <td className="px-3 py-2">

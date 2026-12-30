@@ -1,5 +1,7 @@
 // শিক্ষার্থী তথ্য (student-info) পেজগুলোর অভিন্ন সহায়ক ফাংশন
 
+import { normalizeDigits } from "../../lib/studentId";
+
 export const CLASSES = ["প্রথম", "দ্বিতীয়", "তৃতীয়", "চতুর্থ", "পঞ্চম"];
 export const SECTIONS = ["ক", "খ"];
 export const STATUSES = [
@@ -12,26 +14,17 @@ export const GENDERS = ["ছেলে", "মেয়ে"];
 export const statusLabel = (value) =>
   STATUSES.find((s) => s.value === value)?.label || value || "—";
 
-// বাংলা সংখ্যা → ইংরেজি সংখ্যা
-export const normalizeDigits = (value) =>
-  String(value ?? "")
-    .trim()
-    .replace(/[০-৯]/g, (digit) => "০১২৩৪৫৬৭৮৯".indexOf(digit));
-
-// ইংরেজি সংখ্যা → বাংলা সংখ্যা (প্রদর্শনের জন্য)
-export const toBengaliDigits = (value) =>
-  String(value ?? "").replace(/\d/g, (digit) => "০১২৩৪৫৬৭৮৯"[digit]);
-
-// আইডি canonical রূপ: ২০২৭-০০১ / 2027-1 / 20270001 → 2027-0001
-export const canonicalStudentId = (value) => {
-  const cleaned = normalizeDigits(value).replace(/[-–—\s]/g, "");
-  const match = cleaned.match(/^(\d{4})(\d+)$/);
-  if (!match) return String(value || "").trim();
-  return `${match[1]}-${match[2].padStart(4, "0")}`;
-};
-
-export const isValidStudentId = (value) =>
-  /^\d{4}-\d{4,}$/.test(canonicalStudentId(value));
+// আইডি/সংখ্যার অভিন্ন সহায়ক ফাংশন (src/lib/studentId.js থেকে)
+export { normalizeDigits };
+export {
+  STUDENT_ID_TOO_LONG_MESSAGE,
+  canonicalStudentId,
+  formatStudentId,
+  isStudentIdTooLong,
+  isValidStudentId,
+  normalizeStudentId,
+  toBengaliDigits,
+} from "../../lib/studentId";
 
 // শ্রেণির মান (বাংলা নাম / সংখ্যা / বাংলা সংখ্যা) → বাংলা নাম
 export const classLabel = (value) => {

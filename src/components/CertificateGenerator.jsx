@@ -7,9 +7,12 @@ import { authClient } from "@/lib/auth-client";
 import {
   CLASSES,
   SECTIONS,
+  STUDENT_ID_TOO_LONG_MESSAGE,
   apiFetch,
   canonicalStudentId,
   extractStudents,
+  formatStudentId,
+  isStudentIdTooLong,
   normalizeDigits,
   toBengaliDigits,
 } from "@/app/student-info/shared";
@@ -94,8 +97,8 @@ export default function CertificateGenerator({ type }) {
       .filter((s) => {
         const idNorm = String(s.studentId || "").replace(/[-\s]/g, "");
         return (
-          s.studentId === qId ||
-          idNorm.includes(qNorm) ||
+          canonicalStudentId(s.studentId) === qId ||
+          (qNorm && idNorm.includes(qNorm)) ||
           String(s.name || "").includes(q)
         );
       })
@@ -104,7 +107,7 @@ export default function CertificateGenerator({ type }) {
 
   const selectStudent = (s) => {
     setForm({
-      studentId: toBengaliDigits(s.studentId || ""),
+      studentId: formatStudentId(s.studentId),
       name: s.name || "",
       gender: s.gender || "ছেলে",
       fatherName: s.fatherName || "",
@@ -159,7 +162,7 @@ export default function CertificateGenerator({ type }) {
   const section = form.currentSection;
   const roll = toBengaliDigits(normalizeDigits(form.currentRoll) || form.currentRoll);
   const sid = form.studentId
-    ? toBengaliDigits(canonicalStudentId(form.studentId))
+    ? formatStudentId(form.studentId)
     : "………………";
   const year = toBengaliDigits(normalizeDigits(form.academicYear) || form.academicYear);
   const admissionYear = form.admissionYear
@@ -269,7 +272,7 @@ export default function CertificateGenerator({ type }) {
               className={inputCls}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="যেমন: ২০২২-০০০১ বা নামের অংশ"
+              placeholder="যেমন: ২০২২০০০১ বা ২২১ বা নামের অংশ"
             />
             {loading && (
               <p className="mt-1 text-xs text-slate-500">তালিকা আনা হচ্ছে…</p>
@@ -287,7 +290,7 @@ export default function CertificateGenerator({ type }) {
                   >
                     <b>{s.name}</b> — {s.currentClass} শ্রেণি, শাখা{" "}
                     {s.currentSection}, রোল {toBengaliDigits(s.currentRoll)} (
-                    {toBengaliDigits(s.studentId)})
+                    {formatStudentId(s.studentId)})
                   </button>
                 ))}
               </div>
@@ -296,7 +299,7 @@ export default function CertificateGenerator({ type }) {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className={labelCls}>নাম *</label>
+              <label className={labelCls}>নাম <span className="text-red-500">*</span></label>
               <input className={inputCls} value={form.name} onChange={set("name")} />
             </div>
             <div>
@@ -305,8 +308,13 @@ export default function CertificateGenerator({ type }) {
                 className={inputCls}
                 value={form.studentId}
                 onChange={set("studentId")}
-                placeholder="২০২৭-০০০১"
+                placeholder="যেমন: ২০২৬০০০১"
               />
+              {isStudentIdTooLong(form.studentId) && (
+                <p role="alert" className="mt-1 text-sm font-semibold text-red-600">
+                  {STUDENT_ID_TOO_LONG_MESSAGE}
+                </p>
+              )}
             </div>
             <div>
               <label className={labelCls}>পিতার নাম</label>
@@ -324,7 +332,7 @@ export default function CertificateGenerator({ type }) {
               </select>
             </div>
             <div>
-              <label className={labelCls}>শ্রেণি</label>
+              <label className={labelCls}>শ্রেণি <span className="text-red-500">*</span></label>
               <select className={inputCls} value={form.currentClass} onChange={set("currentClass")}>
                 {CLASSES.map((c) => (
                   <option key={c} value={c}>{c}</option>
@@ -332,7 +340,7 @@ export default function CertificateGenerator({ type }) {
               </select>
             </div>
             <div>
-              <label className={labelCls}>শাখা</label>
+              <label className={labelCls}>শাখা <span className="text-red-500">*</span></label>
               <select className={inputCls} value={form.currentSection} onChange={set("currentSection")}>
                 {SECTIONS.map((s) => (
                   <option key={s} value={s}>{s}</option>
@@ -340,11 +348,11 @@ export default function CertificateGenerator({ type }) {
               </select>
             </div>
             <div>
-              <label className={labelCls}>রোল</label>
+              <label className={labelCls}>রোল <span className="text-red-500">*</span></label>
               <input className={inputCls} inputMode="numeric" value={form.currentRoll} onChange={set("currentRoll")} />
             </div>
             <div>
-              <label className={labelCls}>শিক্ষাবর্ষ</label>
+              <label className={labelCls}>শিক্ষাবর্ষ <span className="text-red-500">*</span></label>
               <input className={inputCls} inputMode="numeric" value={form.academicYear} onChange={set("academicYear")} />
             </div>
             {type === "transfer" && (

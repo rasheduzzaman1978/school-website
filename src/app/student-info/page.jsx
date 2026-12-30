@@ -10,11 +10,14 @@ import {
   GENDERS,
   SECTIONS,
   STATUSES,
+  STUDENT_ID_TOO_LONG_MESSAGE,
   apiFetch,
   canonicalStudentId,
   classLabel,
   extractStudent,
   extractStudents,
+  formatStudentId,
+  isStudentIdTooLong,
   isValidStudentId,
   normalizeDigits,
   normalizeMobile,
@@ -45,7 +48,15 @@ const emptyForm = () => ({
   academicYear: toBengaliDigits(new Date().getFullYear()),
 });
 
-function StudentFields({ form, setForm, idReadOnly = false }) {
+function StudentFields({
+  form,
+  setForm,
+  idReadOnly = false,
+  idInputRef = null,
+  duplicate = null,
+  idTooLong = false,
+}) {
+  const idLocked = Boolean(duplicate) || idTooLong;
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
   const sectionOptions = SECTIONS.includes(form.currentSection)
     ? SECTIONS
@@ -54,26 +65,60 @@ function StudentFields({ form, setForm, idReadOnly = false }) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div>
-        <label className={labelCls}>শিক্ষার্থীর আইডি *</label>
+        <label className={labelCls}>
+          শিক্ষার্থীর আইডি <span className="text-red-500">*</span>
+        </label>
         <input
+          ref={idInputRef}
           className={inputCls}
           value={form.studentId}
           onChange={set("studentId")}
+          onBlur={() => {
+            // ডুপ্লিকেট আইডি হলে কার্সর এই ঘরেই থাকবে, পরের ঘরে যাবে না
+            if (idLocked) setTimeout(() => idInputRef?.current?.focus(), 0);
+          }}
+          onKeyDown={(e) => {
+            if (idLocked && (e.key === "Tab" || e.key === "Enter")) {
+              e.preventDefault();
+              idInputRef?.current?.focus();
+            }
+          }}
           readOnly={idReadOnly}
-          placeholder="যেমন: ২০২৭-০০০১"
+          placeholder="যেমন: ২০২৬০০০১"
         />
-        {!idReadOnly && (
+        {!idReadOnly && !duplicate && !idTooLong && (
           <p className="mt-1 text-xs text-slate-500">
-            বাংলা বা ইংরেজি সংখ্যায় লেখা যাবে; হাইফেন ছাড়াও চলবে।
+            বাংলা বা ইংরেজি সংখ্যায় লেখা যাবে; শর্টহ্যান্ড (যেমন: ২৬১) ও
+            পুরনো হাইফেনসহ আইডিও চলবে।
+          </p>
+        )}
+        {duplicate && (
+          <p
+            role="alert"
+            className="mt-1 rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 dark:bg-red-900/30 dark:text-red-200"
+          >
+            এই আইডিটি {duplicate.name}-এর জন্য ব্যবহৃত হয়েছে, অন্য আইডি দিন
+          </p>
+        )}
+        {idTooLong && (
+          <p
+            role="alert"
+            className="mt-1 rounded-lg bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 dark:bg-red-900/30 dark:text-red-200"
+          >
+            {STUDENT_ID_TOO_LONG_MESSAGE}
           </p>
         )}
       </div>
       <div>
-        <label className={labelCls}>নাম *</label>
+        <label className={labelCls}>
+          নাম <span className="text-red-500">*</span>
+        </label>
         <input className={inputCls} value={form.name} onChange={set("name")} />
       </div>
       <div>
-        <label className={labelCls}>শ্রেণি *</label>
+        <label className={labelCls}>
+          শ্রেণি <span className="text-red-500">*</span>
+        </label>
         <select
           className={inputCls}
           value={form.currentClass}
@@ -243,6 +288,7 @@ export default function StudentInfoPage() {
   const [deleting, setDeleting] = useState(null);
   const studentsRef = useRef([]);
   studentsRef.current = students;
+  const addIdInputRef = useRef(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -311,6 +357,34 @@ export default function StudentInfoPage() {
     return () => clearTimeout(timer);
   }, [showAdd, addForm.studentId]);
 
+  // ডুপ্লিকেট ধরা পড়লে (যাচাই শেষে) কার্সর আইডির ঘরে ফিরিয়ে আনা,
+  // যাতে অন্য ঘরে গিয়ে এগোনো না যায়; আইডি বদলানো/মোছা যাবে।
+  useEffect(() => {
+    if (!showAdd || !duplicate) return;
+    const active = document.activeElement;
+    if (
+      active &&
+      active !== addIdInputRef.current &&
+      ["INPUT", "SELECT", "TEXTAREA"].includes(active.tagName)
+    ) {
+      addIdInputRef.current?.focus();
+    }
+  }, [showAdd, duplicate]);
+
+  const addIdTooLong = showAdd && isStudentIdTooLong(addForm.studentId);
+
+  useEffect(() => {
+    if (!addIdTooLong) return;
+    const active = document.activeElement;
+    if (
+      active &&
+      active !== addIdInputRef.current &&
+      ["INPUT", "SELECT", "TEXTAREA"].includes(active.tagName)
+    ) {
+      addIdInputRef.current?.focus();
+    }
+  }, [addIdTooLong]);
+
   const filtered = useMemo(() => {
     const query = search.trim();
     const queryId = canonicalStudentId(query);
@@ -333,7 +407,11 @@ export default function StudentInfoPage() {
     e.preventDefault();
     setAddError("");
     if (!isValidStudentId(addForm.studentId)) {
-      setAddError("সঠিক আইডি দিন (যেমন: ২০২৭-০০০১)।");
+      setAddError("সঠিক আইডি দিন (যেমন: ২০২৬০০০১)।");
+      return;
+    }
+    if (duplicate || addIdTooLong) {
+      addIdInputRef.current?.focus();
       return;
     }
     if (!addForm.name.trim()) {
@@ -365,7 +443,7 @@ export default function StudentInfoPage() {
     setEditing(student);
     setEditError("");
     setEditForm({
-      studentId: toBengaliDigits(student.studentId || ""),
+      studentId: formatStudentId(student.studentId),
       name: student.name || "",
       gender: student.gender || "",
       fatherName: student.fatherName || "",
@@ -520,15 +598,15 @@ export default function StudentInfoPage() {
           className="mb-8 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900"
         >
           <h2 className="mb-4 text-lg font-bold">নতুন শিক্ষার্থী যোগ করুন</h2>
-          <StudentFields form={addForm} setForm={setAddForm} />
+          <StudentFields
+            form={addForm}
+            setForm={setAddForm}
+            idInputRef={addIdInputRef}
+            duplicate={duplicate}
+            idTooLong={addIdTooLong}
+          />
           {checkingId && (
             <p className="mt-3 text-sm text-slate-500">আইডি যাচাই হচ্ছে…</p>
-          )}
-          {duplicate && (
-            <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 font-semibold text-red-700 dark:bg-red-900/30 dark:text-red-200">
-              এই আইডিটি {duplicate.name}-এর জন্য ব্যবহৃত হয়েছে, অন্য আইডি
-              দিন।
-            </p>
           )}
           {addError && (
             <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 font-semibold text-red-700 dark:bg-red-900/30 dark:text-red-200">
@@ -538,7 +616,7 @@ export default function StudentInfoPage() {
           <div className="mt-5 flex gap-2">
             <button
               type="submit"
-              disabled={saving || Boolean(duplicate)}
+              disabled={saving || Boolean(duplicate) || addIdTooLong}
               className="rounded-xl bg-green-700 px-6 py-2.5 font-bold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? "সংরক্ষণ হচ্ছে…" : "সংরক্ষণ করুন"}
@@ -565,7 +643,7 @@ export default function StudentInfoPage() {
           className={inputCls}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="নাম বা আইডি দিয়ে খুঁজুন (বাংলা সংখ্যা চলবে)"
+          placeholder="নাম বা আইডি দিয়ে খুঁজুন (যেমন: ২২১ বা ২০২২০০০১)"
         />
         <select
           className={inputCls}
@@ -638,7 +716,7 @@ export default function StudentInfoPage() {
                   className="border-b border-slate-100 last:border-0 dark:border-slate-800"
                 >
                   <td className="px-4 py-3 font-semibold">
-                    {toBengaliDigits(s.studentId)}
+                    {formatStudentId(s.studentId)}
                   </td>
                   <td className="px-4 py-3">{s.name}</td>
                   <td className="px-4 py-3">{classLabel(s.currentClass)}</td>
@@ -715,7 +793,7 @@ export default function StudentInfoPage() {
           <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl dark:bg-slate-900">
             <h2 className="mb-3 text-lg font-bold">তথ্য মুছে ফেলবেন?</h2>
             <p className="text-slate-600 dark:text-slate-300">
-              “{deleting.name}” (আইডি: {toBengaliDigits(deleting.studentId)})
+              “{deleting.name}” (আইডি: {formatStudentId(deleting.studentId)})
               -এর শিক্ষার্থী-তথ্য মুছে ফেলা হবে। তবে তার প্রকাশিত ফলাফল
               মুছবে না — ফলাফল আগের মতোই থাকবে।
             </p>

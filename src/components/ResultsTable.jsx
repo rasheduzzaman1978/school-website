@@ -12,6 +12,13 @@ import {
   FaTrophy,
 } from "react-icons/fa";
 
+import {
+  STUDENT_ID_TOO_LONG_MESSAGE,
+  formatStudentId,
+  isStudentIdTooLong,
+  normalizeStudentId,
+} from "@/lib/studentId";
+
 const toBengaliNumber = (value) => {
   if (value === null || value === undefined || value === "") return "—";
   return String(value).replace(/\d/g, (digit) => "০১২৩৪৫৬৭৮৯"[digit]);
@@ -35,17 +42,6 @@ const normalizeRoll = (value) => {
     .replace(/[০-৯]/g, (digit) => "০১২৩৪৫৬৭৮৯".indexOf(digit))
     .replace(/\D/g, "");
   return digits === "" ? "" : String(Number(digits));
-};
-
-// আইডি canonical রূপ: ২০২৭-১ / 2027-001 / 20270001 → 2027-0001
-// পুরনো আকারের আইডি অপরিবর্তিত (null ফেরত, যাতে আগের সার্চই কাজ করে)
-const canonicalStudentId = (value) => {
-  const cleaned = String(value || "")
-    .trim()
-    .replace(/[০-৯]/g, (digit) => "০১২৩৪৫৬৭৮৯".indexOf(digit))
-    .replace(/[-–—\s]/g, "");
-  const match = cleaned.match(/^(\d{4})(\d+)$/);
-  return match ? `${match[1]}-${match[2].padStart(4, "0")}` : null;
 };
 
 const avatarColors = [
@@ -89,16 +85,18 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
     const query = search.trim().toLowerCase();
     const normalizedQuery = normalizeSearch(search);
 
+    // শর্টহ্যান্ড আইডি (যেমন: ২২১ / 221 / ২২০০০১) → canonical আইডির হুবহু মিল
+    const searchId = normalizeStudentId(search);
+
     const filtered = results.filter((result) => {
       const matchesSearch =
         !query ||
         String(result.name || "").toLowerCase().includes(query) ||
-        String(result.studentId || "").toLowerCase().includes(query) ||
-        (normalizedQuery &&
-          normalizeSearch(result.studentId).includes(normalizedQuery)) ||
-        (canonicalStudentId(search) &&
-          canonicalStudentId(search) ===
-            canonicalStudentId(result.studentId));
+        (searchId
+          ? searchId === normalizeStudentId(result.studentId)
+          : String(result.studentId || "").toLowerCase().includes(query) ||
+            (normalizedQuery &&
+              normalizeSearch(result.studentId).includes(normalizedQuery)));
 
       const normalizedRollQuery = normalizeRoll(rollSearch);
       const matchesRoll =
@@ -141,6 +139,8 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
     selectedYear,
     sortBy,
   ]);
+
+  const searchIdTooLong = isStudentIdTooLong(search);
 
   const handleDelete = async (resultId) => {
     await deleteResultAction(resultId);
@@ -215,8 +215,9 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
       {/* Search and filters */}
       <div className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-[#04122d] md:p-6">
         <p className="mb-3 text-sm font-medium text-slate-600 dark:text-slate-300">
-          শুধু আইডি দিয়ে খুঁজুন, অথবা রোল + শাখা + শ্রেণি + শিক্ষাবর্ষ +
-          পরীক্ষার নাম একসঙ্গে দিয়ে খুঁজুন।
+          শুধু আইডি দিয়ে খুঁজুন (যেমন: ২০২২০০০১, শর্টহ্যান্ড ২২১-ও চলবে),
+          অথবা রোল + শাখা + শ্রেণি + শিক্ষাবর্ষ + পরীক্ষার নাম একসঙ্গে
+          দিয়ে খুঁজুন।
         </p>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <label className="relative block sm:col-span-2">
@@ -228,7 +229,7 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="নাম বা শিক্ষার্থী আইডি দিয়ে খুঁজুন..."
+              placeholder="নাম বা আইডি দিয়ে খুঁজুন (যেমন: ২২১ বা ২০২২০০০১)..."
               className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-11 pr-4 text-sm font-medium text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/15 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
             />
           </label>
@@ -354,13 +355,27 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-blue-100 text-3xl text-blue-600 dark:bg-blue-900/30 dark:text-sky-300">
             <FaSearch />
           </div>
-          <h3 className="mt-5 text-xl font-extrabold text-slate-900 dark:text-white">
-            কোনো ফলাফল পাওয়া যায়নি
-          </h3>
-          <p className="mx-auto mt-2 max-w-md text-slate-600 dark:text-slate-300">
-            খোঁজার তথ্য বা ফিল্টার বদলে আবার চেষ্টা করুন। নতুন ফলাফল যোগ
-            করতে ওপরের “ফলাফল যোগ করুন” বোতাম ব্যবহার করুন।
-          </p>
+          {searchIdTooLong ? (
+            <>
+              <h3 className="mt-5 text-xl font-extrabold text-red-600 dark:text-red-400">
+                {STUDENT_ID_TOO_LONG_MESSAGE}
+              </h3>
+              <p className="mx-auto mt-2 max-w-md text-slate-600 dark:text-slate-300">
+                শর্টহ্যান্ডেও খোঁজা যাবে, যেমন: ২২১ লিখলেই ২০২২০০০১-এর
+                ফলাফল আসবে।
+              </p>
+            </>
+          ) : (
+            <>
+              <h3 className="mt-5 text-xl font-extrabold text-slate-900 dark:text-white">
+                কোনো ফলাফল পাওয়া যায়নি
+              </h3>
+              <p className="mx-auto mt-2 max-w-md text-slate-600 dark:text-slate-300">
+                খোঁজার তথ্য বা ফিল্টার বদলে আবার চেষ্টা করুন। নতুন ফলাফল যোগ
+                করতে ওপরের “ফলাফল যোগ করুন” বোতাম ব্যবহার করুন।
+              </p>
+            </>
+          )}
         </div>
       ) : (
         <>
@@ -386,7 +401,7 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
                       {result.name || "নাম নেই"}
                     </h3>
                     <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                      আইডি: {toBengaliNumber(result.studentId)} · রোল:{" "}
+                      আইডি: {formatStudentId(result.studentId) || "—"} · রোল:{" "}
                       {toBengaliNumber(result.roll)} · {result.class || "—"}{" "}
                       শ্রেণি · শাখা {result.section || "—"}
                     </p>
@@ -463,7 +478,7 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
                               {result.name || "নাম নেই"}
                             </p>
                             <p className="text-sm text-slate-500 dark:text-slate-400">
-                              আইডি: {toBengaliNumber(result.studentId)}
+                              আইডি: {formatStudentId(result.studentId) || "—"}
                             </p>
                           </div>
                         </div>

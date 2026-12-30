@@ -9,6 +9,15 @@ import {
   pick,
   readSpreadsheet,
 } from "@/lib/spreadsheet";
+import {
+  STUDENT_ID_TOO_LONG_MESSAGE,
+  canonicalStudentId,
+  formatStudentId,
+  isStudentIdTooLong,
+  isValidStudentId,
+  normalizeDigits,
+  toBengaliDigits,
+} from "@/lib/studentId";
 
 const SUBJECTS = [
   ["bangla", "বাংলা"],
@@ -21,21 +30,10 @@ const SUBJECTS = [
   ["others", "অন্যান্য"],
 ];
 
-const normalizeDigits = (value) =>
-  String(value ?? "")
-    .trim()
-    .replace(/[০-৯]/g, (digit) => "০১২৩৪৫৬৭৮৯".indexOf(digit));
-const toBengaliDigits = (value) =>
-  String(value ?? "").replace(/\d/g, (digit) => "০১২৩৪৫৬৭৮৯"[digit]);
-const canonicalStudentId = (value) => {
-  const cleaned = normalizeDigits(value).replace(/[-–—\s]/g, "");
-  const match = cleaned.match(/^(\d{4})(\d+)$/);
-  return match ? `${match[1]}-${match[2].padStart(4, "0")}` : String(value || "").trim();
-};
-
 const toExportRow = (r) => {
   const row = {
-    আইডি: toBengaliDigits(r.studentId),
+    // রপ্তানিতে canonical আইডি (হাইফেন ছাড়া): 20260001
+    আইডি: canonicalStudentId(r.studentId),
     নাম: r.name || "",
     শ্রেণি: r.class || "",
     শাখা: r.section || "",
@@ -84,7 +82,7 @@ export default function ResultsExcelTools({ results = [] }) {
       await downloadXlsx(
         [
           toExportRow({
-            studentId: "2027-0001",
+            studentId: "20270001",
             name: "উদাহরণ: মোঃ আরিফ হোসেন",
             class: "প্রথম",
             section: "ক",
@@ -134,7 +132,12 @@ export default function ResultsExcelTools({ results = [] }) {
           const year = normalizeDigits(
             pick(r, ["শিক্ষাবর্ষ", "academicYear", "year"])
           );
-          if (!studentId) errors.push("আইডি নেই");
+          if (!isValidStudentId(studentId))
+            errors.push(
+              isStudentIdTooLong(studentId)
+                ? STUDENT_ID_TOO_LONG_MESSAGE
+                : "সঠিক আইডি নেই (যেমন: ২০২৬০০০১ বা শর্টহ্যান্ড ২৬১)"
+            );
           if (!name) errors.push("নাম নেই");
           if (!cls) errors.push("শ্রেণি নেই");
           if (!examName) errors.push("পরীক্ষার নাম নেই");
@@ -298,7 +301,7 @@ export default function ResultsExcelTools({ results = [] }) {
                       }`}
                     >
                       <td className="px-3 py-2">
-                        {toBengaliDigits(row.payload.studentId)}
+                        {formatStudentId(row.payload.studentId)}
                       </td>
                       <td className="px-3 py-2">{row.payload.name || "—"}</td>
                       <td className="px-3 py-2">

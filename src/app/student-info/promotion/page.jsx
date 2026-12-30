@@ -12,6 +12,7 @@ import {
   classIndex,
   classLabel,
   extractStudents,
+  formatStudentId,
   normalizeDigits,
   sortStudents,
   toBengaliDigits,
@@ -371,7 +372,7 @@ export default function PromotionPage() {
           <div className="mb-5 flex flex-wrap items-end gap-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
             <div>
               <label className="mb-1 block text-sm font-semibold">
-                বর্তমান শিক্ষাবর্ষ (from)
+                বর্তমান শিক্ষাবর্ষ (from) <span className="text-red-500">*</span>
               </label>
               <input
                 className={`${inputCls} w-28`}
@@ -382,7 +383,7 @@ export default function PromotionPage() {
             </div>
             <div>
               <label className="mb-1 block text-sm font-semibold">
-                নতুন শিক্ষাবর্ষ (to)
+                নতুন শিক্ষাবর্ষ (to) <span className="text-red-500">*</span>
               </label>
               <input
                 className={`${inputCls} w-28`}
@@ -450,7 +451,7 @@ export default function PromotionPage() {
                           }`}
                         >
                           <td className="px-3 py-2 font-semibold">
-                            {toBengaliDigits(row.student.studentId)}
+                            {formatStudentId(row.student.studentId)}
                           </td>
                           <td className="px-3 py-2">{row.student.name}</td>
                           <td className="px-3 py-2">

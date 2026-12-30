@@ -146,7 +146,7 @@ export default function FaqChatbot() {
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-[60] print:hidden">
+    <div className="fixed bottom-24 right-5 z-[9999] print:hidden">
       {open && (
         <div className="mb-3 flex h-[28rem] w-[min(22rem,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-[#04122d]">
           <div className="flex items-center justify-between bg-gradient-to-r from-blue-700 to-green-600 px-5 py-4 text-white">

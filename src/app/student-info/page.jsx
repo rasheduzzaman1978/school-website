@@ -28,6 +28,7 @@ import {
   statusLabel,
   toBengaliDigits,
 } from "./shared";
+import { formatDobBn, toIsoDate } from "@/lib/bengaliDateWords";
 
 const inputCls =
   "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-green-600 dark:border-slate-600 dark:bg-slate-800 dark:text-white";
@@ -44,6 +45,7 @@ const emptyForm = () => ({
   motherMobile: "",
   village: "",
   remarks: "",
+  dateOfBirth: "",
   currentClass: "প্রথম",
   currentSection: "ক",
   currentRoll: "",
@@ -227,6 +229,18 @@ function StudentFields({
           placeholder="যেমন: ২০২৬"
         />
       </div>
+      <div>
+        <label className={labelCls}>জন্ম তারিখ</label>
+        <input
+          type="date"
+          className={inputCls}
+          value={toIsoDate(form.dateOfBirth)}
+          onChange={set("dateOfBirth")}
+        />
+        <p className="mt-1 text-xs text-slate-500">
+          সনদপত্রে কথায়সহ আসবে; এই তথ্য প্রকাশ্যে দেখা যাবে না।
+        </p>
+      </div>
       <div className="sm:col-span-2">
         <label className={labelCls}>মন্তব্য</label>
         <textarea
@@ -250,6 +264,7 @@ const formToPayload = (form) => ({
   motherMobile: normalizeMobile(form.motherMobile) || undefined,
   village: form.village.trim() || undefined,
   remarks: form.remarks.trim() || undefined,
+  dateOfBirth: toIsoDate(form.dateOfBirth) || undefined,
   currentClass: form.currentClass,
   currentSection: form.currentSection,
   currentRoll:
@@ -520,6 +535,7 @@ export default function StudentInfoPage() {
       motherMobile: toBengaliDigits(student.motherMobile || ""),
       village: student.village || "",
       remarks: student.remarks || "",
+      dateOfBirth: toIsoDate(student.dateOfBirth),
       currentClass: classLabel(student.currentClass) || "প্রথম",
       currentSection: student.currentSection || "ক",
       currentRoll:

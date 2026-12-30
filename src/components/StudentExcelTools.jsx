@@ -20,6 +20,7 @@ import {
   statusLabel,
   toBengaliDigits,
 } from "@/app/student-info/shared";
+import { formatDobBn, toIsoDate } from "@/lib/bengaliDateWords";
 import {
   bulkCounts,
   downloadXlsx,
@@ -42,6 +43,7 @@ const HEADERS = {
   motherMobile: ["মাতার মোবাইল", "motherMobile"],
   village: ["গ্রাম", "village"],
   remarks: ["মন্তব্য", "remarks"],
+  dateOfBirth: ["জন্ম তারিখ", "জন্মতারিখ", "dateOfBirth", "dob"],
 };
 
 const statusValue = (raw) => {
@@ -74,6 +76,7 @@ const toExportRow = (s, includePrivate) => {
     row["মাতার মোবাইল"] = toBengaliDigits(s.motherMobile || "");
     row["গ্রাম"] = s.village || "";
     row["মন্তব্য"] = s.remarks || "";
+    row["জন্ম তারিখ"] = formatDobBn(s.dateOfBirth);
   }
   return row;
 };
@@ -120,6 +123,7 @@ export default function StudentExcelTools({ students, exportStudents, onImported
               motherMobile: "01812345678",
               village: "গয়হাট্টা",
               remarks: "",
+              dateOfBirth: "2019-06-12",
             },
             true
           ),
@@ -195,6 +199,8 @@ export default function StudentExcelTools({ students, exportStudents, onImported
                 normalizeMobile(pick(r, HEADERS.motherMobile)) || undefined,
               village: pick(r, HEADERS.village) || undefined,
               remarks: pick(r, HEADERS.remarks) || undefined,
+              dateOfBirth:
+                toIsoDate(pick(r, HEADERS.dateOfBirth)) || undefined,
             },
           };
         });

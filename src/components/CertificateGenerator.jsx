@@ -8,6 +8,12 @@ import { PageLoader, Spinner } from "@/components/Loader";
 import { toastInfo } from "@/lib/toast";
 import DpeWatermark from "@/components/DpeWatermark";
 import {
+  dateInWordsBn,
+  formatDobBn,
+  toIsoDate,
+  todayBn,
+} from "@/lib/bengaliDateWords";
+import {
   CLASS_OPTIONS,
   SECTIONS,
   STUDENT_ID_TOO_LONG_MESSAGE,
@@ -17,7 +23,9 @@ import {
   classLabel,
   extractStudents,
   formatStudentId,
+  isPrePrimaryClass,
   isStudentIdTooLong,
+  nextClass,
   normalizeDigits,
   normalizeGender,
   toBengaliDigits,
@@ -29,18 +37,120 @@ const TITLES = {
   transfer: "ছাড়পত্র",
 };
 
+const RESULTS_API = "https://goyhatta-gps-server.onrender.com/results";
+const SCHOOL = "গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়";
+const ADDRESS = "গ্রাম: পারকুল, ডাকঘর: গয়হাট্টা-৬৭৬২, উল্লাপাড়া, সিরাজগঞ্জ।";
+
 const inputCls =
   "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-green-600 dark:border-slate-600 dark:bg-slate-800 dark:text-white";
 const labelCls =
   "mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-200";
 
-const bengaliDate = (date = new Date()) =>
-  new Intl.DateTimeFormat("bn-BD", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "Asia/Dhaka",
-  }).format(date);
+// নম্বর অনুযায়ী গ্রেড ও শিখনের অর্জিত মাত্রা (প্রশংসাপত্রের ছক অনুযায়ী)
+const GRADE_TABLE = [
+  { range: "৮০% - ১০০%", grade: "ক", level: "অতি উত্তম", min: 80 },
+  { range: "৬০% - ৭৯%", grade: "খ", level: "উত্তম", min: 60 },
+  { range: "৪০% - ৫৯%", grade: "গ", level: "সন্তোষজনক", min: 40 },
+  { range: "৪০%-এর কম", grade: "ঘ", level: "সহায়তা প্রয়োজন", min: 0 },
+];
+
+const gradeFromPercent = (percent) =>
+  GRADE_TABLE.find((g) => percent >= g.min) || GRADE_TABLE[3];
+
+// শ্রেণির বাক্যাংশ: "পঞ্চম" / "প্রাক-প্রাথমিক (৫+ বয়সী)"
+const classPhrase = (cls) => {
+  const canonical = classLabel(cls);
+  if (isPrePrimaryClass(canonical)) {
+    const age = canonical.includes("৪") ? "৪+" : "৫+";
+    return `প্রাক-প্রাথমিক (${age} বয়সী)`;
+  }
+  return canonical;
+};
+
+function GovHeader({ title, showGradeTable = false }) {
+  return (
+    <div className="relative text-center">
+      {showGradeTable && (
+        <table className="absolute right-0 top-0 border-collapse text-[11px] leading-tight">
+          <thead>
+            <tr>
+              <th className="border border-slate-700 px-1.5 py-0.5">নম্বর</th>
+              <th className="border border-slate-700 px-1.5 py-0.5">গ্রেড</th>
+              <th className="border border-slate-700 px-1.5 py-0.5">
+                শিখনের অর্জিত মাত্রা
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {GRADE_TABLE.map((g) => (
+              <tr key={g.grade}>
+                <td className="border border-slate-700 px-1.5 py-0.5">
+                  {g.range}
+                </td>
+                <td className="border border-slate-700 px-1.5 py-0.5">
+                  {g.grade}
+                </td>
+                <td className="border border-slate-700 px-1.5 py-0.5">
+                  {g.level}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <p className="text-[15px] font-semibold">গণপ্রজাতন্ত্রী বাংলাদেশ সরকার</p>
+      <p className="text-[15px]">প্রাথমিক ও গণশিক্ষা মন্ত্রণালয়</p>
+      <p className="text-[15px]">প্রাথমিক শিক্ষা অধিদপ্তর</p>
+      <h2 className="mt-3 text-[26px] font-extrabold leading-snug text-green-900">
+        {SCHOOL}
+      </h2>
+      <p className="text-[15px]">{ADDRESS}</p>
+      <p className="mt-2 text-[22px] font-extrabold underline underline-offset-4">
+        {title}
+      </p>
+      <p className="mt-1 text-[13px]">
+        ওয়েবসাইট লিংক: goyhatta-gps.netlify.app&nbsp;&nbsp;EMIS Code:
+        91115010701
+      </p>
+    </div>
+  );
+}
+
+function TransferHeader({ title }) {
+  return (
+    <div className="text-center">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="https://rasheduzzaman1978.github.io/my-school-project/school_image/school-logo.png"
+        alt="বিদ্যালয়ের লোগো"
+        className="mx-auto mb-2 h-16 w-16 rounded-full object-cover"
+      />
+      <h2 className="text-[26px] font-extrabold leading-snug text-green-900">
+        {SCHOOL}
+      </h2>
+      <p className="text-[15px]">{ADDRESS}</p>
+      <p className="text-[13px]">
+        স্থাপিত: ১৯২৯ খ্রিষ্টাব্দ&nbsp;&nbsp;EMIS Code: 91115010701,
+        Email: ggps1929@gmail.com
+      </p>
+      <p className="mt-4 text-[22px] font-extrabold underline underline-offset-4">
+        {title}
+      </p>
+    </div>
+  );
+}
+
+function HeadTeacherSignature({ withPlace = false }) {
+  return (
+    <div className="text-center">
+      <div className="mb-1 h-12 w-56 border-b border-slate-500" />
+      <p className="font-bold">মোঃ রাশেদুজ্জামান</p>
+      <p className="text-sm">প্রধান শিক্ষক (ভারপ্রাপ্ত)</p>
+      <p className="text-sm">{SCHOOL}</p>
+      {withPlace && <p className="text-sm">উল্লাপাড়া, সিরাজগঞ্জ।</p>}
+    </div>
+  );
+}
 
 export default function CertificateGenerator({ type }) {
   const title = TITLES[type] || "সনদপত্র";
@@ -50,6 +160,7 @@ export default function CertificateGenerator({ type }) {
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [query, setQuery] = useState("");
+  const [gradeNote, setGradeNote] = useState("");
 
   const [form, setForm] = useState({
     studentId: "",
@@ -57,6 +168,8 @@ export default function CertificateGenerator({ type }) {
     gender: "ছেলে",
     fatherName: "",
     motherName: "",
+    village: "",
+    dateOfBirth: "",
     currentClass: "পঞ্চম",
     currentSection: "ক",
     currentRoll: "",
@@ -66,14 +179,17 @@ export default function CertificateGenerator({ type }) {
 
   const [extra, setExtra] = useState({
     refNo: `গমসপ্রাবি/${title}/${toBengaliDigits(new Date().getFullYear())}/`,
-    date: bengaliDate(),
-    conduct: "উত্তম",
-    remarks: "",
+    date: todayBn(),
+    grade: "",
+    gradeLevel: "",
+    religion: "ইসলাম",
+    prePrimaryTeacher: "",
     purpose: "",
-    leavingDate: bengaliDate(),
-    leavingReason: "অভিভাবকের আবেদনের প্রেক্ষিতে",
+    remarks: "",
     studiedUpTo: "",
   });
+
+  const gradeTouchedRef = useRef(false);
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
   const setEx = (key) => (e) => setExtra({ ...extra, [key]: e.target.value });
@@ -87,7 +203,10 @@ export default function CertificateGenerator({ type }) {
       if (cancelled) return;
       setLoading(false);
       if (ok) setStudents(extractStudents(data));
-      else setLoadError("শিক্ষার্থীর তালিকা আনা যাচ্ছে না। হাতে লিখে তথ্য বসাতে পারবেন।");
+      else
+        setLoadError(
+          "শিক্ষার্থীর তালিকা আনা যাচ্ছে না। হাতে লিখে তথ্য বসাতে পারবেন।"
+        );
     })();
     return () => {
       cancelled = true;
@@ -112,20 +231,27 @@ export default function CertificateGenerator({ type }) {
   }, [query, students]);
 
   const selectStudent = (s) => {
+    gradeTouchedRef.current = false;
     setForm({
       studentId: formatStudentId(s.studentId),
       name: s.name || "",
       gender: normalizeGender(s.gender) || "ছেলে",
       fatherName: s.fatherName || "",
       motherName: s.motherName || "",
+      village: s.village || "",
+      dateOfBirth: toIsoDate(s.dateOfBirth),
       currentClass: classLabel(s.currentClass) || "পঞ্চম",
       currentSection: s.currentSection || "ক",
       currentRoll: toBengaliDigits(s.currentRoll ?? ""),
-      academicYear: toBengaliDigits(s.academicYear || new Date().getFullYear()),
+      academicYear: toBengaliDigits(
+        s.academicYear || new Date().getFullYear()
+      ),
       admissionYear: toBengaliDigits(s.admissionYear || ""),
     });
     setExtra((prev) => ({
       ...prev,
+      grade: "",
+      gradeLevel: "",
       studiedUpTo: classLabel(s.currentClass) || prev.studiedUpTo,
     }));
     setQuery("");
@@ -145,6 +271,52 @@ export default function CertificateGenerator({ type }) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.studentId, students]);
+
+  // প্রশংসাপত্র: চূড়ান্ত মূল্যায়নের ফলাফল থেকে গ্রেড নিজে নিজে আসবে
+  const cid = canonicalStudentId(form.studentId);
+  const yearNum = normalizeDigits(form.academicYear);
+  useEffect(() => {
+    if (type !== "testimonial" || !cid || gradeTouchedRef.current) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(RESULTS_API, { cache: "no-store" });
+        if (!res.ok) throw new Error("results fetch failed");
+        const all = await res.json();
+        if (cancelled || gradeTouchedRef.current) return;
+        const record = (Array.isArray(all) ? all : []).find(
+          (r) =>
+            canonicalStudentId(r.studentId) === cid &&
+            String(r.academicYear) === String(yearNum) &&
+            String(r.examName || "").includes("চূড়ান্ত")
+        );
+        if (!record) {
+          setGradeNote(
+            "এই শিক্ষাবর্ষের চূড়ান্ত মূল্যায়নের ফলাফল পাওয়া যায়নি; গ্রেড হাতে বসান।"
+          );
+          return;
+        }
+        const subjectMarks = Object.values(record.subjects || {}).filter(
+          (v) => v !== null && v !== undefined && v !== "" && !Number.isNaN(Number(v))
+        );
+        const count = subjectMarks.length;
+        const total = Number(record.total) || 0;
+        if (!count) return;
+        const percent = (total / (count * 100)) * 100;
+        const g = gradeFromPercent(percent);
+        setExtra((prev) => ({ ...prev, grade: g.grade, gradeLevel: g.level }));
+        setGradeNote(
+          `চূড়ান্ত মূল্যায়ন: মোট ${toBengaliDigits(total)}/${toBengaliDigits(count * 100)} (${toBengaliDigits(percent.toFixed(1))}%) — গ্রেড নিজে নিজে বসেছে, প্রয়োজনে বদলাতে পারবেন।`
+        );
+      } catch {
+        if (!cancelled)
+          setGradeNote("ফলাফল আনা যায়নি; গ্রেড হাতে বসান।");
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [type, cid, yearNum]);
 
   if (isPending) {
     return <PageLoader title="লোড হচ্ছে…" />;
@@ -170,40 +342,43 @@ export default function CertificateGenerator({ type }) {
     );
   }
 
-  const isGirl = ["মেয়ে", "মেয়ে", "ছাত্রী"].includes(form.gender);
-  const studentWord = isGirl ? "ছাত্রী" : "ছাত্র";
   const name = form.name || "………………";
   const father = form.fatherName || "………………";
   const mother = form.motherName || "………………";
   const cls = form.currentClass;
   const section = form.currentSection;
-  const roll = toBengaliDigits(normalizeDigits(form.currentRoll) || form.currentRoll);
-  const sid = form.studentId
-    ? formatStudentId(form.studentId)
-    : "………………";
-  const year = toBengaliDigits(normalizeDigits(form.academicYear) || form.academicYear);
-  const admissionYear = form.admissionYear
-    ? toBengaliDigits(normalizeDigits(form.admissionYear) || form.admissionYear)
-    : "";
+  const roll =
+    toBengaliDigits(normalizeDigits(form.currentRoll) || form.currentRoll) ||
+    "……";
+  const sid = form.studentId ? formatStudentId(form.studentId) : "………………";
+  const year =
+    toBengaliDigits(normalizeDigits(form.academicYear) || form.academicYear) ||
+    "……";
+  const dob = formatDobBn(form.dateOfBirth) || "………………";
+  const dobWords = dateInWordsBn(form.dateOfBirth) || "………………";
+  const village = form.village || "………………";
+  const grade = extra.grade || "…";
+  const gradeLevel = extra.gradeLevel || "………………";
+  const studiedUpTo = extra.studiedUpTo || cls;
+  const next = nextClass(cls);
 
   let body = null;
   if (type === "testimonial") {
     body = (
       <>
         <p>
-          এই মর্মে প্রশংসাপত্র প্রদান করা যাচ্ছে যে, <b>{name}</b>, পিতা:{" "}
-          <b>{father}</b>, মাতা: <b>{mother}</b>, অত্র বিদ্যালয়ের {classDisplayLabel(cls)}র
-          (শাখা: {section}, রোল: {roll}, আইডি: {sid}) একজন নিয়মিত{" "}
-          {studentWord}।
+          এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, <b>{name}</b>, পিতা: <b>{father}</b>,
+          মাতা: <b>{mother}</b>, {SCHOOL} থেকে {year} খ্রিষ্টাব্দ শিক্ষাবর্ষে{" "}
+          {classPhrase(cls)} শ্রেণিতে অধ্যয়ন শেষে তৃতীয় প্রান্তিক (চূড়ান্ত)
+          মূল্যায়নে অংশগ্রহণ করে “{grade}” গ্রেডে উত্তীর্ণ হয়েছে। তার শিখনের
+          অর্জিত মাত্রা “{gradeLevel}”। তার শ্রেণি রোল: {roll}, শাখা: {section}{" "}
+          এবং ভর্তি বহি অনুযায়ী জন্মতারিখ: {dob} খ্রিষ্টাব্দ (কথায়: {dobWords}
+          )।
         </p>
         <p>
-          বিদ্যালয়ে অধ্যয়নকালে তার আচরণ ছিল {extra.conduct}। সে নিয়মিত
-          বিদ্যালয়ে উপস্থিত থাকত এবং শিক্ষক-শিক্ষিকাদের প্রতি শ্রদ্ধাশীল ও
-          সহপাঠীদের প্রতি বন্ধুসুলভ ছিল।
+          আমার জানামতে, সে উত্তম চরিত্রের অধিকারী। আমি তার সর্বাঙ্গীণ সাফল্য ও
+          উজ্জ্বল ভবিষ্যৎ কামনা করি।
           {extra.remarks ? ` ${extra.remarks}` : ""}
-        </p>
-        <p>
-          আমি তার উজ্জ্বল ভবিষ্যৎ ও সার্বিক সাফল্য কামনা করি।
         </p>
       </>
     );
@@ -211,38 +386,59 @@ export default function CertificateGenerator({ type }) {
     body = (
       <>
         <p>
-          এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, <b>{name}</b>, পিতা: <b>{father}</b>,
-          মাতা: <b>{mother}</b>, অত্র বিদ্যালয়ে {year} শিক্ষাবর্ষে{" "}
-          {classDisplayLabel(cls)}তে (শাখা: {section}, রোল: {roll}, আইডি:{" "}
-          {sid}) অধ্যয়নরত
-          একজন নিয়মিত {studentWord}।
+          এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, <b>{name}</b>, রোল নং: {roll}, পিতা:{" "}
+          <b>{father}</b>, মাতা: <b>{mother}</b>, {SCHOOL}এর {classPhrase(cls)}{" "}
+          শ্রেণির {year} শিক্ষাবর্ষের একজন নিয়মিত শিক্ষার্থী ছিল।
         </p>
+        <p>
+          বিদ্যালয়ের ভর্তি রেজিস্টার অনুযায়ী তার জন্মতারিখ: {dob} খ্রিষ্টাব্দ
+          (কথায়: {dobWords})।
+        </p>
+        {isPrePrimaryClass(cls) ? (
+          <p>
+            সে জাতীয় শিক্ষাক্রম ও পাঠ্যপুস্তক বোর্ড (NCTB) প্রণীত প্রাক-প্রাথমিক
+            শিক্ষাক্রমের নির্ধারিত শিখন-শেখানো কার্যক্রমে সক্রিয়ভাবে অংশগ্রহণ
+            করেছে এবং সফলতার সাথে প্রাক-প্রাথমিক শিক্ষা সমাপ্ত করেছে। ফলে সে{" "}
+            {next ? classDisplayLabel(next) : "প্রথম শ্রেণি"}তে ভর্তি হওয়ার
+            উপযুক্ততা অর্জন করেছে।
+          </p>
+        ) : next ? (
+          <p>
+            সে সফলতার সাথে {classDisplayLabel(cls)}র শিক্ষা সমাপ্ত করেছে। ফলে
+            সে {classDisplayLabel(next)}তে ভর্তি হওয়ার উপযুক্ততা অর্জন করেছে।
+          </p>
+        ) : null}
         {extra.purpose ? <p>{extra.purpose}</p> : null}
         {extra.remarks ? <p>{extra.remarks}</p> : null}
-        <p>তাকে এই প্রত্যয়নপত্র প্রদান করা হলো।</p>
+        <p>
+          আমার জানামতে, সে অত্যন্ত ভদ্র, বিনয়ী, নম্র ও নিয়মানুবর্তী। আমি তার
+          সুস্বাস্থ্য, সুন্দর জীবন ও উজ্জ্বল ভবিষ্যৎ কামনা করি।
+        </p>
       </>
     );
   } else {
     body = (
       <>
         <p>
-          এই মর্মে ছাড়পত্র প্রদান করা যাচ্ছে যে, <b>{name}</b>, পিতা:{" "}
-          <b>{father}</b>, মাতা: <b>{mother}</b>, অত্র বিদ্যালয়ে
-          {admissionYear ? ` ${admissionYear} শিক্ষাবর্ষ থেকে` : ""}{" "}
-          {extra.leavingDate} তারিখ পর্যন্ত অধ্যয়ন করেছে। ছাড়ার সময় সে{" "}
-          {classDisplayLabel(extra.studiedUpTo || cls)}তে (শাখা: {section},
-          রোল: {roll},
-          আইডি: {sid}) অধ্যয়নরত ছিল।
+          এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, <b>{name}</b>, পিতা: <b>{father}</b>,
+          মাতা: <b>{mother}</b>, গ্রাম: {village}, ডাকঘর: গয়হাট্টা-৬৭৬২,
+          উপজেলা: উল্লাপাড়া, জেলা: সিরাজগঞ্জ—{SCHOOL}এর {classPhrase(cls)}{" "}
+          শ্রেণির একজন নিয়মিত শিক্ষার্থী ছিল। তার রোল নম্বর: {roll}, শাখা:{" "}
+          {section}, জন্মতারিখ: {dob} খ্রি. ({dobWords}), জাতীয়তা: বাংলাদেশি
+          এবং ধর্ম: {extra.religion || "ইসলাম"}।
         </p>
         <p>
-          {extra.leavingReason} তাকে ছাড়পত্র প্রদান করা হলো। বিদ্যালয়ের পাওনা
-          সংক্রান্ত কোনো দেনা তার নিকট অবশিষ্ট নেই। তার আচরণ ছিল{" "}
-          {extra.conduct}।
+          সে {year} শিক্ষাবর্ষে অনুষ্ঠিত প্রথম ও দ্বিতীয় প্রান্তিক মূল্যায়ন
+          পরীক্ষায় অংশগ্রহণ করে সন্তোষজনক ফলাফল অর্জন করেছে। সে অত্র বিদ্যালয়ে{" "}
+          {classPhrase(studiedUpTo)} শ্রেণি পর্যন্ত অধ্যয়ন করেছে। বর্তমানে
+          অভিভাবকের আবেদনের পরিপ্রেক্ষিতে অন্য বিদ্যালয়ে ভর্তির উদ্দেশ্যে তাকে
+          অত্র বিদ্যালয় থেকে ছাড়পত্র প্রদান করা হলো। বিদ্যালয়ের নিকট তার কোনো
+          বকেয়া পাওনা বা দায়-দেনা নেই।
           {extra.remarks ? ` ${extra.remarks}` : ""}
         </p>
         <p>
-          অন্য যেকোনো বিদ্যালয়ে তার ভর্তির ক্ষেত্রে অত্র বিদ্যালয়ের কোনো আপত্তি
-          নেই। আমি তার উজ্জ্বল ভবিষ্যৎ কামনা করি।
+          আমার জানামতে, সে উত্তম চরিত্রের অধিকারী। আমি তার উজ্জ্বল ভবিষ্যৎ,
+          জীবনের সর্বাঙ্গীণ মঙ্গল ও সাফল্য কামনা করি।
         </p>
       </>
     );
@@ -266,10 +462,12 @@ export default function CertificateGenerator({ type }) {
             width: 100%;
             box-shadow: none !important;
             border: none !important;
+            border-radius: 0 !important;
+            padding: 18mm 16mm !important;
           }
           @page {
             size: A4;
-            margin: 15mm;
+            margin: 0;
           }
         }
       `}</style>
@@ -294,7 +492,9 @@ export default function CertificateGenerator({ type }) {
               placeholder="যেমন: ২০২২০০০১ বা ২২১ বা নামের অংশ"
             />
             {loading && (
-              <p className="mt-1 flex items-center gap-2 text-xs text-slate-500"><Spinner className="h-3.5 w-3.5" /> তালিকা আনা হচ্ছে…</p>
+              <p className="mt-1 flex items-center gap-2 text-xs text-slate-500">
+                <Spinner className="h-3.5 w-3.5" /> তালিকা আনা হচ্ছে…
+              </p>
             )}
             {loadError && (
               <p className="mt-1 text-xs text-red-600">{loadError}</p>
@@ -307,8 +507,9 @@ export default function CertificateGenerator({ type }) {
                     onClick={() => selectStudent(s)}
                     className="block w-full px-4 py-2.5 text-left text-sm text-slate-800 hover:bg-green-50 dark:text-slate-100 dark:hover:bg-slate-700"
                   >
-                    <b>{s.name}</b> — {classDisplayLabel(s.currentClass)}, শাখা{" "}
-                    {s.currentSection}, রোল {toBengaliDigits(s.currentRoll)} (
+                    <b>{s.name}</b> — {classDisplayLabel(s.currentClass)},
+                    শাখা {s.currentSection}, রোল{" "}
+                    {toBengaliDigits(s.currentRoll)} (
                     {formatStudentId(s.studentId)})
                   </button>
                 ))}
@@ -318,8 +519,14 @@ export default function CertificateGenerator({ type }) {
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className={labelCls}>নাম <span className="text-red-500">*</span></label>
-              <input className={inputCls} value={form.name} onChange={set("name")} />
+              <label className={labelCls}>
+                নাম <span className="text-red-500">*</span>
+              </label>
+              <input
+                className={inputCls}
+                value={form.name}
+                onChange={set("name")}
+              />
             </div>
             <div>
               <label className={labelCls}>আইডি</label>
@@ -330,163 +537,306 @@ export default function CertificateGenerator({ type }) {
                 placeholder="যেমন: ২০২৬০০০১"
               />
               {isStudentIdTooLong(form.studentId) && (
-                <p role="alert" className="mt-1 text-sm font-semibold text-red-600">
+                <p
+                  role="alert"
+                  className="mt-1 text-sm font-semibold text-red-600"
+                >
                   {STUDENT_ID_TOO_LONG_MESSAGE}
                 </p>
               )}
             </div>
             <div>
               <label className={labelCls}>পিতার নাম</label>
-              <input className={inputCls} value={form.fatherName} onChange={set("fatherName")} />
+              <input
+                className={inputCls}
+                value={form.fatherName}
+                onChange={set("fatherName")}
+              />
             </div>
             <div>
               <label className={labelCls}>মাতার নাম</label>
-              <input className={inputCls} value={form.motherName} onChange={set("motherName")} />
+              <input
+                className={inputCls}
+                value={form.motherName}
+                onChange={set("motherName")}
+              />
             </div>
             <div>
               <label className={labelCls}>লিঙ্গ</label>
-              <select className={inputCls} value={form.gender} onChange={set("gender")}>
+              <select
+                className={inputCls}
+                value={form.gender}
+                onChange={set("gender")}
+              >
                 <option value="ছেলে">ছাত্র</option>
                 <option value="মেয়ে">ছাত্রী</option>
               </select>
             </div>
             <div>
-              <label className={labelCls}>শ্রেণি <span className="text-red-500">*</span></label>
-              <select className={inputCls} value={form.currentClass} onChange={set("currentClass")}>
+              <label className={labelCls}>জন্ম তারিখ</label>
+              <input
+                type="date"
+                className={inputCls}
+                value={toIsoDate(form.dateOfBirth)}
+                onChange={set("dateOfBirth")}
+              />
+              {form.dateOfBirth && (
+                <p className="mt-1 text-xs text-slate-500">
+                  {formatDobBn(form.dateOfBirth)} (কথায়:{" "}
+                  {dateInWordsBn(form.dateOfBirth)})
+                </p>
+              )}
+            </div>
+            <div>
+              <label className={labelCls}>
+                শ্রেণি <span className="text-red-500">*</span>
+              </label>
+              <select
+                className={inputCls}
+                value={form.currentClass}
+                onChange={set("currentClass")}
+              >
                 {CLASS_OPTIONS.map((c) => (
-                  <option key={c.value} value={c.value}>{c.label}</option>
+                  <option key={c.value} value={c.value}>
+                    {c.label}
+                  </option>
                 ))}
               </select>
             </div>
             <div>
-              <label className={labelCls}>শাখা <span className="text-red-500">*</span></label>
-              <select className={inputCls} value={form.currentSection} onChange={set("currentSection")}>
+              <label className={labelCls}>
+                শাখা <span className="text-red-500">*</span>
+              </label>
+              <select
+                className={inputCls}
+                value={form.currentSection}
+                onChange={set("currentSection")}
+              >
                 {SECTIONS.map((s) => (
-                  <option key={s} value={s}>{s}</option>
+                  <option key={s} value={s}>
+                    {s}
+                  </option>
                 ))}
               </select>
             </div>
             <div>
-              <label className={labelCls}>রোল <span className="text-red-500">*</span></label>
-              <input className={inputCls} inputMode="numeric" value={form.currentRoll} onChange={set("currentRoll")} />
+              <label className={labelCls}>
+                রোল <span className="text-red-500">*</span>
+              </label>
+              <input
+                className={inputCls}
+                inputMode="numeric"
+                value={form.currentRoll}
+                onChange={set("currentRoll")}
+              />
             </div>
             <div>
-              <label className={labelCls}>শিক্ষাবর্ষ <span className="text-red-500">*</span></label>
-              <input className={inputCls} inputMode="numeric" value={form.academicYear} onChange={set("academicYear")} />
+              <label className={labelCls}>
+                শিক্ষাবর্ষ <span className="text-red-500">*</span>
+              </label>
+              <input
+                className={inputCls}
+                inputMode="numeric"
+                value={form.academicYear}
+                onChange={set("academicYear")}
+              />
             </div>
             {type === "transfer" && (
-              <div>
-                <label className={labelCls}>ভর্তির বছর</label>
-                <input className={inputCls} inputMode="numeric" value={form.admissionYear} onChange={set("admissionYear")} />
-              </div>
+              <>
+                <div>
+                  <label className={labelCls}>গ্রাম</label>
+                  <input
+                    className={inputCls}
+                    value={form.village}
+                    onChange={set("village")}
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>ধর্ম</label>
+                  <input
+                    className={inputCls}
+                    value={extra.religion}
+                    onChange={setEx("religion")}
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>কোন শ্রেণি পর্যন্ত পড়েছে</label>
+                  <select
+                    className={inputCls}
+                    value={extra.studiedUpTo || form.currentClass}
+                    onChange={setEx("studiedUpTo")}
+                  >
+                    {CLASS_OPTIONS.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </>
             )}
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className={labelCls}>সূত্র</label>
-              <input className={inputCls} value={extra.refNo} onChange={setEx("refNo")} />
+              <input
+                className={inputCls}
+                value={extra.refNo}
+                onChange={setEx("refNo")}
+              />
             </div>
             <div>
               <label className={labelCls}>তারিখ</label>
-              <input className={inputCls} value={extra.date} onChange={setEx("date")} />
+              <input
+                className={inputCls}
+                value={extra.date}
+                onChange={setEx("date")}
+                placeholder="যেমন: ৩০-১২-২০২৬"
+              />
             </div>
-            {type !== "certificate" && (
-              <div>
-                <label className={labelCls}>আচরণ</label>
-                <input className={inputCls} value={extra.conduct} onChange={setEx("conduct")} />
-              </div>
-            )}
-            {type === "transfer" && (
+            {type === "testimonial" && (
               <>
                 <div>
-                  <label className={labelCls}>ছাড়ার তারিখ</label>
-                  <input className={inputCls} value={extra.leavingDate} onChange={setEx("leavingDate")} />
-                </div>
-                <div>
-                  <label className={labelCls}>কোন শ্রেণি পর্যন্ত পড়েছে</label>
-                  <select className={inputCls} value={extra.studiedUpTo || form.currentClass} onChange={setEx("studiedUpTo")}>
-                    {CLASS_OPTIONS.map((c) => (
-                      <option key={c.value} value={c.value}>{c.label}</option>
+                  <label className={labelCls}>গ্রেড</label>
+                  <select
+                    className={inputCls}
+                    value={extra.grade}
+                    onChange={(e) => {
+                      gradeTouchedRef.current = true;
+                      const g = GRADE_TABLE.find(
+                        (x) => x.grade === e.target.value
+                      );
+                      setExtra({
+                        ...extra,
+                        grade: e.target.value,
+                        gradeLevel: g ? g.level : extra.gradeLevel,
+                      });
+                    }}
+                  >
+                    <option value="">নির্বাচন করুন</option>
+                    {GRADE_TABLE.map((g) => (
+                      <option key={g.grade} value={g.grade}>
+                        {g.grade} ({g.range})
+                      </option>
                     ))}
                   </select>
                 </div>
-                <div className="sm:col-span-2">
-                  <label className={labelCls}>ছাড়ার কারণ</label>
-                  <input className={inputCls} value={extra.leavingReason} onChange={setEx("leavingReason")} />
+                <div>
+                  <label className={labelCls}>শিখনের অর্জিত মাত্রা</label>
+                  <input
+                    className={inputCls}
+                    value={extra.gradeLevel}
+                    onChange={(e) => {
+                      gradeTouchedRef.current = true;
+                      setEx("gradeLevel")(e);
+                    }}
+                  />
                 </div>
+                {gradeNote && (
+                  <p className="text-xs text-slate-500 sm:col-span-2">
+                    {gradeNote}
+                  </p>
+                )}
               </>
             )}
             {type === "certificate" && (
-              <div className="sm:col-span-2">
-                <label className={labelCls}>উদ্দেশ্য / অতিরিক্ত বক্তব্য</label>
-                <textarea className={inputCls} rows={2} value={extra.purpose} onChange={setEx("purpose")} placeholder="যেমন: উপবৃত্তির আবেদনের জন্য এই প্রত্যয়নপত্র প্রদান করা হলো।" />
-              </div>
+              <>
+                <div>
+                  <label className={labelCls}>প্রাক-প্রাথমিক শিক্ষকের নাম</label>
+                  <input
+                    className={inputCls}
+                    value={extra.prePrimaryTeacher}
+                    onChange={setEx("prePrimaryTeacher")}
+                    placeholder="স্বাক্ষরের নিচে আসবে"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className={labelCls}>উদ্দেশ্য / অতিরিক্ত বক্তব্য</label>
+                  <textarea
+                    className={inputCls}
+                    rows={2}
+                    value={extra.purpose}
+                    onChange={setEx("purpose")}
+                    placeholder="যেমন: উপবৃত্তির আবেদনের জন্য এই প্রত্যয়নপত্র প্রদান করা হলো।"
+                  />
+                </div>
+              </>
             )}
             <div className="sm:col-span-2">
               <label className={labelCls}>মন্তব্য (ঐচ্ছিক)</label>
-              <textarea className={inputCls} rows={2} value={extra.remarks} onChange={setEx("remarks")} />
+              <textarea
+                className={inputCls}
+                rows={2}
+                value={extra.remarks}
+                onChange={setEx("remarks")}
+              />
             </div>
           </div>
 
           <button
-            onClick={() => { toastInfo("প্রিন্টের জন্য তৈরি হচ্ছে…"); window.print(); }}
+            onClick={() => {
+              toastInfo("প্রিন্টের জন্য তৈরি হচ্ছে…");
+              window.print();
+            }}
             className="w-full rounded-xl bg-green-600 px-6 py-3 font-bold text-white hover:bg-green-700 sm:w-auto"
           >
             🖨️ প্রিন্ট করুন
           </button>
         </div>
 
-        {/* প্রিভিউ */}
+        {/* প্রিভিউ — PDF ফরম্যাট অনুযায়ী */}
         <div>
           <div className="certificate-print relative overflow-hidden rounded-2xl border-2 border-green-800 bg-white p-8 text-slate-900 shadow-lg">
             <DpeWatermark />
             <div className="relative z-10">
-            <div className="text-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="https://rasheduzzaman1978.github.io/my-school-project/school_image/school-logo.png" alt="বিদ্যালয়ের লোগো" className="mx-auto mb-2 h-16 w-16 rounded-full object-cover" />
-              <h2 className="text-2xl font-extrabold text-green-900">
-                গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়
-              </h2>
-              <p className="mt-1 text-sm">
-                গ্রামঃ পারকুল, ডাকঘরঃ গয়হাট্টা-৬৭৬২, ইউনিয়নঃ পূর্ণিমাগাতী,
-                উপজেলাঃ উল্লাপাড়া, জেলাঃ সিরাজগঞ্জ
-              </p>
-              <p className="text-xs text-slate-600">
-                EMIS Code: {toBengaliDigits("91115010701")} | বিদ্যালয় কোড:{" "}
-                {toBengaliDigits("117853")} | মোবাইল: {toBengaliDigits("01716-651946")} |
-                ই-মেইল: ggps1929@gmail.com
-              </p>
-            </div>
+              {type === "transfer" ? (
+                <TransferHeader title={title} />
+              ) : (
+                <GovHeader
+                  title={title}
+                  showGradeTable={type === "testimonial"}
+                />
+              )}
 
-            <div className="my-5 border-y-2 border-green-800 py-1" />
-
-            <div className="mb-4 flex items-start justify-between text-sm">
-              <span>সূত্র: {extra.refNo}</span>
-              <span>তারিখ: {extra.date}</span>
-            </div>
-
-            <div className="mb-6 text-center">
-              <span className="inline-block rounded-full border-2 border-green-800 px-8 py-1.5 text-xl font-extrabold tracking-wide text-green-900">
-                {title}
-              </span>
-            </div>
-
-            <div className="space-y-4 text-justify text-[17px] leading-8">
-              {body}
-            </div>
-
-            <div className="mt-14 flex items-end justify-between">
-              <div className="flex h-24 w-24 items-center justify-center rounded-full border-2 border-dashed border-slate-400 text-center text-xs text-slate-500">
-                সিল
+              <div className="mb-5 mt-6 flex items-start justify-between text-[14px]">
+                <div>
+                  <p>সূত্র: {extra.refNo}</p>
+                  <p>শিক্ষার্থীর আইডি: {sid}</p>
+                </div>
+                {type !== "testimonial" && (
+                  <p>তারিখ: {extra.date} খ্রিষ্টাব্দ</p>
+                )}
               </div>
-              <div className="text-center">
-                <div className="mb-1 h-10 w-56 border-b border-slate-400" />
-                <p className="font-bold">মোঃ রাশেদুজ্জামান</p>
-                <p className="text-sm">প্রধান শিক্ষক (ভারপ্রাপ্ত)</p>
-                <p className="text-sm">গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়</p>
+
+              <div className="space-y-4 text-justify text-[16.5px] leading-8">
+                {body}
               </div>
-            </div>
+
+              {type === "certificate" ? (
+                <div className="mt-16 flex items-end justify-between">
+                  <div className="text-center">
+                    <div className="mb-1 h-12 w-52 border-b border-slate-500" />
+                    <p className="font-bold">
+                      {extra.prePrimaryTeacher || " "}
+                    </p>
+                    <p className="text-sm">প্রাক-প্রাথমিক শিক্ষক</p>
+                    <p className="text-sm">{SCHOOL}</p>
+                  </div>
+                  <HeadTeacherSignature />
+                </div>
+              ) : (
+                <div className="mt-16 flex items-end justify-between">
+                  {type === "testimonial" ? (
+                    <p className="pb-2 text-[15px]">
+                      তারিখ: {extra.date} খ্রিষ্টাব্দ।
+                    </p>
+                  ) : (
+                    <span />
+                  )}
+                  <HeadTeacherSignature withPlace={type === "transfer"} />
+                </div>
+              )}
             </div>
           </div>
         </div>

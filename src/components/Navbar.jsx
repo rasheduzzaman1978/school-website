@@ -28,6 +28,8 @@ export default function CustomNavbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isOthersOpen, setIsOthersOpen] = useState(false);
   const [isMobileOthersOpen, setIsMobileOthersOpen] = useState(false);
+  const [isStudentsOpen, setIsStudentsOpen] = useState(false);
+  const [isMobileStudentsOpen, setIsMobileStudentsOpen] = useState(false);
 
   // Better Auth Session
   const session = authClient.useSession();
@@ -63,6 +65,16 @@ export default function CustomNavbar() {
     { name: "ভিডিও", path: "/videos" },
   ];
   const isOthersActive = othersLinks.some((link) => pathname === link.path);
+
+  // শিক্ষার্থী মেনুর সাব-মেনু
+  const studentsLinks = [
+    { name: "শিক্ষার্থী সংখ্যা", path: "/students" },
+    { name: "শিক্ষার্থী তথ্য", path: "/student-info" },
+    { name: "প্রশংসাপত্র", path: "/certificates/testimonial" },
+    { name: "প্রত্যয়নপত্র", path: "/certificates/certificate" },
+    { name: "ছাড়পত্র", path: "/certificates/transfer" },
+  ];
+  const isStudentsActive = studentsLinks.some((link) => pathname === link.path);
 
   // Results Menu Authentication
   const handleResultsClick = (e) => {
@@ -134,6 +146,55 @@ export default function CustomNavbar() {
 
             {navLinks.slice(0, -1).map((link) => {
               const isActive = pathname === link.path;
+
+              if (link.path === "/students") {
+                return (
+                  <NavbarItem key={link.path}>
+                    <div
+                      className="relative"
+                      onMouseEnter={() => setIsStudentsOpen(true)}
+                      onMouseLeave={() => setIsStudentsOpen(false)}
+                    >
+                      <button
+                        onClick={() => setIsStudentsOpen((value) => !value)}
+                        className={`flex items-center gap-1 px-2 xl:px-3 py-2 text-sm font-medium rounded-lg whitespace-nowrap transition-all duration-300 ${
+                          isStudentsActive
+                            ? "bg-blue-600 text-white shadow-md"
+                            : "text-slate-700 dark:text-gray-100 hover:text-blue-600 dark:hover:text-sky-400"
+                        }`}
+                      >
+                        শিক্ষার্থী
+                        <FaChevronDown
+                          size={10}
+                          className={`transition-transform duration-300 ${
+                            isStudentsOpen ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
+                      {isStudentsOpen && (
+                        <div className="absolute left-0 top-full z-50 w-56 pt-2">
+                          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white py-2 shadow-xl dark:border-slate-700 dark:bg-[#04122d]">
+                            {studentsLinks.map((sub) => (
+                              <Link
+                                key={sub.path}
+                                href={sub.path}
+                                onClick={() => setIsStudentsOpen(false)}
+                                className={`block px-5 py-2.5 text-sm transition ${
+                                  pathname === sub.path
+                                    ? "bg-blue-50 font-bold text-blue-700 dark:bg-slate-800 dark:text-sky-300"
+                                    : "text-slate-700 hover:bg-slate-50 hover:text-blue-700 dark:text-gray-100 dark:hover:bg-slate-800 dark:hover:text-sky-300"
+                                }`}
+                              >
+                                {sub.name}
+                              </Link>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </NavbarItem>
+                );
+              }
 
               return (
                 <NavbarItem key={link.path}>
@@ -305,6 +366,49 @@ export default function CustomNavbar() {
             {/* Mobile Navigation Links */}
             {navLinks.slice(0, -1).map((link) => {
               const isActive = pathname === link.path;
+
+              if (link.path === "/students") {
+                return (
+                  <div key={link.path}>
+                    <button
+                      onClick={() =>
+                        setIsMobileStudentsOpen((value) => !value)
+                      }
+                      className={`flex w-full items-center justify-between px-4 py-2 rounded-lg text-sm transition-all ${
+                        isStudentsActive
+                          ? "bg-blue-600 text-white"
+                          : "text-slate-700 dark:text-gray-100 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-white"
+                      }`}
+                    >
+                      শিক্ষার্থী
+                      <FaChevronDown
+                        size={10}
+                        className={`transition-transform duration-300 ${
+                          isMobileStudentsOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+                    {isMobileStudentsOpen &&
+                      studentsLinks.map((sub) => (
+                        <Link
+                          key={sub.path}
+                          href={sub.path}
+                          onClick={() => {
+                            setIsMenuOpen(false);
+                            setIsMobileStudentsOpen(false);
+                          }}
+                          className={`block px-8 py-2 rounded-lg text-sm transition-all ${
+                            pathname === sub.path
+                              ? "bg-blue-600 text-white"
+                              : "text-slate-600 dark:text-gray-300 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-white"
+                          }`}
+                        >
+                          {sub.name}
+                        </Link>
+                      ))}
+                  </div>
+                );
+              }
 
               return (
 

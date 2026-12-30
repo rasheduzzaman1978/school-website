@@ -23,6 +23,8 @@ import {
   classDisplayLabel,
   classLabel,
 } from "@/lib/classes";
+import { toastSuccess, toastError } from "@/lib/toast";
+import { ButtonSpinner } from "@/components/Loader";
 
 const toBengaliNumber = (value) => {
   if (value === null || value === undefined || value === "") return "—";
@@ -74,6 +76,7 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
   const [selectedExam, setSelectedExam] = useState("সব পরীক্ষা");
   const [selectedYear, setSelectedYear] = useState("সব শিক্ষাবর্ষ");
   const [sortBy, setSortBy] = useState("position");
+  const [deletingId, setDeletingId] = useState(null);
 
   // শ্রেণির ড্রপডাউনে সব শ্রেণি (প্রাক-প্রাথমিকসহ) থাকবে
   const classes = CLASS_OPTIONS;
@@ -149,8 +152,21 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
 
   const searchIdTooLong = isStudentIdTooLong(search);
 
-  const handleDelete = async (resultId) => {
-    await deleteResultAction(resultId);
+  const handleDelete = async (result) => {
+    if (deletingId) return;
+    setDeletingId(result._id);
+    try {
+      const res = await deleteResultAction(result._id);
+      if (res && res.success === false) {
+        toastError(res.message || "ফলাফল মুছে ফেলা যায়নি।");
+      } else {
+        toastSuccess(`“${result.name}”-এর ফলাফল মুছে ফেলা হয়েছে।`);
+      }
+    } catch {
+      toastError("ফলাফল মুছে ফেলা যায়নি। আবার চেষ্টা করুন।");
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   const selectClassName =
@@ -207,10 +223,14 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
                 </Button>
                 <Button
                   slot="close"
-                  onClick={() => handleDelete(result._id)}
+                  onClick={() => handleDelete(result)}
                   variant="danger"
                 >
-                  মুছে ফেলুন
+                  {deletingId === result._id ? (
+                    <ButtonSpinner label="মোছা হচ্ছে…" />
+                  ) : (
+                    "মুছে ফেলুন"
+                  )}
                 </Button>
               </AlertDialog.Footer>
             </AlertDialog.Dialog>

@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
+import { PageLoader, ButtonSpinner } from "@/components/Loader";
+import { toastSuccess, toastError } from "@/lib/toast";
 import {
   CLASS_OPTIONS,
   CLASSES,
@@ -244,10 +246,11 @@ export default function PromotionPage() {
       });
       if (!ok) {
         setSubmitError(data?.message || "প্রমোশন সম্পন্ন করা যায়নি।");
+        toastError(data?.message || "প্রমোশন সম্পন্ন করা যায়নি।");
         return;
       }
       setShowSummary(false);
-      setNotice(
+      toastSuccess(
         data?.message ||
           `${toBengaliDigits(normalizeDigits(toYear))} শিক্ষাবর্ষের প্রমোশন সম্পন্ন হয়েছে।`
       );
@@ -271,10 +274,11 @@ export default function PromotionPage() {
         setSubmitError(
           data?.message || "সর্বশেষ প্রমোশন বাতিল করা যায়নি।"
         );
+        toastError(data?.message || "সর্বশেষ প্রমোশন বাতিল করা যায়নি।");
         return;
       }
       setShowUndo(false);
-      setNotice(data?.message || "সর্বশেষ প্রমোশন বাতিল করা হয়েছে।");
+      toastSuccess(data?.message || "সর্বশেষ প্রমোশন বাতিল করা হয়েছে।");
       await load();
     } catch {
       setSubmitError("সার্ভারের সঙ্গে যোগাযোগ করা যায়নি। আবার চেষ্টা করুন।");
@@ -284,13 +288,7 @@ export default function PromotionPage() {
   };
 
   if (isPending || (user && loading)) {
-    return (
-      <main className="mx-auto max-w-6xl px-4 py-16 text-center">
-        <p className="animate-pulse text-slate-500">
-          তথ্য লোড হচ্ছে… সার্ভার ঘুমিয়ে থাকলে একটু সময় লাগতে পারে।
-        </p>
-      </main>
-    );
+    return <PageLoader title="প্রমোশনের তথ্য লোড হচ্ছে…" />;
   }
 
   if (!user || loadError === "unauthorized") {
@@ -640,7 +638,7 @@ export default function PromotionPage() {
                 disabled={submitting}
                 className="rounded-xl bg-green-700 px-6 py-2.5 font-bold text-white hover:bg-green-800 disabled:opacity-50"
               >
-                {submitting ? "প্রমোশন হচ্ছে…" : "হ্যাঁ, প্রমোশন দিন"}
+                {submitting ? <ButtonSpinner label="প্রমোশন হচ্ছে…" /> : "হ্যাঁ, প্রমোশন দিন"}
               </button>
               <button
                 onClick={() => setShowSummary(false)}
@@ -682,7 +680,7 @@ export default function PromotionPage() {
                 disabled={submitting}
                 className="rounded-xl bg-red-700 px-6 py-2.5 font-bold text-white hover:bg-red-800 disabled:opacity-50"
               >
-                {submitting ? "বাতিল হচ্ছে…" : "হ্যাঁ, বাতিল করুন"}
+                {submitting ? <ButtonSpinner label="বাতিল হচ্ছে…" /> : "হ্যাঁ, বাতিল করুন"}
               </button>
               <button
                 onClick={() => setShowUndo(false)}

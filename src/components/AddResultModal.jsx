@@ -28,6 +28,8 @@ import {
   isPrePrimaryClass,
   normalizeGender,
 } from "@/lib/classes";
+import { Spinner, ButtonSpinner } from "@/components/Loader";
+import { toastSuccess, toastError } from "@/lib/toast";
 
 // ======================================
 // SUBJECT CONFIGURATION
@@ -370,13 +372,14 @@ const AddResultModal = ({ addResultAction }) => {
           response?.message ||
           "ফলাফল সংরক্ষণ করা যায়নি।"
         );
+        toastError(response?.message || "ফলাফল সংরক্ষণ করা যায়নি।");
 
         return;
       }
 
-      alert(
+      toastSuccess(
         response.message ||
-        "ফলাফল সফলভাবে সংরক্ষণ হয়েছে!"
+        `“${name.trim()}”-এর ফলাফল সফলভাবে সংরক্ষণ হয়েছে!`
       );
 
       // Reset
@@ -487,8 +490,8 @@ const AddResultModal = ({ addResultAction }) => {
                   {/* ID LOOKUP NOTE */}
 
                   {lookupStatus === "checking" && (
-                    <p className="md:col-span-2 -mt-2 text-sm text-slate-500 dark:text-slate-400">
-                      আইডি যাচাই করা হচ্ছে...
+                    <p className="md:col-span-2 -mt-2 flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
+                      <Spinner className="h-4 w-4" /> আইডি যাচাই করা হচ্ছে...
                     </p>
                   )}
 
@@ -820,9 +823,11 @@ const AddResultModal = ({ addResultAction }) => {
                       className="bg-green-600 text-white hover:bg-green-700"
                     >
 
-                      {isSubmitting
-                        ? "সংরক্ষণ হচ্ছে..."
-                        : "সংরক্ষণ করুন"}
+                      {isSubmitting ? (
+                        <ButtonSpinner label="সংরক্ষণ হচ্ছে..." />
+                      ) : (
+                        "সংরক্ষণ করুন"
+                      )}
 
                     </Button>
 

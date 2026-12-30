@@ -3,6 +3,8 @@
 import { useRef, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
+import { toastSuccess, toastError } from "@/lib/toast";
+import { ButtonSpinner } from "@/components/Loader";
 import {
   bulkCounts,
   downloadXlsx,
@@ -210,16 +212,18 @@ export default function ResultsExcelTools({ results = [] }) {
       const data = await res.json().catch(() => null);
       if (!res.ok) {
         setError(data?.message || "আমদানি করা যায়নি।");
+        toastError(data?.message || "আমদানি করা যায়নি।");
         return;
       }
       const { inserted, skipped } = bulkCounts(data);
-      setMessage(
+      const importMsg =
         `আমদানি সম্পন্ন: ${toBengaliDigits(inserted ?? validRows.length)}টি ফলাফল যোগ হয়েছে` +
           (skipped != null
             ? `, ${toBengaliDigits(skipped)}টি সারি বাদ গেছে।`
             : "।") +
-          " পেজটি রিফ্রেশ করলে নতুন ফলাফল দেখা যাবে।"
-      );
+          " পেজটি রিফ্রেশ করলে নতুন ফলাফল দেখা যাবে।";
+      setMessage(importMsg);
+      toastSuccess(importMsg);
       setPreview(null);
     } catch {
       setError("সার্ভারের সঙ্গে যোগাযোগ করা যায়নি। আবার চেষ্টা করুন।");
@@ -248,7 +252,7 @@ export default function ResultsExcelTools({ results = [] }) {
           disabled={busy}
           className="rounded-xl bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800 disabled:opacity-50"
         >
-          {busy ? "পড়া হচ্ছে…" : "Excel/CSV থেকে আমদানি"}
+          {busy ? <ButtonSpinner label="পড়া হচ্ছে…" /> : "Excel/CSV থেকে আমদানি"}
         </button>
         <input
           ref={fileRef}

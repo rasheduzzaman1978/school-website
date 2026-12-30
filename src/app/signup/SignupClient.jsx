@@ -146,7 +146,7 @@ export default function SignupClient() {
       if (!validate()) {
 
         toast.error(
-          "Please fix the errors!"
+          "অনুগ্রহ করে ভুলগুলো ঠিক করুন!"
         );
 
         return;

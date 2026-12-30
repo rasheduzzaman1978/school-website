@@ -128,3 +128,5 @@ export default function AdmissionFormPrint({ data = {}, photoUrl = "", reference
 }
 
 // অনলাইন ভর্তি ফরম
+
+// ভর্তি ফরম প্রিন্ট লে-আউট

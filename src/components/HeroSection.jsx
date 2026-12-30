@@ -1,153 +1,117 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Image from "next/image";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
-import { Swiper, SwiperSlide } from "swiper/react";
-import { Autoplay, Pagination, Navigation } from "swiper/modules";
+const OLD_SITE = "https://rasheduzzaman1978.github.io/my-school-project";
 
-import "swiper/css";
-import "swiper/css/pagination";
-import "swiper/css/navigation";
-
+// হিরো স্লাইডার: বিদ্যালয়ের সেরা ছবিগুলো (পুরনো সাইটের গ্যালারি থেকে)
 const slides = [
-  {
-    id: 1,
-    title: "গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়",
-    highlight: "জ্ঞান, শৃঙ্খলা ও মানবিকতা",
-    description:
-      "আধুনিক ও মানসম্মত প্রাথমিক শিক্ষা প্রদানের মাধ্যমে শিক্ষার্থীদের উজ্জ্বল ভবিষ্যৎ গড়ে তুলতে আমরা প্রতিশ্রুতিবদ্ধ।",
-    image: "/images/school-1.jpg",
-  },
-  {
-    id: 2,
-    title: "মনোরম শিক্ষার পরিবেশ",
-    highlight: "শেখার আনন্দময় যাত্রা",
-    description:
-      "প্রাকৃতিক পরিবেশে শিক্ষার্থীদের জন্য নিরাপদ ও আনন্দময় শিক্ষার সুযোগ নিশ্চিত করা হয়।",
-    image: "/images/school-2.jpg",
-  },
-  {
-    id: 3,
-    title: "সহশিক্ষা কার্যক্রম",
-    highlight: "মেধা ও সৃজনশীলতার বিকাশ",
-    description:
-      "ক্রীড়া, সাংস্কৃতিক অনুষ্ঠান ও বিভিন্ন প্রতিযোগিতার মাধ্যমে শিক্ষার্থীদের প্রতিভা বিকশিত করা হয়।",
-    image: "/images/school-3.jpg",
-  },
-  {
-    id: 4,
-    title: "ডিজিটাল শিক্ষা ব্যবস্থা",
-    highlight: "প্রযুক্তির সাথে এগিয়ে চলা",
-    description:
-      "মাল্টিমিডিয়া ক্লাসরুম ও আধুনিক শিক্ষাসামগ্রীর মাধ্যমে পাঠদান কার্যক্রম পরিচালিত হয়।",
-    image: "/images/school-4.jpg",
-  },
-  {
-    id: 5,
-    title: "সাফল্যের ধারাবাহিকতা",
-    highlight: "উজ্জ্বল ভবিষ্যতের পথে",
-    description:
-      "শিক্ষার্থীদের নৈতিক ও একাডেমিক উৎকর্ষ অর্জনে বিদ্যালয় সর্বদা সচেষ্ট।",
-    image: "/images/school-5.jpg",
-  },
+  { src: `${OLD_SITE}/school_image/img1.1.jpg`, alt: "বিদ্যালয় প্রাঙ্গণ" },
+  { src: `${OLD_SITE}/school_image/img1.jpg`, alt: "বিদ্যালয় ভবন" },
+  { src: `${OLD_SITE}/school_image/img4.jpg`, alt: "শিক্ষার্থীদের কার্যক্রম" },
+  { src: `${OLD_SITE}/pre-primary-image/pre-primary1.jpg`, alt: "প্রাক-প্রাথমিক শ্রেণি" },
+  { src: `${OLD_SITE}/school_image/img12.jpg`, alt: "বিদ্যালয়ের অনুষ্ঠান" },
+  { src: `${OLD_SITE}/school_image/img15.jpg`, alt: "শিক্ষার্থী ও শিক্ষক" },
 ];
 
 export default function HeroSection() {
-  const [mounted, setMounted] = useState(false);
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const timerRef = useRef(null);
+
+  const go = useCallback(
+    (dir) => setIndex((i) => (i + dir + slides.length) % slides.length),
+    []
+  );
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  if (!mounted) return null;
+    if (paused) return undefined;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return undefined;
+    }
+    timerRef.current = setInterval(() => go(1), 4500);
+    return () => clearInterval(timerRef.current);
+  }, [paused, go]);
 
   return (
-    <section className="w-full px-2 sm:px-4 md:px-6 py-4 md:py-8">
-      <div className="max-w-7xl mx-auto">
-        <Swiper
-          modules={[Autoplay, Pagination, Navigation]}
-          slidesPerView={1}
-          loop={true}
-          autoplay={{
-            delay: 4000,
-            disableOnInteraction: false,
-          }}
-          pagination={{
-            clickable: true,
-          }}
-          navigation={true}
-          className="heroSwiper"
+    <section
+      className="relative w-full overflow-hidden print:hidden"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      aria-label="বিদ্যালয়ের ছবি"
+    >
+      <div className="relative h-[420px] sm:h-[500px] lg:h-[560px]">
+        {slides.map((slide, i) => (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            key={slide.src}
+            src={slide.src}
+            alt={slide.alt}
+            loading={i === 0 ? "eager" : "lazy"}
+            className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-1000 motion-reduce:transition-none ${
+              i === index ? "opacity-100" : "opacity-0"
+            }`}
+          />
+        ))}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/10" />
+
+        <div className="absolute inset-0 flex flex-col items-center justify-center px-4 text-center text-white">
+          <p className="mb-3 rounded-full bg-white/15 px-4 py-1 text-sm font-semibold backdrop-blur">
+            স্থাপিত: ১৯২৯ খ্রিষ্টাব্দ · উল্লাপাড়া, সিরাজগঞ্জ
+          </p>
+          <h1 className="max-w-4xl text-3xl font-extrabold leading-tight drop-shadow sm:text-5xl lg:text-6xl">
+            গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়
+          </h1>
+          <p className="mt-3 text-lg font-semibold text-amber-300 sm:text-2xl">
+            সবার জন্য মানসম্মত শিক্ষা
+          </p>
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <Link
+              href="/admissions/apply"
+              className="rounded-full bg-green-600 px-6 py-3 font-bold text-white shadow-lg transition hover:bg-green-500"
+            >
+              অনলাইন ভর্তি
+            </Link>
+            <Link
+              href="/results"
+              className="rounded-full bg-white px-6 py-3 font-bold text-green-800 shadow-lg transition hover:bg-green-50"
+            >
+              ফলাফল দেখুন
+            </Link>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          aria-label="আগের ছবি"
+          onClick={() => go(-1)}
+          className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/40 px-3 py-2 text-xl text-white backdrop-blur transition hover:bg-black/60"
         >
-          {slides.map((slide) => (
-            <SwiperSlide key={slide.id}>
-              <div
-                className="
-                  grid lg:grid-cols-2 gap-5 lg:gap-10
-                  items-center
-                  bg-white dark:bg-slate-900
-                  border border-gray-200 dark:border-slate-700
-                  rounded-2xl shadow-lg
-                  p-4 sm:p-6 md:p-8 lg:p-12
-                "
-              >
-                {/* Image */}
-                <div className="order-1 lg:order-2">
-                  <Image
-                    src={slide.image}
-                    alt={slide.title}
-                    width={700}
-                    height={500}
-                    className="
-                      w-full
-                      h-[220px]
-                      sm:h-[280px]
-                      md:h-[350px]
-                      lg:h-[450px]
-                      object-cover
-                      rounded-xl
-                    "
-                  />
-                </div>
+          ‹
+        </button>
+        <button
+          type="button"
+          aria-label="পরের ছবি"
+          onClick={() => go(1)}
+          className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/40 px-3 py-2 text-xl text-white backdrop-blur transition hover:bg-black/60"
+        >
+          ›
+        </button>
 
-                {/* Content */}
-                <div className="order-2 lg:order-1">
-                  <p className="text-blue-600 font-semibold mb-3">
-                    গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়
-                  </p>
-
-                  <h1 className="text-3xl lg:text-5xl font-bold leading-tight">
-                    {slide.title}
-                    <span className="block text-blue-600 mt-2">
-                      {slide.highlight}
-                    </span>
-                  </h1>
-
-                  <p className="mt-4 text-gray-600 dark:text-gray-300">
-                    {slide.description}
-                  </p>
-
-                  <div className="flex gap-3 mt-6">
-                    <Link
-                      href="/school-info"
-                      className="bg-blue-600 text-white px-5 py-3 rounded-xl"
-                    >
-                      বিদ্যালয় পরিচিতি
-                    </Link>
-
-                    <Link
-                      href="/contact"
-                      className="border px-5 py-3 rounded-xl"
-                    >
-                      যোগাযোগ করুন
-                    </Link>
-                  </div>
-                </div>
-              </div>
-            </SwiperSlide>
+        <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-2">
+          {slides.map((slide, i) => (
+            <button
+              key={slide.src}
+              type="button"
+              aria-label={`ছবি ${i + 1}`}
+              onClick={() => setIndex(i)}
+              className={`h-2.5 rounded-full transition-all ${
+                i === index ? "w-7 bg-white" : "w-2.5 bg-white/50 hover:bg-white/80"
+              }`}
+            />
           ))}
-        </Swiper>
+        </div>
       </div>
     </section>
   );

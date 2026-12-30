@@ -1,0 +1,239 @@
+"use client";
+
+import { useRef, useState } from "react";
+import Link from "next/link";
+import { toast } from "react-toastify";
+import AdmissionFormPrint from "@/components/AdmissionFormPrint";
+import { CLASS_OPTIONS } from "@/lib/classes";
+import { normalizeDigits } from "@/lib/studentId";
+
+const API_URL = "https://goyhatta-gps-server.onrender.com";
+const BLOOD = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
+
+const initial = {
+  applicationDate: new Date().toISOString().slice(0, 10),
+  classApplying: "", gender: "ছেলে", studentNameBn: "", studentNameEn: "",
+  siblingsCount: "", dateOfBirth: "", birthRegistrationNo: "",
+  fatherName: "", fatherNid: "", motherName: "", motherNid: "",
+  guardianName: "", guardianRelation: "",
+  permanentVillage: "", permanentPostOffice: "", permanentUpazila: "উল্লাপাড়া", permanentDistrict: "সিরাজগঞ্জ",
+  currentVillage: "", currentPostOffice: "", currentUpazila: "", currentDistrict: "",
+  bloodGroup: "", previousSchool: "", motherMobile: "", fatherMobile: "",
+};
+
+const inputCls =
+  "w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-slate-900 outline-none focus:border-green-600 focus:ring-2 focus:ring-green-100 dark:border-slate-600 dark:bg-slate-900 dark:text-white";
+const labelCls = "mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-200";
+const Star = () => <span className="text-red-600"> *</span>;
+
+export default function AdmissionApplyPage() {
+  const [form, setForm] = useState(initial);
+  const [sameAddress, setSameAddress] = useState(false);
+  const [photoUrl, setPhotoUrl] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+  const [referenceNo, setReferenceNo] = useState("");
+  const printRef = useRef(null);
+
+  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const effective = sameAddress
+    ? { ...form, currentVillage: form.permanentVillage, currentPostOffice: form.permanentPostOffice, currentUpazila: form.permanentUpazila, currentDistrict: form.permanentDistrict }
+    : form;
+
+  const validate = () => {
+    if (!form.studentNameBn.trim()) return "শিক্ষার্থীর নাম (বাংলায়) দিন";
+    if (!form.classApplying) return "ভর্তির শ্রেণি বাছাই করুন";
+    if (!form.fatherName.trim()) return "পিতার নাম দিন";
+    if (!form.motherName.trim()) return "মাতার নাম দিন";
+    const mobile = normalizeDigits(form.motherMobile || form.fatherMobile).replace(/[\s-]/g, "");
+    if (!mobile) return "মায়ের অথবা বাবার মোবাইল নম্বর দিন";
+    if (!/^01[3-9]\d{8}$/.test(mobile)) return "সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (বাংলা বা ইংরেজি সংখ্যায়)";
+    return "";
+  };
+
+  const handleSubmit = async () => {
+    const err = validate();
+    if (err) { toast.error(err); return; }
+    setSubmitting(true);
+    try {
+      const res = await fetch(`${API_URL}/admission-applications`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(effective),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || "আবেদন জমা দেওয়া যায়নি");
+      setReferenceNo(data.referenceNo || "");
+      toast.success(`আবেদন জমা হয়েছে। আবেদন নম্বর: ${data.referenceNo}`);
+    } catch (e) {
+      toast.error(e.message || "সার্ভারের সঙ্গে যোগাযোগ করা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handlePdf = async () => {
+    if (downloading) return;
+    setDownloading(true);
+    let clone = null;
+    try {
+      const html2pdf = (await import("html2pdf.js")).default;
+      clone = printRef.current.cloneNode(true);
+      clone.style.position = "absolute";
+      clone.style.left = "-9999px";
+      clone.style.top = "0";
+      clone.style.width = "794px";
+      clone.style.background = "#ffffff";
+      document.body.appendChild(clone);
+      const worker = html2pdf().set({
+        margin: 0,
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
+        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+      }).from(clone);
+      const canvas = await worker.toCanvas().get("canvas");
+      const pdf = await worker.toPdf().get("pdf");
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const ratio = Math.min(pageW / canvas.width, pageH / canvas.height);
+      const imgW = canvas.width * ratio;
+      const imgH = canvas.height * ratio;
+      pdf.addImage(canvas.toDataURL("image/jpeg", 0.98), "JPEG", (pageW - imgW) / 2, 0, imgW, imgH);
+      pdf.save("admission-form.pdf");
+      toast.success("ভর্তি ফরমের PDF ডাউনলোড হয়েছে।");
+    } catch {
+      toast.error("PDF তৈরি করা যায়নি। আবার চেষ্টা করুন।");
+    } finally {
+      if (clone) clone.remove();
+      setDownloading(false);
+    }
+  };
+
+  const Field = ({ label, k, required, type = "text", placeholder }) => (
+    <div>
+      <label className={labelCls}>{label}{required && <Star />}</label>
+      <input type={type} value={form[k]} onChange={set(k)} placeholder={placeholder} className={inputCls} />
+    </div>
+  );
+
+  return (
+    <main className="min-h-screen bg-slate-50 px-4 py-10 dark:bg-[#020817]">
+      <div className="mx-auto max-w-4xl">
+        <div className="print:hidden">
+          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white md:text-3xl">অনলাইনে ভর্তি ফরম পূরণ করুন</h1>
+          <p className="mt-2 text-slate-600 dark:text-slate-300">
+            ফরমটি পূরণ করে <b>জমা দিন</b> বাটনে বিদ্যালয়ে পাঠাতে পারবেন, আবার <b>প্রিন্ট</b> বা
+            <b> PDF ডাউনলোড</b> করে কাগজপত্রসহ অফিসেও জমা দিতে পারবেন। লাল তারকা (<span className="text-red-600">*</span>) দেওয়া ঘরগুলো পূরণ করা আবশ্যক।
+            মোবাইল/আইডি নম্বর বাংলা বা ইংরেজি সংখ্যায় লেখা যাবে।
+          </p>
+          {referenceNo && (
+            <div className="mt-4 rounded-2xl border border-green-300 bg-green-50 p-4 font-semibold text-green-800 dark:border-green-800 dark:bg-green-900/20 dark:text-green-200">
+              ✅ আপনার আবেদন সফলভাবে জমা হয়েছে। আবেদন নম্বর: {referenceNo} — নম্বরটি সংরক্ষণ করুন।
+              জন্মনিবন্ধন কার্ডের ফটোকপি, ১ কপি পাসপোর্ট সাইজের ছবি ও পিতা-মাতার আইডি কার্ডের ফটোকপিসহ বিদ্যালয় অফিসে যোগাযোগ করুন।
+            </div>
+          )}
+
+          <div className="mt-6 space-y-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900 md:p-7">
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field label="তারিখ" k="applicationDate" type="date" />
+              <div>
+                <label className={labelCls}>ভর্তির শ্রেণি<Star /></label>
+                <select value={form.classApplying} onChange={set("classApplying")} className={inputCls}>
+                  <option value="">শ্রেণি বাছাই করুন</option>
+                  {CLASS_OPTIONS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>পুত্র / কন্যা</label>
+                <select value={form.gender} onChange={set("gender")} className={inputCls}>
+                  <option value="ছেলে">পুত্র (ছাত্র)</option>
+                  <option value="মেয়ে">কন্যা (ছাত্রী)</option>
+                </select>
+              </div>
+            </div>
+
+            <h2 className="border-b pb-1 font-bold text-green-800 dark:text-green-300">শিক্ষার্থীর তথ্য</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="ছাত্র/ছাত্রীর নাম (বাংলায়)" k="studentNameBn" required />
+              <Field label="ছাত্র/ছাত্রীর নাম (ইংরেজিতে)" k="studentNameEn" />
+              <Field label="ভাই-বোনের সংখ্যা" k="siblingsCount" placeholder="যেমন: ২" />
+              <Field label="জন্ম তারিখ" k="dateOfBirth" type="date" />
+              <Field label="জন্ম নিবন্ধন নম্বর" k="birthRegistrationNo" />
+              <div>
+                <label className={labelCls}>রক্তের গ্রুপ</label>
+                <select value={form.bloodGroup} onChange={set("bloodGroup")} className={inputCls}>
+                  <option value="">বাছাই করুন</option>
+                  {BLOOD.map((b) => <option key={b} value={b}>{b}</option>)}
+                </select>
+              </div>
+              <Field label="পূর্বের বিদ্যালয়ের নাম (যদি থাকে)" k="previousSchool" />
+              <div>
+                <label className={labelCls}>শিক্ষার্থীর ছবি (প্রিন্ট/PDF-এর জন্য)</label>
+                <input type="file" accept="image/*" className={inputCls}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) setPhotoUrl(URL.createObjectURL(file));
+                  }} />
+                <p className="mt-1 text-xs text-slate-500">ছবিটি শুধু আপনার ডিভাইসেই থাকে, সার্ভারে পাঠানো হয় না। প্রিন্ট ও PDF-এ ছবির বাক্সে বসবে।</p>
+              </div>
+            </div>
+
+            <h2 className="border-b pb-1 font-bold text-green-800 dark:text-green-300">পিতা-মাতা ও অভিভাবক</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="পিতার নাম" k="fatherName" required />
+              <Field label="পিতার আইডি নম্বর" k="fatherNid" />
+              <Field label="মাতার নাম" k="motherName" required />
+              <Field label="মাতার আইডি নম্বর" k="motherNid" />
+              <Field label="অভিভাবকের নাম (পিতার অবর্তমানে)" k="guardianName" />
+              <Field label="অভিভাবকের সঙ্গে সম্পর্ক" k="guardianRelation" />
+              <Field label="মায়ের মোবাইল নম্বর (নগদ/বিকাশ/রকেট একাউন্ট করা)" k="motherMobile" placeholder="01XXXXXXXXX" />
+              <Field label="বাবার মোবাইল নম্বর" k="fatherMobile" placeholder="01XXXXXXXXX" />
+            </div>
+
+            <h2 className="border-b pb-1 font-bold text-green-800 dark:text-green-300">স্থায়ী ঠিকানা</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="গ্রাম" k="permanentVillage" />
+              <Field label="ডাকঘর" k="permanentPostOffice" />
+              <Field label="উপজেলা" k="permanentUpazila" />
+              <Field label="জেলা" k="permanentDistrict" />
+            </div>
+
+            <h2 className="border-b pb-1 font-bold text-green-800 dark:text-green-300">বর্তমান ঠিকানা</h2>
+            <label className="flex items-center gap-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
+              <input type="checkbox" checked={sameAddress} onChange={(e) => setSameAddress(e.target.checked)} className="h-4 w-4" />
+              স্থায়ী ঠিকানার মতোই
+            </label>
+            {!sameAddress && (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="গ্রাম" k="currentVillage" />
+                <Field label="ডাকঘর" k="currentPostOffice" />
+                <Field label="উপজেলা" k="currentUpazila" />
+                <Field label="জেলা" k="currentDistrict" />
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-3 pt-2">
+              <button onClick={handleSubmit} disabled={submitting}
+                className="rounded-xl bg-green-700 px-7 py-3 font-bold text-white shadow hover:bg-green-800 disabled:opacity-60">
+                {submitting ? "জমা হচ্ছে…" : "✅ জমা দিন"}
+              </button>
+              <button onClick={() => window.print()}
+                className="rounded-xl bg-blue-700 px-7 py-3 font-bold text-white shadow hover:bg-blue-800">🖨️ প্রিন্ট করুন</button>
+              <button onClick={handlePdf} disabled={downloading}
+                className="rounded-xl bg-slate-800 px-7 py-3 font-bold text-white shadow hover:bg-slate-900 disabled:opacity-60">
+                {downloading ? "PDF তৈরি হচ্ছে…" : "⬇️ PDF ডাউনলোড"}
+              </button>
+              <Link href="/admissions" className="rounded-xl border border-slate-300 px-7 py-3 font-bold text-slate-700 dark:border-slate-600 dark:text-slate-200">← ভর্তি পেজ</Link>
+            </div>
+          </div>
+
+          <h2 className="mt-8 text-lg font-bold text-slate-800 dark:text-slate-100">ফরমের প্রিভিউ (প্রিন্ট/PDF-এ এমনই আসবে)</h2>
+        </div>
+
+        <div ref={printRef} className="mt-3 overflow-x-auto rounded-lg border border-slate-300 shadow-sm">
+          <AdmissionFormPrint data={effective} photoUrl={photoUrl} referenceNo={referenceNo} />
+        </div>
+      </div>
+    </main>
+  );
+}

@@ -799,7 +799,7 @@ export default function StudentInfoPage() {
       ) : (
         <>
         <div className="overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
-          <table className="w-full min-w-[1180px] text-left text-sm">
+          <table className="w-full min-w-[1340px] text-left text-sm">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800">
                 {TABLE_HEADERS.map((h, i) => (
@@ -831,11 +831,11 @@ export default function StudentInfoPage() {
                       : toBengaliDigits(s.currentRoll)}
                   </td>
                   <td className="px-3 py-3">{s.currentSection || "—"}</td>
-                  <td className="px-3 py-3">{s.fatherName || "—"}</td>
+                  <td className="min-w-[180px] whitespace-nowrap px-3 py-3">{s.fatherName || "—"}</td>
                   <td className="whitespace-nowrap px-3 py-3">
                     <MobileLink value={s.fatherMobile} />
                   </td>
-                  <td className="px-3 py-3">{s.motherName || "—"}</td>
+                  <td className="min-w-[180px] whitespace-nowrap px-3 py-3">{s.motherName || "—"}</td>
                   <td className="whitespace-nowrap px-3 py-3">
                     <MobileLink value={s.motherMobile} />
                   </td>
@@ -1032,13 +1032,25 @@ export default function StudentInfoPage() {
         {filterSection && `, শাখা ${filterSection}`} (মোট{" "}
         {toBengaliDigits(filtered.length)} জন)
       </h2>
-      <table className="w-full border-collapse text-[11px]">
+      <table className="w-full table-fixed border-collapse text-[10.5px]">
+        <colgroup>
+          <col style={{ width: "11%" }} />
+          <col style={{ width: "15%" }} />
+          <col style={{ width: "9%" }} />
+          <col style={{ width: "4.5%" }} />
+          <col style={{ width: "4.5%" }} />
+          <col style={{ width: "15.5%" }} />
+          <col style={{ width: "10%" }} />
+          <col style={{ width: "15.5%" }} />
+          <col style={{ width: "10%" }} />
+          <col style={{ width: "5%" }} />
+        </colgroup>
         <thead>
           <tr>
             {TABLE_HEADERS.map((h, i) => (
               <th
                 key={`${h}-${i}`}
-                className="border border-slate-400 px-1.5 py-1 text-left font-bold"
+                className="whitespace-nowrap border border-slate-400 px-1 py-1 text-left font-bold"
               >
                 {h}
               </th>
@@ -1048,32 +1060,32 @@ export default function StudentInfoPage() {
         <tbody>
           {filtered.map((s) => (
             <tr key={s.studentId}>
-              <td className="border border-slate-300 px-1.5 py-1">
+              <td className="whitespace-nowrap border border-slate-300 px-1 py-1">
                 {formatStudentId(s.studentId)}
               </td>
-              <td className="border border-slate-300 px-1.5 py-1">{s.name}</td>
-              <td className="border border-slate-300 px-1.5 py-1">
+              <td className="whitespace-nowrap border border-slate-300 px-1 py-1">{s.name}</td>
+              <td className="border border-slate-300 px-1 py-1">
                 {classDisplayLabel(s.currentClass)}
               </td>
-              <td className="border border-slate-300 px-1.5 py-1">
+              <td className="border border-slate-300 px-1 py-1">
                 {s.currentRoll == null ? "—" : toBengaliDigits(s.currentRoll)}
               </td>
-              <td className="border border-slate-300 px-1.5 py-1">
+              <td className="border border-slate-300 px-1 py-1">
                 {s.currentSection || "—"}
               </td>
-              <td className="border border-slate-300 px-1.5 py-1">
+              <td className="whitespace-nowrap border border-slate-300 px-1 py-1">
                 {s.fatherName || "—"}
               </td>
-              <td className="border border-slate-300 px-1.5 py-1">
+              <td className="whitespace-nowrap border border-slate-300 px-1 py-1">
                 {s.fatherMobile ? toBengaliDigits(normalizeMobile(s.fatherMobile)) : "—"}
               </td>
-              <td className="border border-slate-300 px-1.5 py-1">
+              <td className="whitespace-nowrap border border-slate-300 px-1 py-1">
                 {s.motherName || "—"}
               </td>
-              <td className="border border-slate-300 px-1.5 py-1">
+              <td className="whitespace-nowrap border border-slate-300 px-1 py-1">
                 {s.motherMobile ? toBengaliDigits(normalizeMobile(s.motherMobile)) : "—"}
               </td>
-              <td className="border border-slate-300 px-1.5 py-1">
+              <td className="border border-slate-300 px-1 py-1">
                 {s.village || "—"}
               </td>
             </tr>

@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { PageLoader, Spinner } from "@/components/Loader";
 import { toastInfo } from "@/lib/toast";
+import DpeWatermark from "@/components/DpeWatermark";
 import {
   CLASS_OPTIONS,
   SECTIONS,
@@ -438,7 +439,9 @@ export default function CertificateGenerator({ type }) {
 
         {/* প্রিভিউ */}
         <div>
-          <div className="certificate-print rounded-2xl border-2 border-green-800 bg-white p-8 text-slate-900 shadow-lg">
+          <div className="certificate-print relative overflow-hidden rounded-2xl border-2 border-green-800 bg-white p-8 text-slate-900 shadow-lg">
+            <DpeWatermark />
+            <div className="relative z-10">
             <div className="text-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="https://rasheduzzaman1978.github.io/my-school-project/school_image/school-logo.png" alt="বিদ্যালয়ের লোগো" className="mx-auto mb-2 h-16 w-16 rounded-full object-cover" />
@@ -483,6 +486,7 @@ export default function CertificateGenerator({ type }) {
                 <p className="text-sm">প্রধান শিক্ষক (ভারপ্রাপ্ত)</p>
                 <p className="text-sm">গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়</p>
               </div>
+            </div>
             </div>
           </div>
         </div>

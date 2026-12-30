@@ -10,6 +10,7 @@ import {
   normalizeStudentId,
 } from "@/lib/studentId";
 import { classDisplayLabel } from "@/lib/classes";
+import DpeWatermark from "@/components/DpeWatermark";
 
 const EXAM_ORDER = [
   "১ম প্রান্তিক মূল্যায়ন",
@@ -165,8 +166,10 @@ export default function Marksheet({ current, allResults }) {
       {/* নম্বরপত্র */}
       <div
         id="print-area"
-        className="rounded-2xl border border-slate-300 bg-white p-6 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-[#04122d] dark:text-white sm:p-10 print:rounded-none print:border-0 print:bg-white print:px-[10mm] print:pb-[6mm] print:pt-[6mm] print:text-black print:shadow-none"
+        className="relative overflow-hidden rounded-2xl border border-slate-300 bg-white p-6 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-[#04122d] dark:text-white sm:p-10 print:rounded-none print:border-0 print:bg-white print:px-[10mm] print:pb-[6mm] print:pt-[6mm] print:text-black print:shadow-none"
       >
+        <DpeWatermark />
+        <div className="relative z-10">
         {/* হেডার */}
         <div className="flex items-center gap-4 text-left">
           <Image
@@ -364,6 +367,7 @@ export default function Marksheet({ current, allResults }) {
             <p>প্রধান শিক্ষক (ভারপ্রাপ্ত)</p>
             <p>গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়</p>
           </div>
+        </div>
         </div>
       </div>
 

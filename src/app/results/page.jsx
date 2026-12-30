@@ -13,6 +13,7 @@ import { getResults } from "../lib/data";
 import { addResult, deleteResult } from "../lib/action";
 import AddResultModal from "@/components/AddResultModal";
 import ResultsTable from "@/components/ResultsTable";
+import ResultsExcelTools from "@/components/ResultsExcelTools";
 
 export const dynamic = "force-dynamic";
 
@@ -117,6 +118,7 @@ export default async function ResultsPage() {
                 নতুন ফলাফল প্রকাশ করতে চান?
               </p>
               <AddResultModal addResultAction={addResult} />
+              <ResultsExcelTools results={results} />
             </div>
           </div>
         </div>

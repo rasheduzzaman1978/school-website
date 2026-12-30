@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
+import StudentExcelTools from "@/components/StudentExcelTools";
 import {
   CLASSES,
   GENDERS,
@@ -552,6 +553,12 @@ export default function StudentInfoPage() {
           </div>
         </form>
       )}
+
+      <StudentExcelTools
+        students={students}
+        onImported={load}
+        setNotice={setNotice}
+      />
 
       <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <input

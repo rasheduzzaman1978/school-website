@@ -295,12 +295,10 @@ export default function CustomNavbar() {
         {/* Bottom Border */}
         <div className="h-[2px] bg-cyan-400" />
 
-      </header>
-
       {/* Mobile Menu */}
       {isMenuOpen && (
 
-        <div className="lg:hidden bg-white dark:bg-[#04122d] text-slate-900 dark:text-white shadow-lg">
+        <div className="lg:hidden absolute left-0 right-0 top-full max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain bg-white dark:bg-[#04122d] text-slate-900 dark:text-white shadow-lg border-t border-slate-200 dark:border-slate-700">
 
           <div className="px-4 py-4 space-y-1">
 
@@ -447,6 +445,8 @@ export default function CustomNavbar() {
         </div>
 
       )}
+
+      </header>
 
     </>
   );

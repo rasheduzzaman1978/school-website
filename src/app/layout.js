@@ -40,7 +40,7 @@ export default function RootLayout({ children }) {
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${notoSansBengali.variable} h-full antialiased`}
     >
-      <body className="min-h-screen overflow-x-hidden flex flex-col bg-slate-100 text-slate-900 dark:bg-[#020817] dark:text-white transition-colors duration-300 font-sans">
+      <body className="min-h-screen overflow-x-clip flex flex-col bg-slate-100 text-slate-900 dark:bg-[#020817] dark:text-white transition-colors duration-300 font-sans">
         <Providers>
           <CustomNavbar />
           <BreakingNews />

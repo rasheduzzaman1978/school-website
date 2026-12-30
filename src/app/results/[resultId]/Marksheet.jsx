@@ -4,6 +4,12 @@ import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
+import {
+  canonicalStudentId,
+  formatStudentId,
+  normalizeStudentId,
+} from "@/lib/studentId";
+
 const EXAM_ORDER = [
   "১ম প্রান্তিক মূল্যায়ন",
   "২য় প্রান্তিক মূল্যায়ন",
@@ -51,7 +57,8 @@ export default function Marksheet({ current, allResults }) {
     () =>
       allResults.filter(
         (r) =>
-          r.studentId === current.studentId &&
+          canonicalStudentId(r.studentId) ===
+            canonicalStudentId(current.studentId) &&
           String(r.academicYear) === String(current.academicYear)
       ),
     [allResults, current]
@@ -79,10 +86,11 @@ export default function Marksheet({ current, allResults }) {
     );
     const totalsByStudent = new Map();
     for (const r of group) {
-      if (!totalsByStudent.has(r.studentId)) {
-        totalsByStudent.set(r.studentId, { exams: new Set(), sum: 0 });
+      const key = canonicalStudentId(r.studentId);
+      if (!totalsByStudent.has(key)) {
+        totalsByStudent.set(key, { exams: new Set(), sum: 0 });
       }
-      const entry = totalsByStudent.get(r.studentId);
+      const entry = totalsByStudent.get(key);
       if (!entry.exams.has(r.examName)) {
         entry.exams.add(r.examName);
         entry.sum += Number(r.total) || 0;
@@ -93,7 +101,9 @@ export default function Marksheet({ current, allResults }) {
       .map(([studentId, v]) => ({ studentId, sum: v.sum }))
       .sort((a, b) => b.sum - a.sum);
 
-    const mine = complete.find((s) => s.studentId === current.studentId);
+    const mine = complete.find(
+      (s) => s.studentId === canonicalStudentId(current.studentId)
+    );
     if (!mine) return { total: null, position: null, count: complete.length };
     const position =
       complete.findIndex((s) => s.sum === mine.sum) + 1;
@@ -103,7 +113,7 @@ export default function Marksheet({ current, allResults }) {
   const roll =
     current.roll !== undefined && current.roll !== null && current.roll !== ""
       ? current.roll
-      : String(current.studentId || "").split("-").pop();
+      : normalizeStudentId(current.studentId)?.slice(4) || "";
   const hasAllExams = EXAM_ORDER.every((exam) => byExam[exam]);
 
   const cell =
@@ -211,7 +221,7 @@ export default function Marksheet({ current, allResults }) {
             <tr>
               <td className={labelCell}>আইডি</td>
               <td className={cell} colSpan={3}>
-                {toBn(current.studentId)}
+                {formatStudentId(current.studentId) || "—"}
               </td>
               <td className={labelCell}>শিক্ষাবর্ষ</td>
               <td className={cell}>{toBn(current.academicYear)}</td>

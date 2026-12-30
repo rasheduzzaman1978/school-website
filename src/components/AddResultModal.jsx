@@ -13,6 +13,14 @@ import {
   TextField,
 } from "@heroui/react";
 
+import {
+  canonicalStudentId,
+  formatStudentId,
+  isValidStudentId,
+  normalizeDigits,
+  toBengaliDigits,
+} from "@/lib/studentId";
+
 // ======================================
 // SUBJECT CONFIGURATION
 // ======================================
@@ -69,26 +77,6 @@ const API_URL =
   process.env.NEXT_PUBLIC_API_URL ||
   "https://goyhatta-gps-server.onrender.com";
 
-// বাংলা সংখ্যা → ইংরেজি (আইডি YYYY-NNNN আকারে যাচাইয়ের জন্য)
-const normalizeDigits = (value) =>
-  String(value || "")
-    .trim()
-    .replace(/[০-৯]/g, (digit) => "০১২৩৪৫৬৭৮৯".indexOf(digit));
-
-// আইডি canonical রূপে আনা: বাংলা সংখ্যা → ইংরেজি, হাইফেন/স্পেস বাদ,
-// YYYY + ক্রমিক নম্বর (leading zero যেকোনো) → YYYY-NNNN
-// যেমন ২০২৭-০০১ / 2027-1 / 20270001 → 2027-0001
-// পুরনো (demo) আকারের আইডি অপরিবর্তিত থাকে।
-const canonicalStudentId = (value) => {
-  const cleaned = normalizeDigits(value).replace(/[-–—\s]/g, "");
-  const match = cleaned.match(/^(\d{4})(\d+)$/);
-  if (!match) return String(value || "").trim();
-  return `${match[1]}-${match[2].padStart(4, "0")}`;
-};
-
-const toBengaliDigits = (value) =>
-  String(value || "").replace(/\d/g, (digit) => "০১২৩৪৫৬৭৮৯"[digit]);
-
 const normalizeName = (value) =>
   String(value || "").trim().replace(/\s+/g, " ");
 
@@ -124,6 +112,7 @@ const AddResultModal = ({ addResultAction }) => {
   const [formError, setFormError] = useState("");
   const nameRef = useRef("");
   nameRef.current = name;
+  const studentIdWrapRef = useRef(null);
 
   const [subjects, setSubjects] =
     useState({ ...emptySubjects });
@@ -139,6 +128,46 @@ const AddResultModal = ({ addResultAction }) => {
     normalizeName(name) !== "" &&
     normalizeName(name) !== normalizeName(existingStudent.name);
 
+  // ডুপ্লিকেট আইডি হলে কার্সর আইডির ঘরেই আটকে থাকবে:
+  // অন্য ঘরে (input/select/textarea) যেতে চাইলে ফোকাস আইডির ঘরে ফিরে আসবে।
+  // আইডির ঘর নিজে সম্পাদনা/মুছে ফেলা যাবে, বাতিল বোতামেও বাধা নেই।
+  const hasIdConflictRef = useRef(false);
+  hasIdConflictRef.current = hasIdConflict;
+
+  const focusStudentId = () => {
+    studentIdWrapRef.current?.querySelector("input")?.focus();
+  };
+
+  useEffect(() => {
+    if (!hasIdConflict) return;
+    const active = document.activeElement;
+    const idInput = studentIdWrapRef.current?.querySelector("input");
+    if (
+      active &&
+      active !== idInput &&
+      ["INPUT", "SELECT", "TEXTAREA"].includes(active.tagName)
+    ) {
+      focusStudentId();
+    }
+  }, [hasIdConflict]);
+
+  const handleStudentIdBlur = () => {
+    if (hasIdConflictRef.current) {
+      // blur সম্পন্ন হওয়ার পর ফোকাস ফিরিয়ে আনা
+      setTimeout(focusStudentId, 0);
+    }
+  };
+
+  const handleStudentIdKeyDown = (e) => {
+    if (
+      hasIdConflictRef.current &&
+      (e.key === "Tab" || e.key === "Enter")
+    ) {
+      e.preventDefault();
+      focusStudentId();
+    }
+  };
+
   // ======================================
   // STUDENT ID LOOKUP (debounced)
   // ======================================
@@ -146,7 +175,7 @@ const AddResultModal = ({ addResultAction }) => {
   useEffect(() => {
     const normalizedId = canonicalStudentId(studentId);
 
-    if (!/^\d{4}-\d+$/.test(normalizedId)) {
+    if (!isValidStudentId(studentId)) {
       setLookupStatus("idle");
       setExistingStudent(null);
       return undefined;
@@ -403,26 +432,32 @@ const AddResultModal = ({ addResultAction }) => {
 
                   {/* STUDENT ID */}
 
+                  <div ref={studentIdWrapRef}>
+
                   <TextField name="studentId" isRequired>
 
-                    <Label>শিক্ষার্থী আইডি *</Label>
+                    <Label>শিক্ষার্থী আইডি <span className="text-red-500">*</span></Label>
 
                     <Input
                       name="studentId"
                       value={studentId}
                       onChange={handleStudentIdChange}
-                      placeholder="যেমন: ২০২৭-০০০১ বা 2027-0001"
+                      onBlur={handleStudentIdBlur}
+                      onKeyDown={handleStudentIdKeyDown}
+                      placeholder="যেমন: ২০২৬০০০১ (শর্টহ্যান্ড ২৬১-ও চলবে)"
                       disabled={isSubmitting}
                       required
                     />
 
                   </TextField>
 
-                  {/^\d{4}-\d{4,}$/.test(canonicalStudentId(studentId)) &&
-                    canonicalStudentId(studentId) !== studentId.trim() && (
+                  </div>
+
+                  {isValidStudentId(studentId) &&
+                    formatStudentId(studentId) !== studentId.trim() && (
                       <p className="md:col-span-2 -mt-2 text-sm text-slate-500 dark:text-slate-400">
                         সংরক্ষিত আইডি হবে:{" "}
-                        {toBengaliDigits(canonicalStudentId(studentId))} (
+                        {formatStudentId(studentId)} (
                         {canonicalStudentId(studentId)})
                       </p>
                     )}
@@ -466,7 +501,7 @@ const AddResultModal = ({ addResultAction }) => {
 
                   <TextField name="name" isRequired>
 
-                    <Label>শিক্ষার্থীর নাম *</Label>
+                    <Label>শিক্ষার্থীর নাম <span className="text-red-500">*</span></Label>
 
                     <Input
                       name="name"
@@ -558,7 +593,7 @@ const AddResultModal = ({ addResultAction }) => {
                     isRequired
                   >
 
-                    <Label>শিক্ষাবর্ষ *</Label>
+                    <Label>শিক্ষাবর্ষ <span className="text-red-500">*</span></Label>
 
                     <Input
                       name="academicYear"
@@ -575,7 +610,7 @@ const AddResultModal = ({ addResultAction }) => {
 
                   <div className="flex flex-col gap-2">
 
-                    <Label>শ্রেণি *</Label>
+                    <Label>শ্রেণি <span className="text-red-500">*</span></Label>
 
                     <select
                       name="class"
@@ -600,7 +635,7 @@ const AddResultModal = ({ addResultAction }) => {
 
                   <div className="flex flex-col gap-2">
 
-                    <Label>শাখা *</Label>
+                    <Label>শাখা <span className="text-red-500">*</span></Label>
 
                     <select
                       name="section"
@@ -622,7 +657,7 @@ const AddResultModal = ({ addResultAction }) => {
 
                   <div className="flex flex-col gap-2">
 
-                    <Label>পরীক্ষার নাম *</Label>
+                    <Label>পরীক্ষার নাম <span className="text-red-500">*</span></Label>
 
                     <select
                       name="examName"
@@ -663,7 +698,7 @@ const AddResultModal = ({ addResultAction }) => {
                     >
 
                       <Label>
-                        {subject.label} *
+                        {subject.label} <span className="text-red-500">*</span>
                       </Label>
 
                       <Input
@@ -703,7 +738,7 @@ const AddResultModal = ({ addResultAction }) => {
 
                   <div className="flex flex-col gap-2">
 
-                    <Label>উপস্থিতি *</Label>
+                    <Label>উপস্থিতি <span className="text-red-500">*</span></Label>
 
                     <select
                       name="attendance"

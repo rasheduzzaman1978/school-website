@@ -12,23 +12,12 @@ import {
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-// বাংলা সংখ্যা → ইংরেজি (৯৮ → 98), যাতে বাংলাতেও নম্বর/রোল/শিক্ষাবর্ষ দেওয়া যায়
-const normalizeDigits = (value) =>
-  String(value ?? "")
-    .trim()
-    .replace(/[০-৯]/g, (digit) => "০১২৩৪৫৬৭৮৯".indexOf(digit));
-
-const toBengaliDigits = (value) =>
-  String(value ?? "").replace(/\d/g, (digit) => "০১২৩৪৫৬৭৮৯"[digit]);
-
-// আইডি canonical রূপ: ২০২৭-১ / 2027-001 / 20270001 → 2027-0001
-const canonicalStudentId = (value) => {
-  const cleaned = normalizeDigits(value).replace(/[-–—\s]/g, "");
-  const match = cleaned.match(/^(\d{4})(\d+)$/);
-  return match
-    ? `${match[1]}-${match[2].padStart(4, "0")}`
-    : String(value || "").trim();
-};
+import {
+  canonicalStudentId,
+  formatStudentId,
+  normalizeDigits,
+  toBengaliDigits,
+} from "@/lib/studentId";
 
 const EditResultForm = ({ result }) => {
   const router = useRouter();
@@ -168,18 +157,18 @@ const EditResultForm = ({ result }) => {
         className="grid grid-cols-1 md:grid-cols-2 gap-4"
       >
 
-        <TextField name="studentId" defaultValue={toBengaliDigits(result?.studentId)}>
-          <Label>শিক্ষার্থী আইডি</Label>
-          <Input />
+        <TextField name="studentId" defaultValue={formatStudentId(result?.studentId)}>
+          <Label>শিক্ষার্থী আইডি <span className="text-red-500">*</span></Label>
+          <Input placeholder="যেমন: ২০২৬০০০১ (শর্টহ্যান্ড ২৬১-ও চলবে)" />
         </TextField>
 
         <TextField name="name" defaultValue={result?.name}>
-          <Label>নাম</Label>
+          <Label>নাম <span className="text-red-500">*</span></Label>
           <Input />
         </TextField>
 
         <TextField name="academicYear" defaultValue={result?.academicYear}>
-          <Label>শিক্ষাবর্ষ</Label>
+          <Label>শিক্ষাবর্ষ <span className="text-red-500">*</span></Label>
           <Input type="text" inputMode="numeric" />
         </TextField>
 
@@ -212,23 +201,23 @@ const EditResultForm = ({ result }) => {
         </div>
 
         <TextField name="class" defaultValue={result?.class}>
-          <Label>শ্রেণি</Label>
+          <Label>শ্রেণি <span className="text-red-500">*</span></Label>
           <Input />
         </TextField>
 
         <TextField name="section" defaultValue={result?.section}>
-          <Label>শাখা</Label>
+          <Label>শাখা <span className="text-red-500">*</span></Label>
           <Input />
         </TextField>
 
         <TextField name="examName" defaultValue={result?.examName}>
-          <Label>পরীক্ষার নাম</Label>
+          <Label>পরীক্ষার নাম <span className="text-red-500">*</span></Label>
           <Input />
         </TextField>
 
         {!hasUpperSubjects && (
           <TextField name="environment">
-            <Label>পরিবেশ পরিচিতি</Label>
+            <Label>পরিবেশ পরিচিতি <span className="text-red-500">*</span></Label>
             <Input
               type="text" inputMode="numeric"
               name="environment"
@@ -239,7 +228,7 @@ const EditResultForm = ({ result }) => {
         )}
 
         <TextField name="bangla">
-          <Label>বাংলা</Label>
+          <Label>বাংলা <span className="text-red-500">*</span></Label>
           <Input
             type="text" inputMode="numeric"
             name="bangla"
@@ -249,7 +238,7 @@ const EditResultForm = ({ result }) => {
         </TextField>
 
         <TextField name="english">
-          <Label>ইংরেজি</Label>
+          <Label>ইংরেজি <span className="text-red-500">*</span></Label>
           <Input
             type="text" inputMode="numeric"
             name="english"
@@ -259,7 +248,7 @@ const EditResultForm = ({ result }) => {
         </TextField>
 
         <TextField name="math">
-          <Label>গণিত</Label>
+          <Label>গণিত <span className="text-red-500">*</span></Label>
           <Input
             type="text" inputMode="numeric"
             name="math"
@@ -271,7 +260,7 @@ const EditResultForm = ({ result }) => {
         {hasUpperSubjects && (
           <>
             <TextField name="science">
-              <Label>বিজ্ঞান</Label>
+              <Label>বিজ্ঞান <span className="text-red-500">*</span></Label>
               <Input
                 type="text" inputMode="numeric"
                 name="science"
@@ -281,7 +270,7 @@ const EditResultForm = ({ result }) => {
             </TextField>
 
             <TextField name="bawobi">
-              <Label>বাংলাদেশ ও বিশ্বপরিচয়</Label>
+              <Label>বাংলাদেশ ও বিশ্বপরিচয় <span className="text-red-500">*</span></Label>
               <Input
                 type="text" inputMode="numeric"
                 name="bawobi"
@@ -293,7 +282,7 @@ const EditResultForm = ({ result }) => {
         )}
 
         <TextField name="religion">
-          <Label>ধর্ম</Label>
+          <Label>ধর্ম <span className="text-red-500">*</span></Label>
           <Input
             type="text" inputMode="numeric"
             name="religion"
@@ -303,7 +292,7 @@ const EditResultForm = ({ result }) => {
         </TextField>
 
         <TextField name="others">
-          <Label>অন্যান্য</Label>
+          <Label>অন্যান্য <span className="text-red-500">*</span></Label>
           <Input
             type="text" inputMode="numeric"
             name="others"
@@ -333,7 +322,7 @@ const EditResultForm = ({ result }) => {
         </TextField>
 
         <TextField name="attendance" defaultValue={result?.attendance}>
-          <Label>উপস্থিতি</Label>
+          <Label>উপস্থিতি <span className="text-red-500">*</span></Label>
           <Input />
         </TextField>
 

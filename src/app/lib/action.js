@@ -34,7 +34,11 @@ const formToResult = (formData) => {
       form[key] !== undefined &&
       form[key] !== ""
     ) {
-      const mark = Number(form[key]);
+      const mark = Number(
+        String(form[key]).replace(/[০-৯]/g, (digit) =>
+          "০১২৩৪৫৬৭৮৯".indexOf(digit)
+        )
+      );
 
       if (!Number.isFinite(mark) || mark < 0) {
         throw new Error(
@@ -46,10 +50,33 @@ const formToResult = (formData) => {
     }
   });
 
+  const rollValue = String(form.roll || "")
+    .trim()
+    .replace(/[০-৯]/g, (digit) => "০১২৩৪৫৬৭৮৯".indexOf(digit));
+  const roll = rollValue === "" ? undefined : Number(rollValue);
+  if (roll !== undefined && (!Number.isFinite(roll) || roll < 0)) {
+    throw new Error("রোল সঠিক নয়।");
+  }
+
   return {
-    studentId: String(form.studentId || "").trim(),
+    studentId: (() => {
+      const raw = String(form.studentId || "").trim();
+      const cleaned = raw
+        .replace(/[০-৯]/g, (digit) => "০১২৩৪৫৬৭৮৯".indexOf(digit))
+        .replace(/[-–—\s]/g, "");
+      const match = cleaned.match(/^(\d{4})(\d+)$/);
+      return match ? `${match[1]}-${match[2].padStart(4, "0")}` : raw;
+    })(),
     name: String(form.name || "").trim(),
-    academicYear: Number(form.academicYear),
+    roll,
+    fatherName: String(form.fatherName || "").trim() || undefined,
+    motherName: String(form.motherName || "").trim() || undefined,
+    gender: String(form.gender || "").trim() || undefined,
+    academicYear: Number(
+      String(form.academicYear || "").replace(/[০-৯]/g, (digit) =>
+        "০১২৩৪৫৬৭৮৯".indexOf(digit)
+      )
+    ),
     class: form.class,
     section: form.section,
     examName: form.examName,

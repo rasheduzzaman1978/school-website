@@ -70,3 +70,13 @@ body {
   font-weight: 700;
   line-height: 1;
 }
+/* প্রিন্টে Netlify ব্যাজ ও টোস্ট লুকানো */
+@media print {
+  iframe[src*="netlify"],
+  [class*="netlify"],
+  [id*="netlify"],
+  a[href*="netlify.com"],
+  .Toastify {
+    display: none !important;
+  }
+}

@@ -209,7 +209,7 @@ const AddResultModal = ({ addResultAction }) => {
     (sum, subject) => {
       return (
         sum +
-        (Number(subjects[subject.name]) || 0)
+        (Number(normalizeDigits(subjects[subject.name])) || 0)
       );
     },
     0
@@ -241,7 +241,7 @@ const AddResultModal = ({ addResultAction }) => {
     const { name, value } = e.target;
 
     if (value !== "") {
-      const mark = Number(value);
+      const mark = Number(normalizeDigits(value));
 
       if (!Number.isFinite(mark) || mark < 0) {
         return;
@@ -290,7 +290,11 @@ const AddResultModal = ({ addResultAction }) => {
       );
 
       formData.set("name", name.trim());
-      formData.set("roll", String(roll).trim());
+      formData.set("roll", normalizeDigits(roll));
+      formData.set(
+        "academicYear",
+        normalizeDigits(formData.get("academicYear"))
+      );
       formData.set("fatherName", fatherName.trim());
       formData.set("motherName", motherName.trim());
       formData.set("gender", gender);
@@ -305,7 +309,7 @@ const AddResultModal = ({ addResultAction }) => {
       currentSubjects.forEach((subject) => {
         formData.set(
           subject.name,
-          String(subjects[subject.name])
+          normalizeDigits(subjects[subject.name])
         );
       });
 
@@ -483,8 +487,8 @@ const AddResultModal = ({ addResultAction }) => {
 
                     <Input
                       name="roll"
-                      type="number"
-                      min="0"
+                      type="text"
+                      inputMode="numeric"
                       value={roll}
                       onChange={(e) => setRoll(e.target.value)}
                       placeholder="রোল লিখুন"
@@ -558,9 +562,9 @@ const AddResultModal = ({ addResultAction }) => {
 
                     <Input
                       name="academicYear"
-                      type="number"
+                      type="text"
+                      inputMode="numeric"
                       defaultValue="2026"
-                      min="2000"
                       required
                       disabled={isSubmitting}
                     />
@@ -664,8 +668,8 @@ const AddResultModal = ({ addResultAction }) => {
 
                       <Input
                         name={subject.name}
-                        type="number"
-                        min="0"
+                        type="text"
+                        inputMode="numeric"
                         value={String(
                           subjects[subject.name]
                         )}
@@ -688,8 +692,8 @@ const AddResultModal = ({ addResultAction }) => {
                     </Label>
 
                     <Input
-                      type="number"
-                      value={String(total)}
+                      type="text"
+                      value={toBengaliDigits(total)}
                       readOnly
                     />
 

@@ -34,7 +34,11 @@ const formToResult = (formData) => {
       form[key] !== undefined &&
       form[key] !== ""
     ) {
-      const mark = Number(form[key]);
+      const mark = Number(
+        String(form[key]).replace(/[০-৯]/g, (digit) =>
+          "০১২৩৪৫৬৭৮৯".indexOf(digit)
+        )
+      );
 
       if (!Number.isFinite(mark) || mark < 0) {
         throw new Error(
@@ -46,7 +50,9 @@ const formToResult = (formData) => {
     }
   });
 
-  const rollValue = String(form.roll || "").trim();
+  const rollValue = String(form.roll || "")
+    .trim()
+    .replace(/[০-৯]/g, (digit) => "০১২৩৪৫৬৭৮৯".indexOf(digit));
   const roll = rollValue === "" ? undefined : Number(rollValue);
   if (roll !== undefined && (!Number.isFinite(roll) || roll < 0)) {
     throw new Error("রোল সঠিক নয়।");
@@ -66,7 +72,11 @@ const formToResult = (formData) => {
     fatherName: String(form.fatherName || "").trim() || undefined,
     motherName: String(form.motherName || "").trim() || undefined,
     gender: String(form.gender || "").trim() || undefined,
-    academicYear: Number(form.academicYear),
+    academicYear: Number(
+      String(form.academicYear || "").replace(/[০-৯]/g, (digit) =>
+        "০১২৩৪৫৬৭৮৯".indexOf(digit)
+      )
+    ),
     class: form.class,
     section: form.section,
     examName: form.examName,

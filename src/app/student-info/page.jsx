@@ -1003,17 +1003,17 @@ export default function StudentInfoPage() {
     </main>
 
     {/* প্রিন্টের জন্য: বর্তমান ফিল্টারের সব শিক্ষার্থী */}
-    <section className="hidden bg-white text-black print:block">
-      <style>{`@media print { @page { size: A4 landscape; margin: 10mm; } html, body { background: #fff !important; } }`}</style>
-      {/* হেডার: বামে লোগো, পাশে বিদ্যালয়ের নাম ও ঠিকানা */}
-      <div className="mb-3 flex items-center gap-4 border-b-2 border-[#1a7a4a] pb-3">
+    <section className="hidden bg-white px-[10mm] py-[8mm] text-black print:block">
+      <style>{`@media print { @page { size: A4 landscape; margin: 0; } html, body { background: #fff !important; } thead { display: table-header-group; } tr { page-break-inside: avoid; } }`}</style>
+      {/* হেডার: মাঝে লোগো, বিদ্যালয়ের নাম ও ঠিকানা */}
+      <div className="mb-3 flex items-center justify-center gap-4 border-b-2 border-[#1a7a4a] pb-3 text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src="/logo.jpg"
           alt=""
           className="h-20 w-20 shrink-0 object-contain"
         />
-        <div className="text-left">
+        <div className="text-center">
           <h1 className="text-[26px] font-extrabold leading-tight text-[#1a7a4a]">
             গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়
           </h1>

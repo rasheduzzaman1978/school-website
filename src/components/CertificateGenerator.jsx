@@ -1,19 +1,22 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
 import {
-  CLASSES,
+  CLASS_OPTIONS,
   SECTIONS,
   STUDENT_ID_TOO_LONG_MESSAGE,
   apiFetch,
   canonicalStudentId,
+  classDisplayLabel,
+  classLabel,
   extractStudents,
   formatStudentId,
   isStudentIdTooLong,
   normalizeDigits,
+  normalizeGender,
   toBengaliDigits,
 } from "@/app/student-info/shared";
 
@@ -109,10 +112,10 @@ export default function CertificateGenerator({ type }) {
     setForm({
       studentId: formatStudentId(s.studentId),
       name: s.name || "",
-      gender: s.gender || "ছেলে",
+      gender: normalizeGender(s.gender) || "ছেলে",
       fatherName: s.fatherName || "",
       motherName: s.motherName || "",
-      currentClass: s.currentClass || "পঞ্চম",
+      currentClass: classLabel(s.currentClass) || "পঞ্চম",
       currentSection: s.currentSection || "ক",
       currentRoll: toBengaliDigits(s.currentRoll ?? ""),
       academicYear: toBengaliDigits(s.academicYear || new Date().getFullYear()),
@@ -120,10 +123,25 @@ export default function CertificateGenerator({ type }) {
     });
     setExtra((prev) => ({
       ...prev,
-      studiedUpTo: s.currentClass || prev.studiedUpTo,
+      studiedUpTo: classLabel(s.currentClass) || prev.studiedUpTo,
     }));
     setQuery("");
   };
+
+  // আইডির ঘরে সরাসরি আইডি লিখলেও লিঙ্গসহ তথ্য বসে যাবে
+  const lastFilledIdRef = useRef("");
+  useEffect(() => {
+    const cid = canonicalStudentId(form.studentId);
+    if (!cid || cid === lastFilledIdRef.current) return;
+    const found = students.find(
+      (s) => canonicalStudentId(s.studentId) === cid
+    );
+    if (found) {
+      lastFilledIdRef.current = cid;
+      selectStudent(found);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [form.studentId, students]);
 
   if (isPending) {
     return (
@@ -175,7 +193,7 @@ export default function CertificateGenerator({ type }) {
       <>
         <p>
           এই মর্মে প্রশংসাপত্র প্রদান করা যাচ্ছে যে, <b>{name}</b>, পিতা:{" "}
-          <b>{father}</b>, মাতা: <b>{mother}</b>, অত্র বিদ্যালয়ের {cls} শ্রেণির
+          <b>{father}</b>, মাতা: <b>{mother}</b>, অত্র বিদ্যালয়ের {classDisplayLabel(cls)}র
           (শাখা: {section}, রোল: {roll}, আইডি: {sid}) একজন নিয়মিত{" "}
           {studentWord}।
         </p>
@@ -195,8 +213,9 @@ export default function CertificateGenerator({ type }) {
       <>
         <p>
           এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, <b>{name}</b>, পিতা: <b>{father}</b>,
-          মাতা: <b>{mother}</b>, অত্র বিদ্যালয়ে {year} শিক্ষাবর্ষে {cls}{" "}
-          শ্রেণিতে (শাখা: {section}, রোল: {roll}, আইডি: {sid}) অধ্যয়নরত
+          মাতা: <b>{mother}</b>, অত্র বিদ্যালয়ে {year} শিক্ষাবর্ষে{" "}
+          {classDisplayLabel(cls)}তে (শাখা: {section}, রোল: {roll}, আইডি:{" "}
+          {sid}) অধ্যয়নরত
           একজন নিয়মিত {studentWord}।
         </p>
         {extra.purpose ? <p>{extra.purpose}</p> : null}
@@ -212,7 +231,8 @@ export default function CertificateGenerator({ type }) {
           <b>{father}</b>, মাতা: <b>{mother}</b>, অত্র বিদ্যালয়ে
           {admissionYear ? ` ${admissionYear} শিক্ষাবর্ষ থেকে` : ""}{" "}
           {extra.leavingDate} তারিখ পর্যন্ত অধ্যয়ন করেছে। ছাড়ার সময় সে{" "}
-          {extra.studiedUpTo || cls} শ্রেণিতে (শাখা: {section}, রোল: {roll},
+          {classDisplayLabel(extra.studiedUpTo || cls)}তে (শাখা: {section},
+          রোল: {roll},
           আইডি: {sid}) অধ্যয়নরত ছিল।
         </p>
         <p>
@@ -288,7 +308,7 @@ export default function CertificateGenerator({ type }) {
                     onClick={() => selectStudent(s)}
                     className="block w-full px-4 py-2.5 text-left text-sm text-slate-800 hover:bg-green-50 dark:text-slate-100 dark:hover:bg-slate-700"
                   >
-                    <b>{s.name}</b> — {s.currentClass} শ্রেণি, শাখা{" "}
+                    <b>{s.name}</b> — {classDisplayLabel(s.currentClass)}, শাখা{" "}
                     {s.currentSection}, রোল {toBengaliDigits(s.currentRoll)} (
                     {formatStudentId(s.studentId)})
                   </button>
@@ -334,8 +354,8 @@ export default function CertificateGenerator({ type }) {
             <div>
               <label className={labelCls}>শ্রেণি <span className="text-red-500">*</span></label>
               <select className={inputCls} value={form.currentClass} onChange={set("currentClass")}>
-                {CLASSES.map((c) => (
-                  <option key={c} value={c}>{c}</option>
+                {CLASS_OPTIONS.map((c) => (
+                  <option key={c.value} value={c.value}>{c.label}</option>
                 ))}
               </select>
             </div>
@@ -387,8 +407,8 @@ export default function CertificateGenerator({ type }) {
                 <div>
                   <label className={labelCls}>কোন শ্রেণি পর্যন্ত পড়েছে</label>
                   <select className={inputCls} value={extra.studiedUpTo || form.currentClass} onChange={setEx("studiedUpTo")}>
-                    {CLASSES.map((c) => (
-                      <option key={c} value={c}>{c}</option>
+                    {CLASS_OPTIONS.map((c) => (
+                      <option key={c.value} value={c.value}>{c.label}</option>
                     ))}
                   </select>
                 </div>

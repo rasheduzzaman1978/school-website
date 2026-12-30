@@ -18,6 +18,11 @@ import {
   isStudentIdTooLong,
   normalizeStudentId,
 } from "@/lib/studentId";
+import {
+  CLASS_OPTIONS,
+  classDisplayLabel,
+  classLabel,
+} from "@/lib/classes";
 
 const toBengaliNumber = (value) => {
   if (value === null || value === undefined || value === "") return "—";
@@ -70,7 +75,8 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
   const [selectedYear, setSelectedYear] = useState("সব শিক্ষাবর্ষ");
   const [sortBy, setSortBy] = useState("position");
 
-  const classes = useMemo(() => uniqueValues(results, "class"), [results]);
+  // শ্রেণির ড্রপডাউনে সব শ্রেণি (প্রাক-প্রাথমিকসহ) থাকবে
+  const classes = CLASS_OPTIONS;
   const sections = useMemo(() => uniqueValues(results, "section"), [results]);
   const exams = useMemo(() => uniqueValues(results, "examName"), [results]);
   const years = useMemo(
@@ -104,7 +110,8 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
         normalizeRoll(result.roll) === normalizedRollQuery;
 
       const matchesClass =
-        selectedClass === "সব শ্রেণি" || result.class === selectedClass;
+        selectedClass === "সব শ্রেণি" ||
+        classLabel(result.class) === selectedClass;
       const matchesSection =
         selectedSection === "সব শাখা" || result.section === selectedSection;
       const matchesExam =
@@ -178,7 +185,10 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
         <AlertDialog.Backdrop>
           <AlertDialog.Container>
             <AlertDialog.Dialog className="sm:max-w-[400px]">
-              <AlertDialog.CloseTrigger />
+              <AlertDialog.CloseTrigger
+                aria-label="বন্ধ করুন"
+                className="absolute right-4 top-4 z-10"
+              />
               <AlertDialog.Header>
                 <AlertDialog.Icon status="danger" />
                 <AlertDialog.Heading>
@@ -260,9 +270,9 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
             className={selectClassName}
           >
             <option>সব শ্রেণি</option>
-            {classes.map((className) => (
-              <option key={className} value={className}>
-                {className} শ্রেণি
+            {classes.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
               </option>
             ))}
           </select>
@@ -402,8 +412,8 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
                     </h3>
                     <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                       আইডি: {formatStudentId(result.studentId) || "—"} · রোল:{" "}
-                      {toBengaliNumber(result.roll)} · {result.class || "—"}{" "}
-                      শ্রেণি · শাখা {result.section || "—"}
+                      {toBengaliNumber(result.roll)} ·{" "}
+                      {classDisplayLabel(result.class) || "—"} · শাখা {result.section || "—"}
                     </p>
                     <p className="text-sm text-slate-500 dark:text-slate-400">
                       {result.examName || "—"} ·{" "}
@@ -489,7 +499,7 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
                       </td>
 
                       <td className="px-4 py-4 text-slate-700 dark:text-slate-200">
-                        {result.class || "—"} শ্রেণি
+                        {classDisplayLabel(result.class) || "—"}
                         <span className="block text-sm text-slate-500 dark:text-slate-400">
                           শাখা: {result.section || "—"}
                         </span>

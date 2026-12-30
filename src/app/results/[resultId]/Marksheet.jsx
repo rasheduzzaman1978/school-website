@@ -9,6 +9,7 @@ import {
   formatStudentId,
   normalizeStudentId,
 } from "@/lib/studentId";
+import { classDisplayLabel } from "@/lib/classes";
 
 const EXAM_ORDER = [
   "১ম প্রান্তিক মূল্যায়ন",
@@ -212,7 +213,7 @@ export default function Marksheet({ current, allResults }) {
               <td className={labelCell}>নাম</td>
               <td className={cell}>{current.name}</td>
               <td className={labelCell}>শ্রেণি</td>
-              <td className={cell}>{current.class}</td>
+              <td className={cell}>{classDisplayLabel(current.class)}</td>
               <td className={labelCell}>রোল</td>
               <td className={cell}>{toBn(Number(roll) || roll)}</td>
               <td className={labelCell}>শাখা</td>

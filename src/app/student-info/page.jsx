@@ -6,13 +6,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import StudentExcelTools from "@/components/StudentExcelTools";
 import {
-  CLASSES,
-  GENDERS,
+  CLASS_OPTIONS,
+  GENDER_OPTIONS,
   SECTIONS,
   STATUSES,
   STUDENT_ID_TOO_LONG_MESSAGE,
   apiFetch,
   canonicalStudentId,
+  classDisplayLabel,
   classLabel,
   extractStudent,
   extractStudents,
@@ -124,9 +125,9 @@ function StudentFields({
           value={form.currentClass}
           onChange={set("currentClass")}
         >
-          {CLASSES.map((c) => (
-            <option key={c} value={c}>
-              {c}
+          {CLASS_OPTIONS.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
             </option>
           ))}
         </select>
@@ -160,9 +161,9 @@ function StudentFields({
         <label className={labelCls}>লিঙ্গ</label>
         <select className={inputCls} value={form.gender} onChange={set("gender")}>
           <option value="">নির্বাচন করুন</option>
-          {GENDERS.map((g) => (
-            <option key={g} value={g}>
-              {g}
+          {GENDER_OPTIONS.map((g) => (
+            <option key={g.value} value={g.value}>
+              {g.label}
             </option>
           ))}
         </select>
@@ -661,8 +662,16 @@ export default function StudentInfoPage() {
       {showAdd && (
         <form
           onSubmit={handleAdd}
-          className="mb-8 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900"
+          className="relative mb-8 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900"
         >
+          <button
+            type="button"
+            aria-label="বন্ধ করুন"
+            onClick={() => setShowAdd(false)}
+            className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full text-xl font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
+          >
+            ✕
+          </button>
           <h2 className="mb-4 text-lg font-bold">নতুন শিক্ষার্থী যোগ করুন</h2>
           <StudentFields
             form={addForm}
@@ -718,9 +727,9 @@ export default function StudentInfoPage() {
           onChange={(e) => setFilterClass(e.target.value)}
         >
           <option value="">সব শ্রেণি</option>
-          {CLASSES.map((c) => (
-            <option key={c} value={c}>
-              {c} শ্রেণি
+          {CLASS_OPTIONS.map((c) => (
+            <option key={c.value} value={c.value}>
+              {c.label}
             </option>
           ))}
         </select>
@@ -816,7 +825,7 @@ export default function StudentInfoPage() {
                   </td>
                   <td className="px-3 py-3 font-medium">{s.name}</td>
                   <td className="whitespace-nowrap px-3 py-3">
-                    {classLabel(s.currentClass)}
+                    {classDisplayLabel(s.currentClass)}
                   </td>
                   <td className="px-3 py-3">
                     {s.currentRoll == null
@@ -919,9 +928,17 @@ export default function StudentInfoPage() {
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4">
           <form
             onSubmit={handleEdit}
-            className="my-8 w-full max-w-2xl rounded-3xl bg-white p-6 shadow-xl dark:bg-slate-900"
+            className="relative my-8 w-full max-w-2xl rounded-3xl bg-white p-6 shadow-xl dark:bg-slate-900"
           >
-            <h2 className="mb-4 text-lg font-bold">
+            <button
+              type="button"
+              aria-label="বন্ধ করুন"
+              onClick={() => setEditing(null)}
+              className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full text-xl font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              ✕
+            </button>
+            <h2 className="mb-4 pr-10 text-lg font-bold">
               তথ্য সম্পাদনা: {editing.name}
             </h2>
             <StudentFields form={editForm} setForm={setEditForm} idReadOnly />
@@ -952,8 +969,16 @@ export default function StudentInfoPage() {
 
       {deleting && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl dark:bg-slate-900">
-            <h2 className="mb-3 text-lg font-bold">তথ্য মুছে ফেলবেন?</h2>
+          <div className="relative w-full max-w-md rounded-3xl bg-white p-6 shadow-xl dark:bg-slate-900">
+            <button
+              type="button"
+              aria-label="বন্ধ করুন"
+              onClick={() => setDeleting(null)}
+              className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full text-xl font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              ✕
+            </button>
+            <h2 className="mb-3 pr-10 text-lg font-bold">তথ্য মুছে ফেলবেন?</h2>
             <p className="text-slate-600 dark:text-slate-300">
               “{deleting.name}” (আইডি: {formatStudentId(deleting.studentId)})
               -এর শিক্ষার্থী-তথ্য মুছে ফেলা হবে। তবে তার প্রকাশিত ফলাফল
@@ -994,7 +1019,7 @@ export default function StudentInfoPage() {
         </p>
         <h2 className="mt-2 text-lg font-bold">
           শিক্ষার্থীর তথ্য — শিক্ষাবর্ষ {toBengaliDigits(effectiveYear)}
-          {filterClass && `, ${filterClass} শ্রেণি`}
+          {filterClass && `, ${classDisplayLabel(filterClass)}`}
           {filterSection && `, শাখা ${filterSection}`} (মোট{" "}
           {toBengaliDigits(filtered.length)} জন)
         </h2>
@@ -1020,7 +1045,7 @@ export default function StudentInfoPage() {
               </td>
               <td className="border border-slate-300 px-1.5 py-1">{s.name}</td>
               <td className="border border-slate-300 px-1.5 py-1">
-                {classLabel(s.currentClass)}
+                {classDisplayLabel(s.currentClass)}
               </td>
               <td className="border border-slate-300 px-1.5 py-1">
                 {s.currentRoll == null ? "—" : toBengaliDigits(s.currentRoll)}

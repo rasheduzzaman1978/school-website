@@ -19,7 +19,13 @@ import {
   isStudentIdTooLong,
   normalizeDigits,
   toBengaliDigits,
+  isValidStudentId,
 } from "@/lib/studentId";
+import {
+  CLASS_OPTIONS,
+  classLabel,
+  normalizeGender,
+} from "@/lib/classes";
 
 const EditResultForm = ({ result }) => {
   const router = useRouter();
@@ -35,11 +41,14 @@ const EditResultForm = ({ result }) => {
     others: Number(result?.subjects?.others || 0),
   });
 
-  // তৃতীয়-পঞ্চম শ্রেণিতে বিজ্ঞান ও বাংলাদেশ ও বিশ্বপরিচয় থাকে
-  const hasUpperSubjects =
-    ["তৃতীয়", "চতুর্থ", "পঞ্চম"].includes(result?.class) ||
-    result?.subjects?.science !== undefined ||
-    result?.subjects?.bawobi !== undefined;
+  const [selectedClass, setSelectedClass] = useState(
+    classLabel(result?.class) || "প্রথম"
+  );
+  const [gender, setGender] = useState(normalizeGender(result?.gender));
+
+  // তৃতীয়-পঞ্চম শ্রেণিতে বিজ্ঞান ও বাংলাদেশ ও বিশ্বপরিচয় থাকে;
+  // প্রাক-প্রাথমিক ও প্রথম-দ্বিতীয় শ্রেণিতে পরিবেশ পরিচিতি
+  const hasUpperSubjects = ["তৃতীয়", "চতুর্থ", "পঞ্চম"].includes(selectedClass);
 
   const [loading, setLoading] = useState(false);
   const [studentIdValue, setStudentIdValue] = useState(
@@ -66,6 +75,36 @@ const EditResultForm = ({ result }) => {
       focusStudentId();
     }
   }, [idTooLong]);
+
+  // আইডি দিলে/বদলালে লিঙ্গসহ নিবন্ধিত তথ্য বসে যাবে
+  useEffect(() => {
+    if (!isValidStudentId(studentIdValue)) return undefined;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        let res = await fetch(
+          `https://goyhatta-gps-server.onrender.com/student-info/${encodeURIComponent(canonicalStudentId(studentIdValue))}`,
+          { signal: controller.signal, cache: "no-store" }
+        );
+        if (res.status === 404) {
+          res = await fetch(
+            `https://goyhatta-gps-server.onrender.com/students/${encodeURIComponent(canonicalStudentId(studentIdValue))}`,
+            { signal: controller.signal, cache: "no-store" }
+          );
+        }
+        if (!res.ok) return;
+        const data = await res.json();
+        const student = data?.student || data;
+        if (student?.gender) setGender(normalizeGender(student.gender));
+      } catch {
+        // লুকআপ ব্যর্থ হলে হাতে বেছে নেওয়া যাবে
+      }
+    }, 500);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [studentIdValue]);
 
   // Automatic Total
   const total = Object.entries(subjects).reduce((sum, [subject, mark]) => {
@@ -114,11 +153,11 @@ const EditResultForm = ({ result }) => {
           : Number(normalizeDigits(form.roll)),
       fatherName: String(form.fatherName || "").trim() || undefined,
       motherName: String(form.motherName || "").trim() || undefined,
-      gender: String(form.gender || "").trim() || undefined,
+      gender: gender || undefined,
 
       academicYear: Number(normalizeDigits(form.academicYear)),
 
-      class: form.class,
+      class: selectedClass,
       section: form.section,
       examName: form.examName,
 
@@ -181,7 +220,15 @@ const EditResultForm = ({ result }) => {
   };
 
   return (
-    <Surface className="p-6 rounded-xl">
+    <Surface className="relative p-6 rounded-xl">
+      <button
+        type="button"
+        aria-label="বন্ধ করুন"
+        onClick={() => router.push("/results")}
+        className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full text-xl font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
+      >
+        ✕
+      </button>
 
       <form
         onSubmit={handleSubmit}
@@ -250,19 +297,32 @@ const EditResultForm = ({ result }) => {
           <Label>লিঙ্গ</Label>
           <select
             name="gender"
-            defaultValue={result?.gender || ""}
+            value={gender}
+            onChange={(e) => setGender(e.target.value)}
             className="w-full h-10 px-3 rounded-lg border border-default-300 bg-white dark:bg-[#1f2937] text-gray-900 dark:text-white outline-none focus:border-blue-500"
           >
             <option value="">বেছে নিন</option>
-            <option value="ছেলে">ছেলে</option>
-            <option value="মেয়ে">মেয়ে</option>
+            <option value="ছেলে">ছাত্র</option>
+            <option value="মেয়ে">ছাত্রী</option>
           </select>
         </div>
 
-        <TextField name="class" defaultValue={result?.class}>
+        <div className="flex flex-col gap-2">
           <Label>শ্রেণি <span className="text-red-500">*</span></Label>
-          <Input />
-        </TextField>
+          <select
+            name="class"
+            value={selectedClass}
+            onChange={(e) => setSelectedClass(e.target.value)}
+            required
+            className="w-full h-10 px-3 rounded-lg border border-default-300 bg-white dark:bg-[#1f2937] text-gray-900 dark:text-white outline-none focus:border-blue-500"
+          >
+            {CLASS_OPTIONS.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </div>
 
         <TextField name="section" defaultValue={result?.section}>
           <Label>শাখা <span className="text-red-500">*</span></Label>

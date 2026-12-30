@@ -22,6 +22,12 @@ import {
   normalizeDigits,
   toBengaliDigits,
 } from "@/lib/studentId";
+import {
+  CLASS_OPTIONS,
+  classLabel,
+  isPrePrimaryClass,
+  normalizeGender,
+} from "@/lib/classes";
 
 // ======================================
 // SUBJECT CONFIGURATION
@@ -53,7 +59,7 @@ const subjectGroups = {
 // ======================================
 
 const getSubjects = (className) => {
-  if (["প্রথম", "দ্বিতীয়"].includes(className)) {
+  if (isPrePrimaryClass(className) || ["প্রথম", "দ্বিতীয়"].includes(className)) {
     return subjectGroups.lower;
   }
 
@@ -82,13 +88,6 @@ const API_URL =
 const normalizeName = (value) =>
   String(value || "").trim().replace(/\s+/g, " ");
 
-const normalizeGender = (value) => {
-  const gender = String(value || "").trim().toLowerCase();
-  if (["ছেলে", "male", "boy", "m"].includes(gender)) return "ছেলে";
-  if (["মেয়ে", "মেয়ে", "female", "girl", "f"].includes(gender)) return "মেয়ে";
-  return "";
-};
-
 // ======================================
 // MAIN COMPONENT
 // ======================================
@@ -107,6 +106,7 @@ const AddResultModal = ({ addResultAction }) => {
   const [fatherName, setFatherName] = useState("");
   const [motherName, setMotherName] = useState("");
   const [gender, setGender] = useState("");
+  const [section, setSection] = useState("ক");
 
   // আইডি যাচাই: idle | checking | found | not-found | error
   const [lookupStatus, setLookupStatus] = useState("idle");
@@ -190,10 +190,17 @@ const AddResultModal = ({ addResultAction }) => {
 
     const timer = setTimeout(async () => {
       try {
-        const res = await fetch(
-          `${API_URL}/students/${encodeURIComponent(normalizedId)}`,
+        // student-info-তে শ্রেণি/শাখা/রোল/লিঙ্গসহ সব থাকে; না পেলে registry
+        let res = await fetch(
+          `${API_URL}/student-info/${encodeURIComponent(normalizedId)}`,
           { signal: controller.signal, cache: "no-store" }
         );
+        if (res.status === 404) {
+          res = await fetch(
+            `${API_URL}/students/${encodeURIComponent(normalizedId)}`,
+            { signal: controller.signal, cache: "no-store" }
+          );
+        }
 
         if (res.status === 404) {
           setExistingStudent(null);
@@ -211,12 +218,20 @@ const AddResultModal = ({ addResultAction }) => {
         setExistingStudent(student);
         setLookupStatus("found");
 
-        // নামের ঘর খালি থাকলে নিবন্ধিত তথ্য বসিয়ে দিন
-        if (normalizeName(nameRef.current) === "") {
-          setName(student.name || "");
-          setFatherName(student.fatherName || "");
-          setMotherName(student.motherName || "");
+        // আইডি দিলেই নিবন্ধিত তথ্য (লিঙ্গসহ) বসে যাবে —
+        // নাম আগে লেখা থাকলেও, নাম মিললে বা ঘর খালি থাকলে
+        const typedName = normalizeName(nameRef.current);
+        if (typedName === "" || typedName === normalizeName(student.name)) {
+          if (typedName === "") setName(student.name || "");
+          setFatherName((prev) => prev || student.fatherName || "");
+          setMotherName((prev) => prev || student.motherName || "");
+          // লিঙ্গ সবসময় আইডি অনুযায়ী বসবে
           setGender(normalizeGender(student.gender));
+          if (student.currentClass)
+            setSelectedClass(classLabel(student.currentClass));
+          if (student.currentSection) setSection(student.currentSection);
+          if (student.currentRoll != null)
+            setRoll((prev) => prev || toBengaliDigits(student.currentRoll));
         }
       } catch (error) {
         if (error?.name !== "AbortError") {
@@ -411,7 +426,10 @@ const AddResultModal = ({ addResultAction }) => {
 
           <Modal.Dialog className="sm:max-w-2xl max-h-[90vh] overflow-hidden">
 
-            <Modal.CloseTrigger />
+            <Modal.CloseTrigger
+              aria-label="বন্ধ করুন"
+              className="absolute right-4 top-4 z-10"
+            />
 
             <Modal.Header>
 
@@ -560,8 +578,8 @@ const AddResultModal = ({ addResultAction }) => {
                     >
 
                       <option value="">বেছে নিন</option>
-                      <option value="ছেলে">ছেলে</option>
-                      <option value="মেয়ে">মেয়ে</option>
+                      <option value="ছেলে">ছাত্র</option>
+                      <option value="মেয়ে">ছাত্রী</option>
 
                     </select>
 
@@ -634,11 +652,11 @@ const AddResultModal = ({ addResultAction }) => {
                       className={selectStyle}
                     >
 
-                      <option value="প্রথম">প্রথম</option>
-                      <option value="দ্বিতীয়">দ্বিতীয়</option>
-                      <option value="তৃতীয়">তৃতীয়</option>
-                      <option value="চতুর্থ">চতুর্থ</option>
-                      <option value="পঞ্চম">পঞ্চম</option>
+                      {CLASS_OPTIONS.map((c) => (
+                        <option key={c.value} value={c.value}>
+                          {c.label}
+                        </option>
+                      ))}
 
                     </select>
 
@@ -652,7 +670,8 @@ const AddResultModal = ({ addResultAction }) => {
 
                     <select
                       name="section"
-                      defaultValue="ক"
+                      value={section}
+                      onChange={(e) => setSection(e.target.value)}
                       required
                       disabled={isSubmitting}
                       className={selectStyle}

@@ -1,4 +1,5 @@
 import StudentsExplorer from "@/components/StudentsExplorer";
+import { classLabel, normalizeGender } from "@/lib/classes";
 
 export const metadata = {
   title: "শিক্ষার্থীবৃন্দ | গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়",
@@ -7,8 +8,8 @@ export const metadata = {
 // প্রাক-প্রাথমিকের সংখ্যা প্রধান শিক্ষকের দেওয়া (২০২৬ শিক্ষাবর্ষ);
 // এই শিক্ষার্থীরা student-info ডাটাবেজে নেই।
 const prePrimaryStats = [
-  { class: "প্রাক-প্রাথমিক (৪+)", boys: 11, girls: 13, total: 24 },
-  { class: "প্রাক-প্রাথমিক (৫+)", boys: 18, girls: 21, total: 39 },
+  { class: "প্রাক-প্রাথমিক ৪+", boys: 11, girls: 13, total: 24 },
+  { class: "প্রাক-প্রাথমিক ৫+", boys: 18, girls: 21, total: 39 },
 ];
 
 // student-info থেকে যাচাই করা ২০২৬ সালের সংখ্যা (fetch ব্যর্থ হলে fallback)
@@ -40,12 +41,16 @@ async function getClassStats() {
     const stats = classOrder.map((cls) => {
       const inClass = students.filter(
         (s) =>
-          s.currentClass === cls &&
+          classLabel(s.currentClass) === cls &&
           (s.status === "active" || !s.status) &&
           Number(s.academicYear || 2026) === 2026
       );
-      const boys = inClass.filter((s) => s.gender === "ছেলে").length;
-      const girls = inClass.filter((s) => s.gender === "মেয়ে").length;
+      const boys = inClass.filter(
+        (s) => normalizeGender(s.gender) === "ছেলে"
+      ).length;
+      const girls = inClass.filter(
+        (s) => normalizeGender(s.gender) === "মেয়ে"
+      ).length;
       return { class: cls, boys, girls, total: inClass.length };
     });
 

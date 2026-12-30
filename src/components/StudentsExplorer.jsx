@@ -11,6 +11,7 @@ import {
   FiArrowRight,
 } from "react-icons/fi";
 import { authClient } from "@/lib/auth-client";
+import { classDisplayLabel } from "@/lib/classes";
 
 const bn = (n) => Number(n).toLocaleString("bn-BD");
 
@@ -125,7 +126,7 @@ export default function StudentsExplorer({ stats }) {
                     >
                       <span className="flex items-center gap-3">
                         <FiBookOpen className="text-teal-300" />
-                        {stat.class} শ্রেণি
+                        {classDisplayLabel(stat.class)}
                       </span>
                       <span className="flex items-center gap-3">
                         <span className="rounded-full bg-white/20 px-3 py-1 text-sm">
@@ -241,7 +242,7 @@ export default function StudentsExplorer({ stats }) {
                         className="transition-colors hover:bg-slate-50 dark:hover:bg-zinc-800/50"
                       >
                         <td className="p-3 font-medium text-slate-700 dark:text-slate-300">
-                          {stat.class}
+                          {classDisplayLabel(stat.class)}
                         </td>
                         <td className="p-3 text-center text-slate-600 dark:text-slate-400">
                           {bn(stat.boys)}

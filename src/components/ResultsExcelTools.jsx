@@ -18,6 +18,11 @@ import {
   normalizeDigits,
   toBengaliDigits,
 } from "@/lib/studentId";
+import {
+  CLASSES,
+  classDisplayLabel,
+  classLabel,
+} from "@/lib/classes";
 
 const SUBJECTS = [
   ["bangla", "বাংলা"],
@@ -35,7 +40,7 @@ const toExportRow = (r) => {
     // রপ্তানিতে canonical আইডি (হাইফেন ছাড়া): 20260001
     আইডি: canonicalStudentId(r.studentId),
     নাম: r.name || "",
-    শ্রেণি: r.class || "",
+    শ্রেণি: classDisplayLabel(r.class),
     শাখা: r.section || "",
     রোল: r.roll == null ? "" : toBengaliDigits(r.roll),
     পরীক্ষা: r.examName || "",
@@ -127,7 +132,7 @@ export default function ResultsExcelTools({ results = [] }) {
             pick(r, ["আইডি", "studentId", "ID", "id"])
           );
           const name = pick(r, ["নাম", "name"]);
-          const cls = pick(r, ["শ্রেণি", "class"]);
+          const cls = classLabel(pick(r, ["শ্রেণি", "class"]));
           const examName = pick(r, ["পরীক্ষা", "examName", "exam"]);
           const year = normalizeDigits(
             pick(r, ["শিক্ষাবর্ষ", "academicYear", "year"])
@@ -140,6 +145,8 @@ export default function ResultsExcelTools({ results = [] }) {
             );
           if (!name) errors.push("নাম নেই");
           if (!cls) errors.push("শ্রেণি নেই");
+          else if (!CLASSES.includes(cls))
+            errors.push("সঠিক শ্রেণি নেই (প্রাক-প্রাথমিক ৪+/৫+ বা প্রথম–পঞ্চম শ্রেণি)");
           if (!examName) errors.push("পরীক্ষার নাম নেই");
           if (!/^\d{4}$/.test(year)) errors.push("সঠিক শিক্ষাবর্ষ নেই");
           const subjects = {};
@@ -264,8 +271,16 @@ export default function ResultsExcelTools({ results = [] }) {
 
       {preview && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4 text-left text-slate-900">
-          <div className="my-8 w-full max-w-4xl rounded-3xl bg-white p-6 shadow-xl dark:bg-slate-900 dark:text-white">
-            <h2 className="mb-2 text-lg font-bold">ফলাফল আমদানির পূর্বরূপ</h2>
+          <div className="relative my-8 w-full max-w-4xl rounded-3xl bg-white p-6 shadow-xl dark:bg-slate-900 dark:text-white">
+            <button
+              type="button"
+              aria-label="বন্ধ করুন"
+              onClick={() => setPreview(null)}
+              className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full text-xl font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              ✕
+            </button>
+            <h2 className="mb-2 pr-10 text-lg font-bold">ফলাফল আমদানির পূর্বরূপ</h2>
             <p className="mb-4 text-slate-600 dark:text-slate-300">
               মোট {toBengaliDigits(preview.length)}টি সারি; আমদানি হবে{" "}
               {toBengaliDigits(validRows.length)}টি
@@ -305,7 +320,8 @@ export default function ResultsExcelTools({ results = [] }) {
                       </td>
                       <td className="px-3 py-2">{row.payload.name || "—"}</td>
                       <td className="px-3 py-2">
-                        {row.payload.class} / {row.payload.section} /{" "}
+                        {classDisplayLabel(row.payload.class)} /{" "}
+                        {row.payload.section} /{" "}
                         {row.payload.roll == null
                           ? "—"
                           : toBengaliDigits(row.payload.roll)}

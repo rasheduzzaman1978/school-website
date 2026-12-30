@@ -7,11 +7,13 @@ import {
   STUDENT_ID_TOO_LONG_MESSAGE,
   apiFetch,
   canonicalStudentId,
+  classDisplayLabel,
   classLabel,
   formatStudentId,
   isStudentIdTooLong,
   isValidStudentId,
   normalizeDigits,
+  normalizeGender,
   normalizeMobile,
   statusLabel,
   toBengaliDigits,
@@ -53,7 +55,7 @@ const toExportRow = (s, includePrivate) => {
     // রপ্তানিতে canonical আইডি (হাইফেন ছাড়া): 20260001
     আইডি: canonicalStudentId(s.studentId),
     নাম: s.name || "",
-    শ্রেণি: classLabel(s.currentClass),
+    শ্রেণি: classDisplayLabel(s.currentClass),
     শাখা: s.currentSection || "",
     রোল: s.currentRoll == null ? "" : toBengaliDigits(s.currentRoll),
     লিঙ্গ: s.gender || "",
@@ -180,7 +182,7 @@ export default function StudentExcelTools({ students, exportStudents, onImported
               currentClass: cls,
               currentSection: pick(r, HEADERS.section) || "ক",
               currentRoll: roll === "" ? undefined : Number(roll),
-              gender: pick(r, HEADERS.gender) || undefined,
+              gender: normalizeGender(pick(r, HEADERS.gender)) || undefined,
               status: statusValue(pick(r, HEADERS.status)),
               academicYear: year === "" ? undefined : Number(year),
               fatherName: pick(r, HEADERS.fatherName) || undefined,
@@ -277,8 +279,16 @@ export default function StudentExcelTools({ students, exportStudents, onImported
 
       {preview && (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4">
-          <div className="my-8 w-full max-w-4xl rounded-3xl bg-white p-6 shadow-xl dark:bg-slate-900">
-            <h2 className="mb-2 text-lg font-bold">আমদানির পূর্বরূপ</h2>
+          <div className="relative my-8 w-full max-w-4xl rounded-3xl bg-white p-6 shadow-xl dark:bg-slate-900">
+            <button
+              type="button"
+              aria-label="বন্ধ করুন"
+              onClick={() => setPreview(null)}
+              className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full text-xl font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              ✕
+            </button>
+            <h2 className="mb-2 pr-10 text-lg font-bold">আমদানির পূর্বরূপ</h2>
             <p className="mb-4 text-slate-600 dark:text-slate-300">
               মোট {toBengaliDigits(preview.length)}টি সারি; আমদানি হবে{" "}
               {toBengaliDigits(validRows.length)}টি
@@ -316,7 +326,7 @@ export default function StudentExcelTools({ students, exportStudents, onImported
                       </td>
                       <td className="px-3 py-2">{row.payload.name || "—"}</td>
                       <td className="px-3 py-2">
-                        {row.payload.currentClass} /{" "}
+                        {classDisplayLabel(row.payload.currentClass)} /{" "}
                         {row.payload.currentSection} /{" "}
                         {row.payload.currentRoll == null
                           ? "—"

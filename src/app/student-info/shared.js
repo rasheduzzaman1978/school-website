@@ -2,7 +2,19 @@
 
 import { normalizeDigits } from "../../lib/studentId";
 
-export const CLASSES = ["প্রথম", "দ্বিতীয়", "তৃতীয়", "চতুর্থ", "পঞ্চম"];
+export {
+  CLASS_OPTIONS,
+  CLASSES,
+  GENDER_OPTIONS,
+  classDisplayLabel,
+  classIndex,
+  classLabel,
+  isPrePrimaryClass,
+  nextClass,
+  normalizeClassInput,
+  normalizeGender,
+} from "../../lib/classes";
+import { classIndex } from "../../lib/classes";
 export const SECTIONS = ["ক", "খ"];
 export const STATUSES = [
   { value: "active", label: "অধ্যয়নরত" },
@@ -26,16 +38,6 @@ export {
   toBengaliDigits,
 } from "../../lib/studentId";
 
-// শ্রেণির মান (বাংলা নাম / সংখ্যা / বাংলা সংখ্যা) → বাংলা নাম
-export const classLabel = (value) => {
-  const raw = String(value ?? "").trim();
-  if (CLASSES.includes(raw)) return raw;
-  const num = Number(normalizeDigits(raw).replace(/[^\d]/g, ""));
-  if (num >= 1 && num <= 5) return CLASSES[num - 1];
-  return raw;
-};
-
-export const classIndex = (value) => CLASSES.indexOf(classLabel(value));
 
 // মোবাইল নম্বর: বাংলা সংখ্যা → ইংরেজি, স্পেস/হাইফেন বাদ
 export const normalizeMobile = (value) =>

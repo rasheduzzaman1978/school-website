@@ -5,10 +5,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
 import {
+  CLASS_OPTIONS,
   CLASSES,
   SECTIONS,
   STATUSES,
   apiFetch,
+  classDisplayLabel,
   classIndex,
   classLabel,
   extractStudents,
@@ -107,7 +109,9 @@ export default function PromotionPage() {
           if (byId.size > 0) {
             nextRows = nextRows.map((row) => {
               const p = byId.get(row.student.studentId);
-              if (!p) return row;
+              // প্রাক-প্রাথমিক শ্রেণি সার্ভার চেনে না (warning দেয়);
+              // তখন উপরের ডিফল্ট প্রস্তাবনাই (৪+→৫+→প্রথম) থাকবে
+              if (!p || p.warning) return row;
               return {
                 ...row,
                 newClass:
@@ -413,7 +417,7 @@ export default function PromotionPage() {
           {grouped.map(([label, groupRows]) => (
             <section key={label} className="mb-8">
               <h2 className="mb-3 text-lg font-bold">
-                {label} শ্রেণি ({toBengaliDigits(groupRows.length)} জন)
+                {classDisplayLabel(label)} ({toBengaliDigits(groupRows.length)} জন)
               </h2>
               <div className="overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
                 <table className="w-full min-w-[860px] text-left">
@@ -471,10 +475,10 @@ export default function PromotionPage() {
                                 })
                               }
                             >
-                              {CLASSES.map((c) => (
-                                <option key={c} value={c}>
-                                  {c}
-                                  {c ===
+                              {CLASS_OPTIONS.map((c) => (
+                                <option key={c.value} value={c.value}>
+                                  {c.label}
+                                  {c.value ===
                                   classLabel(row.student.currentClass)
                                     ? " (একই শ্রেণি)"
                                     : ""}
@@ -590,8 +594,16 @@ export default function PromotionPage() {
 
       {showSummary && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl dark:bg-slate-900">
-            <h2 className="mb-3 text-lg font-bold">প্রমোশনের সারসংক্ষেপ</h2>
+          <div className="relative w-full max-w-md rounded-3xl bg-white p-6 shadow-xl dark:bg-slate-900">
+            <button
+              type="button"
+              aria-label="বন্ধ করুন"
+              onClick={() => setShowSummary(false)}
+              className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full text-xl font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              ✕
+            </button>
+            <h2 className="mb-3 pr-10 text-lg font-bold">প্রমোশনের সারসংক্ষেপ</h2>
             <p className="mb-3 text-slate-600 dark:text-slate-300">
               {toBengaliDigits(normalizeDigits(fromYear))} শিক্ষাবর্ষ থেকে{" "}
               {toBengaliDigits(normalizeDigits(toYear))} শিক্ষাবর্ষে মোট{" "}
@@ -601,7 +613,7 @@ export default function PromotionPage() {
             <ul className="mb-3 space-y-1">
               {CLASSES.filter((c) => summary.byClass[c]).map((c) => (
                 <li key={c}>
-                  • {c} শ্রেণিতে: {toBengaliDigits(summary.byClass[c])} জন
+                  • {classDisplayLabel(c)}তে: {toBengaliDigits(summary.byClass[c])} জন
                 </li>
               ))}
               {summary.repeaters > 0 && (
@@ -643,8 +655,16 @@ export default function PromotionPage() {
 
       {showUndo && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl dark:bg-slate-900">
-            <h2 className="mb-3 text-lg font-bold">
+          <div className="relative w-full max-w-md rounded-3xl bg-white p-6 shadow-xl dark:bg-slate-900">
+            <button
+              type="button"
+              aria-label="বন্ধ করুন"
+              onClick={() => setShowUndo(false)}
+              className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full text-xl font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
+            >
+              ✕
+            </button>
+            <h2 className="mb-3 pr-10 text-lg font-bold">
               সর্বশেষ প্রমোশন বাতিল করবেন?
             </h2>
             <p className="text-slate-600 dark:text-slate-300">

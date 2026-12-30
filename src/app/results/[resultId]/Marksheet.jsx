@@ -195,7 +195,7 @@ export default function Marksheet({ current, allResults }) {
 
         <div className="mt-3 border-t-[3px] border-green-800 print:mt-2" />
 
-        <div className="mt-4 text-center print:mt-3">
+        <div className="mt-16 text-center print:mt-[28mm]">
           <span className="inline-flex items-center justify-center rounded-md border-2 border-green-700 px-8 py-1.5 text-lg print:py-1 print:text-base font-bold tracking-wide text-green-800 dark:text-green-300">
             নম্বরপত্র
           </span>
@@ -352,7 +352,7 @@ export default function Marksheet({ current, allResults }) {
         )}
 
         {/* স্বাক্ষর */}
-        <div className="mt-16 grid grid-cols-3 gap-6 text-center text-xs [break-inside:avoid] sm:text-sm print:mt-10 print:text-xs">
+        <div className="mt-40 grid grid-cols-3 gap-6 text-center text-xs [break-inside:avoid] sm:text-sm print:mt-[60mm] print:text-xs">
           <div>
             <div className="mx-auto mb-2 w-full max-w-[160px] border-t border-slate-700 dark:border-slate-300 print:border-slate-700" />
             <p>অভিভাবকের স্বাক্ষর</p>

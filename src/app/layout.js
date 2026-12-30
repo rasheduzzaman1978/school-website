@@ -6,6 +6,7 @@ import { Geist, Geist_Mono, Noto_Sans_Bengali } from "next/font/google";
 import Footer from "@/components/Footer";
 import FaqChatbot from "@/components/FaqChatbot";
 import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -54,13 +55,17 @@ export default function RootLayout({ children }) {
 
           <ToastContainer
             position="top-right"
-            autoClose={1200}
+            autoClose={4000}
             hideProgressBar={false}
             newestOnTop={true}
             closeOnClick
             pauseOnHover
             draggable
-            theme="light"
+            theme="colored"
+            limit={3}
+            className="print:hidden"
+            style={{ top: "4.5rem" }}
+            toastClassName="font-sans font-semibold"
           />
         </Providers>
       </body>

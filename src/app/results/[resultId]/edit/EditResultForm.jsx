@@ -26,6 +26,8 @@ import {
   classLabel,
   normalizeGender,
 } from "@/lib/classes";
+import { ButtonSpinner } from "@/components/Loader";
+import { toastSuccess, toastError } from "@/lib/toast";
 
 const EditResultForm = ({ result }) => {
   const router = useRouter();
@@ -203,8 +205,8 @@ const EditResultForm = ({ result }) => {
         );
       }
 
-      alert(
-        `ফলাফল সফলভাবে আপডেট হয়েছে!\nমোট নম্বর: ${data.total}\nবর্তমান অবস্থান: ${data.position}`
+      toastSuccess(
+        `“${form.name}”-এর ফলাফল আপডেট হয়েছে! মোট: ${toBengaliDigits(data.total)}, অবস্থান: ${toBengaliDigits(data.position)}`
       );
 
       router.push("/results");
@@ -212,7 +214,7 @@ const EditResultForm = ({ result }) => {
 
     } catch (error) {
       console.error(error);
-      alert(error.message || "Update করতে সমস্যা হয়েছে!");
+      toastError(error.message || "আপডেট করতে সমস্যা হয়েছে!");
 
     } finally {
       setLoading(false);
@@ -451,7 +453,7 @@ const EditResultForm = ({ result }) => {
             type="submit"
             isDisabled={loading || idTooLong}
           >
-            {loading ? "আপডেট হচ্ছে..." : "আপডেট করুন"}
+            {loading ? <ButtonSpinner label="আপডেট হচ্ছে..." /> : "আপডেট করুন"}
           </Button>
 
         </div>

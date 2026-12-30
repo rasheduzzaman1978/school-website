@@ -1,4 +1,5 @@
 import { FaTrophy } from "react-icons/fa";
+import { Spinner, SlowHint } from "@/components/Loader";
 
 export default function Loading() {
   return (
@@ -10,9 +11,12 @@ export default function Loading() {
         <h1 className="mt-5 text-2xl font-extrabold md:text-4xl">
           ফলাফল লোড হচ্ছে...
         </h1>
-        <p className="mt-2 text-blue-50">
-          অনুগ্রহ করে একটু অপেক্ষা করুন
+        <p className="mt-2 flex items-center justify-center gap-2 text-blue-50">
+          <Spinner className="h-4 w-4" /> অনুগ্রহ করে একটু অপেক্ষা করুন
         </p>
+        <div className="[&_p]:text-blue-100">
+          <SlowHint />
+        </div>
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-10 md:px-6">

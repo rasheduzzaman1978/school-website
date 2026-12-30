@@ -5,6 +5,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
 import StudentExcelTools from "@/components/StudentExcelTools";
+import { PageLoader, Spinner, ButtonSpinner } from "@/components/Loader";
+import { toastSuccess, toastError } from "@/lib/toast";
 import {
   CLASS_OPTIONS,
   GENDER_OPTIONS,
@@ -491,9 +493,10 @@ export default function StudentInfoPage() {
       });
       if (!ok) {
         setAddError(data?.message || "শিক্ষার্থী যোগ করা যায়নি।");
+        toastError(data?.message || "শিক্ষার্থী যোগ করা যায়নি।");
         return;
       }
-      setNotice(`“${addForm.name.trim()}”-এর তথ্য যোগ করা হয়েছে।`);
+      toastSuccess(`“${addForm.name.trim()}”-এর তথ্য যোগ করা হয়েছে।`);
       setAddForm(emptyForm());
       setShowAdd(false);
       await load();
@@ -548,9 +551,10 @@ export default function StudentInfoPage() {
       );
       if (!ok) {
         setEditError(data?.message || "তথ্য হালনাগাদ করা যায়নি।");
+        toastError(data?.message || "তথ্য হালনাগাদ করা যায়নি।");
         return;
       }
-      setNotice(`“${editForm.name.trim()}”-এর তথ্য হালনাগাদ করা হয়েছে।`);
+      toastSuccess(`“${editForm.name.trim()}”-এর তথ্য হালনাগাদ করা হয়েছে।`);
       setEditing(null);
       await load();
     } catch {
@@ -568,27 +572,21 @@ export default function StudentInfoPage() {
         { method: "DELETE" }
       );
       if (!ok) {
-        setNotice(data?.message || "তথ্য মুছে ফেলা যায়নি।");
+        toastError(data?.message || "তথ্য মুছে ফেলা যায়নি।");
         return;
       }
-      setNotice(`“${deleting.name}”-এর তথ্য মুছে ফেলা হয়েছে।`);
+      toastSuccess(`“${deleting.name}”-এর তথ্য মুছে ফেলা হয়েছে।`);
       setDeleting(null);
       await load();
     } catch {
-      setNotice("সার্ভারের সঙ্গে যোগাযোগ করা যায়নি। আবার চেষ্টা করুন।");
+      toastError("সার্ভারের সঙ্গে যোগাযোগ করা যায়নি। আবার চেষ্টা করুন।");
     } finally {
       setSaving(false);
     }
   };
 
   if (isPending || (user && loading && students.length === 0 && !loadError)) {
-    return (
-      <main className="mx-auto max-w-6xl px-4 py-16 text-center">
-        <p className="animate-pulse text-slate-500">
-          তথ্য লোড হচ্ছে… সার্ভার ঘুমিয়ে থাকলে একটু সময় লাগতে পারে।
-        </p>
-      </main>
-    );
+    return <PageLoader title="শিক্ষার্থীর তথ্য লোড হচ্ছে…" />;
   }
 
   if (!user || loadError === "unauthorized") {
@@ -681,7 +679,7 @@ export default function StudentInfoPage() {
             idTooLong={addIdTooLong}
           />
           {checkingId && (
-            <p className="mt-3 text-sm text-slate-500">আইডি যাচাই হচ্ছে…</p>
+            <p className="mt-3 flex items-center gap-2 text-sm text-slate-500"><Spinner className="h-4 w-4" /> আইডি যাচাই হচ্ছে…</p>
           )}
           {addError && (
             <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 font-semibold text-red-700 dark:bg-red-900/30 dark:text-red-200">
@@ -694,7 +692,7 @@ export default function StudentInfoPage() {
               disabled={saving || Boolean(duplicate) || addIdTooLong}
               className="rounded-xl bg-green-700 px-6 py-2.5 font-bold text-white hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {saving ? "সংরক্ষণ হচ্ছে…" : "সংরক্ষণ করুন"}
+              {saving ? <ButtonSpinner label="সংরক্ষণ হচ্ছে…" /> : "সংরক্ষণ করুন"}
             </button>
             <button
               type="button"
@@ -953,7 +951,7 @@ export default function StudentInfoPage() {
                 disabled={saving}
                 className="rounded-xl bg-green-700 px-6 py-2.5 font-bold text-white hover:bg-green-800 disabled:opacity-50"
               >
-                {saving ? "সংরক্ষণ হচ্ছে…" : "সংরক্ষণ করুন"}
+                {saving ? <ButtonSpinner label="সংরক্ষণ হচ্ছে…" /> : "সংরক্ষণ করুন"}
               </button>
               <button
                 type="button"
@@ -990,7 +988,7 @@ export default function StudentInfoPage() {
                 disabled={saving}
                 className="rounded-xl bg-red-700 px-6 py-2.5 font-bold text-white hover:bg-red-800 disabled:opacity-50"
               >
-                {saving ? "মোছা হচ্ছে…" : "হ্যাঁ, মুছুন"}
+                {saving ? <ButtonSpinner label="মোছা হচ্ছে…" /> : "হ্যাঁ, মুছুন"}
               </button>
               <button
                 onClick={() => setDeleting(null)}

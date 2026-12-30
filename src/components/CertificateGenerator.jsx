@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
+import { PageLoader, Spinner } from "@/components/Loader";
+import { toastInfo } from "@/lib/toast";
 import {
   CLASS_OPTIONS,
   SECTIONS,
@@ -144,11 +146,7 @@ export default function CertificateGenerator({ type }) {
   }, [form.studentId, students]);
 
   if (isPending) {
-    return (
-      <div className="mx-auto max-w-3xl px-4 py-16 text-center text-slate-600 dark:text-slate-300">
-        লোড হচ্ছে…
-      </div>
-    );
+    return <PageLoader title="লোড হচ্ছে…" />;
   }
 
   if (!session?.user) {
@@ -295,7 +293,7 @@ export default function CertificateGenerator({ type }) {
               placeholder="যেমন: ২০২২০০০১ বা ২২১ বা নামের অংশ"
             />
             {loading && (
-              <p className="mt-1 text-xs text-slate-500">তালিকা আনা হচ্ছে…</p>
+              <p className="mt-1 flex items-center gap-2 text-xs text-slate-500"><Spinner className="h-3.5 w-3.5" /> তালিকা আনা হচ্ছে…</p>
             )}
             {loadError && (
               <p className="mt-1 text-xs text-red-600">{loadError}</p>
@@ -431,7 +429,7 @@ export default function CertificateGenerator({ type }) {
           </div>
 
           <button
-            onClick={() => window.print()}
+            onClick={() => { toastInfo("প্রিন্টের জন্য তৈরি হচ্ছে…"); window.print(); }}
             className="w-full rounded-xl bg-green-600 px-6 py-3 font-bold text-white hover:bg-green-700 sm:w-auto"
           >
             🖨️ প্রিন্ট করুন

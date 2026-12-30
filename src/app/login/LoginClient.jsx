@@ -107,7 +107,7 @@ export default function LoginClient() {
     if (!validate()) {
 
       toast.error(
-        "Please fix the errors!"
+        "অনুগ্রহ করে ভুলগুলো ঠিক করুন!"
       );
 
       return;

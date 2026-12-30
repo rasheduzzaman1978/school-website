@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { toastSuccess, toastError } from "@/lib/toast";
+import { ButtonSpinner } from "@/components/Loader";
 
 import {
   CLASSES,
@@ -220,18 +222,20 @@ export default function StudentExcelTools({ students, exportStudents, onImported
       });
       if (!ok) {
         setError(data?.message || "আমদানি করা যায়নি।");
+        toastError(data?.message || "আমদানি করা যায়নি।");
         return;
       }
       const { inserted, skipped } = bulkCounts(data);
-      setNotice(
+      const importMsg =
         `আমদানি সম্পন্ন: ${toBengaliDigits(inserted ?? validRows.length)} জন যোগ হয়েছে` +
           (data?.updatedCount
             ? `, ${toBengaliDigits(data.updatedCount)} জনের তথ্য হালনাগাদ হয়েছে`
             : "") +
           (skipped != null
             ? `, ${toBengaliDigits(skipped)}টি সারি বাদ গেছে।`
-            : "।")
-      );
+            : "।");
+      setNotice(importMsg);
+      toastSuccess(importMsg);
       setPreview(null);
       await onImported();
     } catch {
@@ -261,7 +265,7 @@ export default function StudentExcelTools({ students, exportStudents, onImported
           disabled={busy}
           className="rounded-xl bg-blue-700 px-4 py-2.5 font-bold text-white hover:bg-blue-800 disabled:opacity-50"
         >
-          {busy ? "পড়া হচ্ছে…" : "Excel/CSV থেকে আমদানি"}
+          {busy ? <ButtonSpinner label="পড়া হচ্ছে…" /> : "Excel/CSV থেকে আমদানি"}
         </button>
         <input
           ref={fileRef}

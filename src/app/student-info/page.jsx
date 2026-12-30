@@ -260,6 +260,41 @@ const formToPayload = (form) => ({
       : Number(normalizeDigits(form.academicYear)),
 });
 
+
+const TABLE_HEADERS = [
+  "শিক্ষার্থীর আইডি",
+  "নাম",
+  "শ্রেণি",
+  "রোল",
+  "শাখা",
+  "পিতার নাম",
+  "মোবাইল",
+  "মাতার নাম",
+  "মোবাইল",
+  "গ্রাম",
+];
+
+function MobileLink({ value }) {
+  const digits = normalizeMobile(value || "");
+  if (!digits) return "—";
+  const tel = digits.startsWith("+")
+    ? digits
+    : digits.startsWith("880")
+      ? `+${digits}`
+      : `+88${digits}`;
+  return (
+    <a
+      href={`tel:${tel}`}
+      className="font-semibold text-green-700 underline-offset-2 hover:underline dark:text-green-400"
+      title="কল করুন"
+    >
+      📞 {toBengaliDigits(digits)}
+    </a>
+  );
+}
+
+const studentYear = (s) => Number(s.academicYear ?? s.year ?? 2026);
+
 export default function StudentInfoPage() {
   const { data: session, isPending } = authClient.useSession();
   const user = session?.user;
@@ -272,7 +307,9 @@ export default function StudentInfoPage() {
   const [search, setSearch] = useState("");
   const [filterClass, setFilterClass] = useState("");
   const [filterSection, setFilterSection] = useState("");
-  const [filterStatus, setFilterStatus] = useState("");
+  const [filterYear, setFilterYear] = useState("");
+  const [pageSize, setPageSize] = useState("20");
+  const [page, setPage] = useState(1);
 
   const [showAdd, setShowAdd] = useState(false);
   const [addForm, setAddForm] = useState(emptyForm);
@@ -385,6 +422,17 @@ export default function StudentInfoPage() {
     }
   }, [addIdTooLong]);
 
+  const years = useMemo(() => {
+    const present = students.map(studentYear).filter(Boolean);
+    const start = Math.min(2026, ...(present.length ? present : [2026]));
+    const end = Math.max(2030, new Date().getFullYear() + 2, ...present);
+    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+  }, [students]);
+  const latestYear = students.length
+    ? Math.max(...students.map(studentYear))
+    : new Date().getFullYear();
+  const effectiveYear = filterYear || String(latestYear);
+
   const filtered = useMemo(() => {
     const query = search.trim();
     const queryId = canonicalStudentId(query);
@@ -393,15 +441,31 @@ export default function StudentInfoPage() {
       if (filterClass && classLabel(s.currentClass) !== filterClass)
         return false;
       if (filterSection && s.currentSection !== filterSection) return false;
-      if (filterStatus && (s.status || "active") !== filterStatus)
-        return false;
+      if (studentYear(s) !== Number(effectiveYear)) return false;
       if (!query) return true;
       if (String(s.name || "").includes(query)) return true;
       if (canonicalStudentId(s.studentId) === queryId) return true;
       const idDigits = normalizeDigits(s.studentId).replace(/[-–—\s]/g, "");
       return queryDigits !== "" && idDigits.includes(queryDigits);
     });
-  }, [students, search, filterClass, filterSection, filterStatus]);
+  }, [students, search, filterClass, filterSection, effectiveYear]);
+
+  const totalPages =
+    pageSize === "all"
+      ? 1
+      : Math.max(1, Math.ceil(filtered.length / Number(pageSize)));
+  const safePage = Math.min(page, totalPages);
+  const paged =
+    pageSize === "all"
+      ? filtered
+      : filtered.slice(
+          (safePage - 1) * Number(pageSize),
+          safePage * Number(pageSize)
+        );
+
+  useEffect(() => {
+    setPage(1);
+  }, [search, filterClass, filterSection, filterYear, pageSize]);
 
   const handleAdd = async (e) => {
     e.preventDefault();
@@ -545,14 +609,16 @@ export default function StudentInfoPage() {
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 md:py-12">
+    <>
+    <main className="mx-auto max-w-[1400px] px-4 py-8 print:hidden md:py-12">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold md:text-3xl">
             শিক্ষার্থীর তথ্য
           </h1>
           <p className="mt-1 text-slate-600 dark:text-slate-300">
-            মোট {toBengaliDigits(students.length)} জন শিক্ষার্থী
+            শিক্ষাবর্ষ {toBengaliDigits(effectiveYear)}:{" "}
+            {toBengaliDigits(filtered.length)} জন শিক্ষার্থী
           </p>
         </div>
         <div className="flex gap-2">
@@ -634,11 +700,12 @@ export default function StudentInfoPage() {
 
       <StudentExcelTools
         students={students}
+        exportStudents={filtered}
         onImported={load}
         setNotice={setNotice}
       />
 
-      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         <input
           className={inputCls}
           value={search}
@@ -669,18 +736,44 @@ export default function StudentInfoPage() {
             </option>
           ))}
         </select>
-        <select
-          className={inputCls}
-          value={filterStatus}
-          onChange={(e) => setFilterStatus(e.target.value)}
-        >
-          <option value="">সব অবস্থা</option>
-          {STATUSES.map((s) => (
-            <option key={s.value} value={s.value}>
-              {s.label}
-            </option>
-          ))}
-        </select>
+        <label className="block">
+          <span className={labelCls}>শিক্ষাবর্ষ</span>
+          <select
+            className={inputCls}
+            value={effectiveYear}
+            onChange={(e) => setFilterYear(e.target.value)}
+          >
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {toBengaliDigits(y)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className={labelCls}>প্রতি পৃষ্ঠায়</span>
+          <select
+            className={inputCls}
+            value={pageSize}
+            onChange={(e) => setPageSize(e.target.value)}
+          >
+            <option value="all">সবগুলো</option>
+            {[10, 20, 50, 100].map((n) => (
+              <option key={n} value={n}>
+                {toBengaliDigits(n)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="flex items-end">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="w-full rounded-xl border border-green-700 px-4 py-2 font-bold text-green-700 hover:bg-green-50 dark:text-green-400 dark:hover:bg-green-900/20"
+          >
+            🖨️ প্রিন্ট করুন
+          </button>
+        </div>
       </div>
 
       {!loadError && students.length === 0 && !loading ? (
@@ -693,44 +786,54 @@ export default function StudentInfoPage() {
         </div>
       ) : filtered.length === 0 && !loading ? (
         <p className="py-10 text-center text-slate-500">
-          খোঁজার শর্তে কোনো শিক্ষার্থী পাওয়া যায়নি।
+          {toBengaliDigits(effectiveYear)} শিক্ষাবর্ষে খোঁজার শর্তে কোনো
+          শিক্ষার্থী পাওয়া যায়নি।
         </p>
       ) : (
+        <>
         <div className="overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
-          <table className="w-full min-w-[720px] text-left">
+          <table className="w-full min-w-[1180px] text-left text-sm">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800">
-                {["আইডি", "নাম", "শ্রেণি", "শাখা", "রোল", "লিঙ্গ", "অবস্থা", "কাজ"].map(
-                  (h) => (
-                    <th key={h} className="px-4 py-3 font-bold">
-                      {h}
-                    </th>
-                  )
-                )}
+                {TABLE_HEADERS.map((h, i) => (
+                  <th key={`${h}-${i}`} className="whitespace-nowrap px-3 py-3 font-bold">
+                    {h}
+                  </th>
+                ))}
+                <th className="sticky right-0 whitespace-nowrap bg-slate-50 px-3 py-3 font-bold shadow-[-8px_0_12px_-8px_rgba(0,0,0,0.25)] dark:bg-slate-800">
+                  কাজ
+                </th>
               </tr>
             </thead>
             <tbody>
-              {filtered.map((s) => (
+              {paged.map((s) => (
                 <tr
                   key={s.studentId}
-                  className="border-b border-slate-100 last:border-0 dark:border-slate-800"
+                  className="border-b border-slate-100 last:border-0 hover:bg-green-50/50 dark:border-slate-800 dark:hover:bg-slate-800/60"
                 >
-                  <td className="px-4 py-3 font-semibold">
+                  <td className="whitespace-nowrap px-3 py-3 font-semibold">
                     {formatStudentId(s.studentId)}
                   </td>
-                  <td className="px-4 py-3">{s.name}</td>
-                  <td className="px-4 py-3">{classLabel(s.currentClass)}</td>
-                  <td className="px-4 py-3">{s.currentSection || "—"}</td>
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-3 font-medium">{s.name}</td>
+                  <td className="whitespace-nowrap px-3 py-3">
+                    {classLabel(s.currentClass)}
+                  </td>
+                  <td className="px-3 py-3">
                     {s.currentRoll == null
                       ? "—"
                       : toBengaliDigits(s.currentRoll)}
                   </td>
-                  <td className="px-4 py-3">{s.gender || "—"}</td>
-                  <td className="px-4 py-3">
-                    {statusLabel(s.status || "active")}
+                  <td className="px-3 py-3">{s.currentSection || "—"}</td>
+                  <td className="px-3 py-3">{s.fatherName || "—"}</td>
+                  <td className="whitespace-nowrap px-3 py-3">
+                    <MobileLink value={s.fatherMobile} />
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-3 py-3">{s.motherName || "—"}</td>
+                  <td className="whitespace-nowrap px-3 py-3">
+                    <MobileLink value={s.motherMobile} />
+                  </td>
+                  <td className="px-3 py-3">{s.village || "—"}</td>
+                  <td className="sticky right-0 whitespace-nowrap bg-white px-3 py-3 shadow-[-8px_0_12px_-8px_rgba(0,0,0,0.25)] dark:bg-slate-900">
                     <div className="flex gap-2">
                       <button
                         onClick={() => openEdit(s)}
@@ -751,6 +854,65 @@ export default function StudentInfoPage() {
             </tbody>
           </table>
         </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            মোট {toBengaliDigits(filtered.length)} জনের মধ্যে{" "}
+            {toBengaliDigits(paged.length)} জন দেখানো হচ্ছে
+            {pageSize !== "all" &&
+              ` — পৃষ্ঠা ${toBengaliDigits(safePage)} / ${toBengaliDigits(totalPages)}`}
+          </p>
+          {totalPages > 1 && (
+            <nav
+              className="flex flex-wrap items-center gap-1.5"
+              aria-label="পেজিনেশন"
+            >
+              <button
+                type="button"
+                disabled={safePage <= 1}
+                onClick={() => setPage(safePage - 1)}
+                className="rounded-lg border border-slate-300 px-3 py-1.5 font-bold disabled:opacity-40 dark:border-slate-600"
+              >
+                ← আগের
+              </button>
+              {Array.from({ length: totalPages }, (_, i) => i + 1)
+                .filter(
+                  (n) =>
+                    n === 1 ||
+                    n === totalPages ||
+                    Math.abs(n - safePage) <= 2
+                )
+                .map((n, i, arr) => (
+                  <span key={n} className="flex items-center gap-1.5">
+                    {i > 0 && arr[i - 1] < n - 1 && (
+                      <span className="px-1 text-slate-400">…</span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setPage(n)}
+                      aria-current={n === safePage ? "page" : undefined}
+                      className={
+                        n === safePage
+                          ? "rounded-lg bg-green-700 px-3 py-1.5 font-bold text-white"
+                          : "rounded-lg border border-slate-300 px-3 py-1.5 font-bold hover:bg-green-50 dark:border-slate-600 dark:hover:bg-slate-800"
+                      }
+                    >
+                      {toBengaliDigits(n)}
+                    </button>
+                  </span>
+                ))}
+              <button
+                type="button"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage(safePage + 1)}
+                className="rounded-lg border border-slate-300 px-3 py-1.5 font-bold disabled:opacity-40 dark:border-slate-600"
+              >
+                পরের →
+              </button>
+            </nav>
+          )}
+        </div>
+        </>
       )}
 
       {editing && (
@@ -816,5 +978,76 @@ export default function StudentInfoPage() {
         </div>
       )}
     </main>
+
+    {/* প্রিন্টের জন্য: বর্তমান ফিল্টারের সব শিক্ষার্থী */}
+    <section className="hidden print:block">
+      <style>{`@media print { @page { size: A4 landscape; margin: 10mm; } }`}</style>
+      <div className="mb-4 text-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo.jpg" alt="" className="mx-auto mb-2 h-14 w-14 object-contain" />
+        <h1 className="text-xl font-extrabold">
+          গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়
+        </h1>
+        <p className="text-sm">
+          গ্রামঃ পারকুল, ডাকঘরঃ গয়হাট্টা-৬৭৬২, উপজেলাঃ উল্লাপাড়া, জেলাঃ
+          সিরাজগঞ্জ
+        </p>
+        <h2 className="mt-2 text-lg font-bold">
+          শিক্ষার্থীর তথ্য — শিক্ষাবর্ষ {toBengaliDigits(effectiveYear)}
+          {filterClass && `, ${filterClass} শ্রেণি`}
+          {filterSection && `, শাখা ${filterSection}`} (মোট{" "}
+          {toBengaliDigits(filtered.length)} জন)
+        </h2>
+      </div>
+      <table className="w-full border-collapse text-[11px]">
+        <thead>
+          <tr>
+            {TABLE_HEADERS.map((h, i) => (
+              <th
+                key={`${h}-${i}`}
+                className="border border-slate-400 px-1.5 py-1 text-left font-bold"
+              >
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {filtered.map((s) => (
+            <tr key={s.studentId}>
+              <td className="border border-slate-300 px-1.5 py-1">
+                {formatStudentId(s.studentId)}
+              </td>
+              <td className="border border-slate-300 px-1.5 py-1">{s.name}</td>
+              <td className="border border-slate-300 px-1.5 py-1">
+                {classLabel(s.currentClass)}
+              </td>
+              <td className="border border-slate-300 px-1.5 py-1">
+                {s.currentRoll == null ? "—" : toBengaliDigits(s.currentRoll)}
+              </td>
+              <td className="border border-slate-300 px-1.5 py-1">
+                {s.currentSection || "—"}
+              </td>
+              <td className="border border-slate-300 px-1.5 py-1">
+                {s.fatherName || "—"}
+              </td>
+              <td className="border border-slate-300 px-1.5 py-1">
+                {s.fatherMobile ? toBengaliDigits(normalizeMobile(s.fatherMobile)) : "—"}
+              </td>
+              <td className="border border-slate-300 px-1.5 py-1">
+                {s.motherName || "—"}
+              </td>
+              <td className="border border-slate-300 px-1.5 py-1">
+                {s.motherMobile ? toBengaliDigits(normalizeMobile(s.motherMobile)) : "—"}
+              </td>
+              <td className="border border-slate-300 px-1.5 py-1">
+                {s.village || "—"}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+    </>
   );
 }

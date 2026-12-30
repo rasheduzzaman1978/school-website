@@ -74,7 +74,7 @@ const toExportRow = (s, includePrivate) => {
   return row;
 };
 
-export default function StudentExcelTools({ students, onImported, setNotice }) {
+export default function StudentExcelTools({ students, exportStudents, onImported, setNotice }) {
   const fileRef = useRef(null);
   const [preview, setPreview] = useState(null); // [{payload, errors, warnings}]
   const [busy, setBusy] = useState(false);
@@ -84,7 +84,7 @@ export default function StudentExcelTools({ students, onImported, setNotice }) {
     setError("");
     try {
       await downloadXlsx(
-        students.map((s) => toExportRow(s, includePrivate)),
+        (exportStudents ?? students).map((s) => toExportRow(s, includePrivate)),
         includePrivate
           ? "শিক্ষার্থীর-তথ্য-সবসহ.xlsx"
           : "শিক্ষার্থীর-তথ্য-পাবলিক.xlsx",
@@ -246,10 +246,10 @@ export default function StudentExcelTools({ students, onImported, setNotice }) {
     <div className="mb-6">
       <div className="flex flex-wrap gap-2">
         <button onClick={() => exportAll(true)} className={btnCls}>
-          Excel রপ্তানি (সব তথ্যসহ)
+          ডাউনলোড (Excel, সব তথ্যসহ)
         </button>
         <button onClick={() => exportAll(false)} className={btnCls}>
-          Excel রপ্তানি (পাবলিক, মোবাইল ছাড়া)
+          ডাউনলোড (Excel, মোবাইল ছাড়া)
         </button>
         <button onClick={downloadTemplate} className={btnCls}>
           আমদানির টেমপ্লেট ডাউনলোড

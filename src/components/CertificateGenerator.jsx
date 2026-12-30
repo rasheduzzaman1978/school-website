@@ -849,7 +849,7 @@ export default function CertificateGenerator({ type }) {
                   title={title}
                   showGradeTable={type === "testimonial"}
                   withLogo
-                  withEmblem={type === "testimonial"}
+                  withEmblem
                 />
               )}
 

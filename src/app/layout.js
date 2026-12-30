@@ -45,7 +45,7 @@ export default function RootLayout({ children }) {
           <CustomNavbar />
           <BreakingNews />
 
-          <main className="flex-1 bg-slate-100 dark:bg-[#020817] transition-colors duration-300">
+          <main className="flex-1 bg-slate-100 dark:bg-[#020817] transition-colors duration-300 print:bg-white">
             {children}
           </main>
 

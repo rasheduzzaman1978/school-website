@@ -1005,25 +1005,35 @@ export default function StudentInfoPage() {
     </main>
 
     {/* প্রিন্টের জন্য: বর্তমান ফিল্টারের সব শিক্ষার্থী */}
-    <section className="hidden print:block">
-      <style>{`@media print { @page { size: A4 landscape; margin: 10mm; } }`}</style>
-      <div className="mb-4 text-center">
+    <section className="hidden bg-white text-black print:block">
+      <style>{`@media print { @page { size: A4 landscape; margin: 10mm; } html, body { background: #fff !important; } }`}</style>
+      {/* হেডার: বামে লোগো, পাশে বিদ্যালয়ের নাম ও ঠিকানা */}
+      <div className="mb-3 flex items-center gap-4 border-b-2 border-[#1a7a4a] pb-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.jpg" alt="" className="mx-auto mb-2 h-14 w-14 object-contain" />
-        <h1 className="text-xl font-extrabold">
-          গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়
-        </h1>
-        <p className="text-sm">
-          গ্রামঃ পারকুল, ডাকঘরঃ গয়হাট্টা-৬৭৬২, উপজেলাঃ উল্লাপাড়া, জেলাঃ
-          সিরাজগঞ্জ
-        </p>
-        <h2 className="mt-2 text-lg font-bold">
-          শিক্ষার্থীর তথ্য — শিক্ষাবর্ষ {toBengaliDigits(effectiveYear)}
-          {filterClass && `, ${classDisplayLabel(filterClass)}`}
-          {filterSection && `, শাখা ${filterSection}`} (মোট{" "}
-          {toBengaliDigits(filtered.length)} জন)
-        </h2>
+        <img
+          src="/logo.jpg"
+          alt=""
+          className="h-20 w-20 shrink-0 object-contain"
+        />
+        <div className="text-left">
+          <h1 className="text-[26px] font-extrabold leading-tight text-[#1a7a4a]">
+            গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়
+          </h1>
+          <p className="mt-1 text-[15px] font-semibold">
+            গ্রাম: পারকুল, ডাকঘর: গয়হাট্টা-৬৭৬২, উল্লাপাড়া, সিরাজগঞ্জ।
+          </p>
+          <p className="text-[13px]">
+            স্থাপিত: ১৯২৯ খ্রিষ্টাব্দ | EMIS Code: 91115010701 | ইমেইল:
+            ggps1929@gmail.com
+          </p>
+        </div>
       </div>
+      <h2 className="mb-3 text-center text-lg font-bold">
+        শিক্ষার্থীদের তথ্য — শিক্ষাবর্ষ {toBengaliDigits(effectiveYear)}
+        {filterClass && `, ${classDisplayLabel(filterClass)}`}
+        {filterSection && `, শাখা ${filterSection}`} (মোট{" "}
+        {toBengaliDigits(filtered.length)} জন)
+      </h2>
       <table className="w-full border-collapse text-[11px]">
         <thead>
           <tr>

@@ -38,27 +38,26 @@ export default function StudentsExplorer({ stats }) {
             গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়, উল্লাপাড়া, সিরাজগঞ্জ
           </p>
 
-          {/* শিক্ষাবর্ষ নির্বাচন */}
+          {/* শিক্ষাবর্ষ নির্বাচন (ড্রপডাউন) */}
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <span className="flex items-center gap-2 font-semibold">
+            <label
+              htmlFor="academic-year"
+              className="flex items-center gap-2 font-semibold"
+            >
               <FiCalendar /> শিক্ষাবর্ষ:
-            </span>
-            {[
-              { value: "2026", label: "২০২৬" },
-              { value: "2027", label: "২০২৭ (আসন্ন)" },
-            ].map((y) => (
-              <button
-                key={y.value}
-                onClick={() => setYear(y.value)}
-                className={`rounded-full px-5 py-2 font-bold transition ${
-                  year === y.value
-                    ? "bg-white text-teal-700 shadow"
-                    : "bg-white/20 text-white hover:bg-white/30"
-                }`}
+            </label>
+            <div className="relative">
+              <select
+                id="academic-year"
+                value={year}
+                onChange={(e) => setYear(e.target.value)}
+                className="appearance-none rounded-full bg-white py-2 pl-5 pr-10 font-bold text-teal-700 shadow outline-none transition hover:bg-teal-50 focus:ring-2 focus:ring-white/70"
               >
-                {y.label}
-              </button>
-            ))}
+                <option value="2026">২০২৬</option>
+                <option value="2027">২০২৭ (আসন্ন)</option>
+              </select>
+              <FiChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-teal-700" />
+            </div>
           </div>
 
           {year === "2026" && (

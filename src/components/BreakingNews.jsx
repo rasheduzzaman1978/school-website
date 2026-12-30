@@ -15,7 +15,7 @@ export default function BreakingNews() {
   ];
 
   return (
-    <div className="flex items-center bg-white dark:bg-gray-900 text-gray-900 dark:text-white border dark:border-gray-700 py-2 px-2 sm:px-4">
+    <div className="flex items-center print:hidden bg-white dark:bg-gray-900 text-gray-900 dark:text-white border dark:border-gray-700 py-2 px-2 sm:px-4">
 
       {/* Label */}
       <span className="shrink-0 bg-blue-600 dark:bg-red-500 text-white px-2 sm:px-3 py-1 rounded text-xs sm:text-sm font-semibold">

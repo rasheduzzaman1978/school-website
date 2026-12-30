@@ -104,7 +104,7 @@ export default function CustomNavbar() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 bg-white dark:bg-[#04122d] shadow-md dark:shadow-lg">
+      <header className="sticky top-0 z-50 print:hidden bg-white dark:bg-[#04122d] shadow-md dark:shadow-lg">
 
         <Navbar
           maxWidth="full"

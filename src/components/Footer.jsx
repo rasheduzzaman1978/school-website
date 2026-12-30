@@ -48,7 +48,7 @@ export default function Footer() {
   });
 
   return (
-    <footer className="mt-12 border-t border-slate-200 bg-white dark:border-slate-700 dark:bg-[#04122d]">
+    <footer className="mt-12 print:hidden border-t border-slate-200 bg-white dark:border-slate-700 dark:bg-[#04122d]">
       <div className="mx-auto max-w-7xl px-4 py-10 md:px-6 lg:px-8">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {/* ১. ব্র্যান্ড */}

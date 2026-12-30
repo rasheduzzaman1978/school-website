@@ -232,11 +232,11 @@ export default function Marksheet({ current, allResults }) {
             {(current.fatherName || current.motherName) && (
               <tr>
                 <td className={labelCell}>পিতার নাম</td>
-                <td className={cell} colSpan={3}>
+                <td className={`${cell} whitespace-nowrap`} colSpan={3}>
                   {current.fatherName || "—"}
                 </td>
                 <td className={labelCell}>মাতার নাম</td>
-                <td className={cell} colSpan={3}>
+                <td className={`${cell} whitespace-nowrap`} colSpan={3}>
                   {current.motherName || "—"}
                 </td>
               </tr>

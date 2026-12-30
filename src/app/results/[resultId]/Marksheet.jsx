@@ -118,11 +118,11 @@ export default function Marksheet({ current, allResults }) {
   const hasAllExams = EXAM_ORDER.every((exam) => byExam[exam]);
 
   const cell =
-    "border border-slate-400 px-3 py-2 text-center dark:border-slate-600";
-  const labelCell = `${cell} bg-slate-50 font-semibold dark:bg-slate-800`;
+    "border border-slate-400 px-3 py-2 text-center dark:border-slate-600 print:border-slate-400 print:px-2 print:py-1";
+  const labelCell = `${cell} bg-slate-50 font-semibold dark:bg-slate-800 print:bg-slate-50`;
 
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 py-8">
+    <div className="mx-auto w-full max-w-4xl px-4 py-8 print:max-w-none print:p-0">
       {/* নিয়ন্ত্রণ বোতাম (প্রিন্টে আসবে না) */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link
@@ -165,41 +165,38 @@ export default function Marksheet({ current, allResults }) {
       {/* নম্বরপত্র */}
       <div
         id="print-area"
-        className="rounded-2xl border border-slate-300 bg-white p-6 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-[#04122d] dark:text-white sm:p-10 print:rounded-none print:border-0 print:shadow-none"
+        className="rounded-2xl border border-slate-300 bg-white p-6 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-[#04122d] dark:text-white sm:p-10 print:rounded-none print:border-0 print:bg-white print:px-[10mm] print:pb-[6mm] print:pt-[6mm] print:text-black print:shadow-none"
       >
         {/* হেডার */}
-        <div className="flex items-center justify-center gap-4 text-center">
+        <div className="flex items-center gap-4 text-left">
           <Image
             src="https://rasheduzzaman1978.github.io/my-school-project/school_image/school-logo.png"
-            width={64}
-            height={64}
+            width={88}
+            height={88}
             alt="বিদ্যালয়ের লোগো"
-            className="rounded-full border border-yellow-400"
+            className="h-16 w-16 shrink-0 rounded-full sm:h-[88px] sm:w-[88px] print:h-[80px] print:w-[80px]"
           />
           <div>
-            <h1 className="text-xl font-bold leading-tight text-green-800 dark:text-green-300 sm:text-3xl">
+            <h1 className="text-xl font-bold leading-tight text-green-800 dark:text-green-300 sm:text-[32px] print:text-[30px] print:text-green-800">
               গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়
             </h1>
-            <p className="mt-1 text-xs sm:text-sm">
-              গ্রাম: পারকুল, ডাকঘর: গয়হাট্টা-৬৭৬২, উপজেলা: উল্লাপাড়া,
-              জেলা: সিরাজগঞ্জ।
+            <p className="mt-1 text-sm sm:text-lg print:text-base">
+              গ্রাম: পারকুল, ডাকঘর: গয়হাট্টা-৬৭৬২, উল্লাপাড়া, সিরাজগঞ্জ।
             </p>
-            <p className="text-xs sm:text-sm">
-              EMIS Code: 91115010701, School Code: 117853
-            </p>
-            <p className="text-xs sm:text-sm">
-              Email: ggps1929@gmail.com, Mobile: 01716-651946
+            <p className="text-xs sm:text-base print:text-sm">
+              স্থাপিত: ১৯২৯ খ্রিষ্টাব্দ | EMIS Code: 91115010701 | ইমেইল:
+              ggps1929@gmail.com
             </p>
           </div>
         </div>
 
-        <div className="mt-4 border-t-[3px] border-green-800" />
+        <div className="mt-3 border-t-[3px] border-green-800 print:mt-2" />
 
-        <div className="mt-5 text-center">
-          <span className="inline-flex items-center justify-center rounded-md border-2 border-green-700 px-8 py-1.5 text-lg font-bold tracking-wide text-green-800 dark:text-green-300">
+        <div className="mt-4 text-center print:mt-3">
+          <span className="inline-flex items-center justify-center rounded-md border-2 border-green-700 px-8 py-1.5 text-lg print:py-1 print:text-base font-bold tracking-wide text-green-800 dark:text-green-300">
             নম্বরপত্র
           </span>
-          <p className="mt-3 font-semibold text-red-600">
+          <p className="mt-2 font-semibold text-red-600 print:mt-1.5 print:text-sm">
             {view === "single"
               ? `${current.examName} • ${toBn(current.academicYear)}`
               : `১ম প্রান্তিক মূল্যায়ন + ২য় প্রান্তিক মূল্যায়ন + চূড়ান্ত মূল্যায়ন • ${toBn(current.academicYear)}`}
@@ -207,7 +204,7 @@ export default function Marksheet({ current, allResults }) {
         </div>
 
         {/* শিক্ষার্থীর তথ্য */}
-        <table className="mt-6 w-full border-collapse text-sm sm:text-base">
+        <table className="mt-4 w-full border-collapse text-sm sm:text-base print:mt-3 print:text-sm">
           <tbody>
             <tr>
               <td className={labelCell}>নাম</td>
@@ -246,7 +243,7 @@ export default function Marksheet({ current, allResults }) {
 
         {/* নম্বর */}
         {view === "single" ? (
-          <table className="mt-5 w-full border-collapse text-sm sm:text-base">
+          <table className="mt-4 w-full border-collapse text-sm sm:text-base print:mt-3 print:text-sm">
             <thead>
               <tr>
                 <th className={labelCell}>বিষয়সমূহ</th>
@@ -276,7 +273,7 @@ export default function Marksheet({ current, allResults }) {
           </table>
         ) : (
           <>
-            <table className="mt-5 w-full border-collapse text-sm sm:text-base">
+            <table className="mt-4 w-full border-collapse text-sm sm:text-base print:mt-3 print:text-sm">
               <thead>
                 <tr>
                   <th className={labelCell}>বিষয়সমূহ</th>
@@ -316,7 +313,7 @@ export default function Marksheet({ current, allResults }) {
                     </td>
                   ))}
                 </tr>
-                <tr className="bg-green-50 font-bold dark:bg-green-900/30">
+                <tr className="bg-green-50 font-bold dark:bg-green-900/30 print:bg-green-50">
                   <td className={`${cell} text-left`}>সর্বমোট</td>
                   <td className={cell} colSpan={3}>
                     {combined.total !== null
@@ -330,7 +327,7 @@ export default function Marksheet({ current, allResults }) {
                         )}
                   </td>
                 </tr>
-                <tr className="bg-green-50 font-bold dark:bg-green-900/30">
+                <tr className="bg-green-50 font-bold dark:bg-green-900/30 print:bg-green-50">
                   <td className={`${cell} text-left`}>
                     সম্মিলিত মেধাক্রম
                   </td>
@@ -352,17 +349,17 @@ export default function Marksheet({ current, allResults }) {
         )}
 
         {/* স্বাক্ষর */}
-        <div className="mt-20 grid grid-cols-3 gap-6 text-center text-xs sm:text-sm">
+        <div className="mt-16 grid grid-cols-3 gap-6 text-center text-xs [break-inside:avoid] sm:text-sm print:mt-10 print:text-xs">
           <div>
-            <div className="mx-auto mb-2 w-full max-w-[160px] border-t border-slate-700 dark:border-slate-300" />
+            <div className="mx-auto mb-2 w-full max-w-[160px] border-t border-slate-700 dark:border-slate-300 print:border-slate-700" />
             <p>অভিভাবকের স্বাক্ষর</p>
           </div>
           <div>
-            <div className="mx-auto mb-2 w-full max-w-[160px] border-t border-slate-700 dark:border-slate-300" />
+            <div className="mx-auto mb-2 w-full max-w-[160px] border-t border-slate-700 dark:border-slate-300 print:border-slate-700" />
             <p>শ্রেণি শিক্ষকের স্বাক্ষর</p>
           </div>
           <div>
-            <div className="mx-auto mb-2 w-full max-w-[160px] border-t border-slate-700 dark:border-slate-300" />
+            <div className="mx-auto mb-2 w-full max-w-[160px] border-t border-slate-700 dark:border-slate-300 print:border-slate-700" />
             <p className="font-bold">মোঃ রাশেদুজ্জামান</p>
             <p>প্রধান শিক্ষক (ভারপ্রাপ্ত)</p>
             <p>গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়</p>
@@ -371,7 +368,7 @@ export default function Marksheet({ current, allResults }) {
       </div>
 
       <style>{`
-        @page { size: A4 portrait; margin: 10mm; }
+        @page { size: A4 portrait; margin: 0; }
         @media print {
           body * { visibility: hidden; }
           #print-area, #print-area * { visibility: visible; }

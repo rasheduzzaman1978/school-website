@@ -71,21 +71,28 @@ export default function LoginClient() {
   };
 
   return (
-    <section className="flex min-h-screen items-center justify-center bg-gray-100 px-4 py-10 dark:bg-[#05060F]">
-      <div className="w-full max-w-md rounded-3xl border border-gray-200 bg-white p-6 shadow-xl dark:border-white/10 dark:bg-white/[0.04] sm:p-8">
-        <h1 className="text-center text-3xl font-bold text-gray-900 dark:text-white">লগইন</h1>
+    <section className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-emerald-900 via-emerald-700 to-teal-600 px-4 py-10">
+      <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-amber-300/20 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-emerald-300/20 blur-3xl" />
+      <div className="relative w-full max-w-md rounded-3xl border-t-8 border-amber-400 bg-white/95 p-6 shadow-2xl backdrop-blur dark:bg-slate-900/95 sm:p-8">
+        <div className="text-center">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.jpg" alt="বিদ্যালয়ের লোগো" className="mx-auto h-20 w-20 rounded-full border-4 border-amber-400 object-cover shadow-lg" />
+          <p className="mt-3 text-sm font-semibold text-emerald-700 dark:text-emerald-300">গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়</p>
+          <h1 className="mt-1 text-3xl font-extrabold text-gray-900 dark:text-white">লগইন</h1>
+        </div>
         <div className="mt-6 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1 dark:bg-white/[0.06]">
           <button
             type="button"
             onClick={() => setTab("teacher")}
-            className={`rounded-lg py-2.5 font-semibold ${tab === "teacher" ? "bg-emerald-600 text-white" : "text-slate-600 dark:text-zinc-300"}`}
+            className={`rounded-lg py-2.5 font-semibold ${tab === "teacher" ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow" : "text-slate-600 dark:text-zinc-300"}`}
           >
             শিক্ষক / Admin
           </button>
           <button
             type="button"
             onClick={() => setTab("student")}
-            className={`rounded-lg py-2.5 font-semibold ${tab === "student" ? "bg-emerald-600 text-white" : "text-slate-600 dark:text-zinc-300"}`}
+            className={`rounded-lg py-2.5 font-semibold ${tab === "student" ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow" : "text-slate-600 dark:text-zinc-300"}`}
           >
             শিক্ষার্থী
           </button>
@@ -103,7 +110,7 @@ export default function LoginClient() {
               <input required type="password" autoComplete="current-password" placeholder="পাসওয়ার্ড লিখুন" value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })} className={inputCls} />
             </div>
-            <button disabled={loading} className="h-12 w-full rounded-xl bg-emerald-600 font-semibold text-white disabled:opacity-50">
+            <button disabled={loading} className="h-12 w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 font-bold text-white shadow-lg shadow-emerald-600/30 transition hover:brightness-110 disabled:opacity-50">
               {loading ? "অপেক্ষা করুন…" : "লগইন করুন"}
             </button>
             <p className="text-center text-sm text-slate-500">
@@ -122,7 +129,7 @@ export default function LoginClient() {
               <input required type="password" inputMode="numeric" maxLength={6} placeholder="••••••" value={student.pin}
                 onChange={(e) => setStudent({ ...student, pin: e.target.value.replace(/[^0-9০-৯]/g, "") })} className={inputCls} />
             </div>
-            <button disabled={loading} className="h-12 w-full rounded-xl bg-emerald-600 font-semibold text-white disabled:opacity-50">
+            <button disabled={loading} className="h-12 w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 font-bold text-white shadow-lg shadow-emerald-600/30 transition hover:brightness-110 disabled:opacity-50">
               {loading ? "অপেক্ষা করুন…" : "লগইন করুন"}
             </button>
             <p className="text-center text-sm text-slate-500">

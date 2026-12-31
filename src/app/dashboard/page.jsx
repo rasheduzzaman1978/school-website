@@ -7,11 +7,21 @@ import { toast } from "react-toastify";
 import { authClient } from "@/lib/auth-client";
 import { toBengaliDigits, formatStudentId } from "@/lib/studentId";
 
+const ICONS = {
+  "শিক্ষার্থী তথ্য": "🧑‍🎓", "ব্যবহারকারী ব্যবস্থাপনা": "👥", "ভর্তি আবেদন": "📝",
+  "প্রাপ্ত বার্তা": "💬", "প্রমোশন": "⬆️", "বিদ্যালয়ের তথ্য সেটিংস": "🏫",
+  "সনদপত্র": "🏅", "ফলাফল": "📊", "শিক্ষক তালিকা": "🧑‍🏫",
+  "ফলাফল এন্ট্রি": "✏️", "শিক্ষার্থী সংখ্যা": "🔢", "পরীক্ষার সূচি": "🗓️",
+  "ছুটির তালিকা": "🌴", "আমার নম্বরপত্র": "📄",
+};
 const Card = ({ title, desc, href, badge }) => (
   <Link
     href={href}
-    className="block rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:shadow-md dark:border-white/10 dark:bg-white/[0.04]"
+    className="group block rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1 hover:border-amber-300 hover:shadow-xl dark:border-white/10 dark:bg-white/[0.04]"
   >
+    <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-2xl shadow-md shadow-emerald-600/25 transition group-hover:scale-110">
+      {ICONS[title] || "⭐"}
+    </div>
     <div className="flex items-center justify-between">
       <h3 className="text-lg font-bold text-slate-900 dark:text-white">{title}</h3>
       {badge != null && (
@@ -97,7 +107,8 @@ export default function DashboardPage() {
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="text-3xl font-extrabold text-slate-900 dark:text-white">
+      <div className="rounded-3xl bg-gradient-to-r from-emerald-800 via-emerald-600 to-teal-500 p-6 shadow-lg sm:p-8">
+      <h1 className="text-3xl font-extrabold text-white sm:text-4xl">
         {me.role === "admin" && "Admin ড্যাশবোর্ড"}
         {me.role === "teacher" && "শিক্ষক ড্যাশবোর্ড"}
         {me.role === "student" && "শিক্ষার্থী ড্যাশবোর্ড"}
@@ -105,10 +116,11 @@ export default function DashboardPage() {
         {me.role === "disabled" && "অ্যাকাউন্ট বন্ধ"}
       </h1>
       {me.user && (
-        <p className="mt-1 text-slate-600 dark:text-zinc-400">
-          {me.user.name} ({me.user.email})
+        <p className="mt-2 font-medium text-emerald-50">
+          স্বাগতম, {me.user.name}
         </p>
       )}
+      </div>
 
       {me.mustChangePassword && (
         <form

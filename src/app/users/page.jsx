@@ -97,14 +97,16 @@ export default function UsersPage() {
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-10">
-      <h1 className="text-3xl font-extrabold">ব্যবহারকারী ব্যবস্থাপনা</h1>
-      <p className="mt-1 text-slate-600 dark:text-zinc-400">
-        সহকারী শিক্ষকের অ্যাকাউন্ট তৈরি/বন্ধ এবং শিক্ষার্থীদের পিন এখান থেকে হবে।
-      </p>
+      <div className="rounded-3xl bg-gradient-to-r from-emerald-800 via-emerald-600 to-teal-500 p-6 shadow-lg sm:p-8">
+        <h1 className="text-3xl font-extrabold text-white sm:text-4xl">👥 ব্যবহারকারী ব্যবস্থাপনা</h1>
+        <p className="mt-2 font-medium text-emerald-50">
+          সহকারী শিক্ষকের অ্যাকাউন্ট তৈরি/বন্ধ এবং শিক্ষার্থীদের পিন এখান থেকে হবে।
+        </p>
+      </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
-        <form onSubmit={createUser} className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.04]">
-          <h2 className="text-xl font-bold">নতুন শিক্ষক/Admin অ্যাকাউন্ট</h2>
+        <form onSubmit={createUser} className="rounded-2xl border-t-4 border-amber-400 bg-white p-5 shadow-md dark:bg-white/[0.04]">
+          <h2 className="text-xl font-bold">🧑‍🏫 নতুন শিক্ষক/Admin অ্যাকাউন্ট</h2>
           <div className="mt-4 space-y-3">
             <input required placeholder="নাম *" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputCls} />
             <input required inputMode="numeric" placeholder="মোবাইল নম্বর (লগইনের জন্য) *" value={form.mobile} onChange={(e) => setForm({ ...form, mobile: e.target.value })} className={inputCls} />
@@ -120,8 +122,8 @@ export default function UsersPage() {
           </div>
         </form>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.04]">
-          <h2 className="text-xl font-bold">ব্যবহারকারীর তালিকা</h2>
+        <div className="rounded-2xl border-t-4 border-amber-400 bg-white p-5 shadow-md dark:bg-white/[0.04]">
+          <h2 className="text-xl font-bold">📋 ব্যবহারকারীর তালিকা</h2>
           <ul className="mt-4 space-y-3">
             {users.map((u) => (
               <li key={u.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-3 dark:bg-white/[0.03]">
@@ -157,8 +159,8 @@ export default function UsersPage() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.04]">
-          <h2 className="text-xl font-bold">শিক্ষার্থীদের পিন একসঙ্গে তৈরি</h2>
+        <div className="rounded-2xl border-t-4 border-amber-400 bg-white p-5 shadow-md dark:bg-white/[0.04]">
+          <h2 className="text-xl font-bold">🔑 শিক্ষার্থীদের পিন একসঙ্গে তৈরি</h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-zinc-400">
             প্রতিটি শিক্ষার্থীর আলাদা এলোমেলো ৬ ডিজিট পিন হবে। পিন শুধু তৈরির সময়ই দেখা যাবে, তাই তালিকা প্রিন্ট করে শ্রেণি শিক্ষককে দিন। প্রথম লগইনে শিক্ষার্থী নিজে পিন বদলে নেবে।
           </p>
@@ -183,8 +185,8 @@ export default function UsersPage() {
           </button>
         </div>
 
-        <form onSubmit={setSinglePin} className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.04]">
-          <h2 className="text-xl font-bold">একজন শিক্ষার্থীর পিন বসানো/রিসেট</h2>
+        <form onSubmit={setSinglePin} className="rounded-2xl border-t-4 border-amber-400 bg-white p-5 shadow-md dark:bg-white/[0.04]">
+          <h2 className="text-xl font-bold">🎓 একজন শিক্ষার্থীর পিন বসানো/রিসেট</h2>
           <div className="mt-4 space-y-3">
             <input required placeholder="শিক্ষার্থীর আইডি (যেমন: ২৬১) *" value={pinSingle.studentId}
               onChange={(e) => setPinSingle({ ...pinSingle, studentId: e.target.value })} className={inputCls} />

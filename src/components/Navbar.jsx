@@ -30,6 +30,8 @@ export default function CustomNavbar() {
   const [isMobileOthersOpen, setIsMobileOthersOpen] = useState(false);
   const [isStudentsOpen, setIsStudentsOpen] = useState(false);
   const [isMobileStudentsOpen, setIsMobileStudentsOpen] = useState(false);
+  const [isAdmissionsOpen, setIsAdmissionsOpen] = useState(false);
+  const [isMobileAdmissionsOpen, setIsMobileAdmissionsOpen] = useState(false);
 
   // Better Auth Session
   const session = authClient.useSession();
@@ -75,6 +77,16 @@ export default function CustomNavbar() {
     { name: "ছাড়পত্র", path: "/certificates/transfer" },
   ];
   const isStudentsActive = studentsLinks.some((link) => pathname === link.path);
+
+  // ভর্তি মেনুর সাব-মেনু
+  const admissionsLinks = [
+    { name: "ভর্তি তথ্য", path: "/admissions" },
+    { name: "অনলাইন ভর্তি ফরম", path: "/admissions/apply" },
+    { name: "আবেদনের তালিকা", path: "/admissions/applications" },
+  ];
+  const isAdmissionsActive = admissionsLinks.some(
+    (link) => pathname === link.path
+  );
 
   // Results Menu Authentication
   const handleResultsClick = (e) => {
@@ -147,38 +159,47 @@ export default function CustomNavbar() {
             {navLinks.slice(0, -1).map((link) => {
               const isActive = pathname === link.path;
 
-              if (link.path === "/students") {
+              if (link.path === "/students" || link.path === "/admissions") {
+                const isAdm = link.path === "/admissions";
+                const subLinks = isAdm ? admissionsLinks : studentsLinks;
+                const subOpen = isAdm ? isAdmissionsOpen : isStudentsOpen;
+                const setSubOpen = isAdm
+                  ? setIsAdmissionsOpen
+                  : setIsStudentsOpen;
+                const subActive = isAdm
+                  ? isAdmissionsActive
+                  : isStudentsActive;
                 return (
                   <NavbarItem key={link.path}>
                     <div
                       className="relative"
-                      onMouseEnter={() => setIsStudentsOpen(true)}
-                      onMouseLeave={() => setIsStudentsOpen(false)}
+                      onMouseEnter={() => setSubOpen(true)}
+                      onMouseLeave={() => setSubOpen(false)}
                     >
                       <button
-                        onClick={() => setIsStudentsOpen((value) => !value)}
+                        onClick={() => setSubOpen((value) => !value)}
                         className={`flex items-center gap-1 px-2 xl:px-3 py-2 text-sm font-medium rounded-lg whitespace-nowrap transition-all duration-300 ${
-                          isStudentsActive
+                          subActive
                             ? "bg-blue-600 text-white shadow-md"
                             : "text-slate-700 dark:text-gray-100 hover:text-blue-600 dark:hover:text-sky-400"
                         }`}
                       >
-                        শিক্ষার্থী
+                        {link.name}
                         <FaChevronDown
                           size={10}
                           className={`transition-transform duration-300 ${
-                            isStudentsOpen ? "rotate-180" : ""
+                            subOpen ? "rotate-180" : ""
                           }`}
                         />
                       </button>
-                      {isStudentsOpen && (
+                      {subOpen && (
                         <div className="absolute left-0 top-full z-50 w-56 pt-2">
                           <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white py-2 shadow-xl dark:border-slate-700 dark:bg-[#04122d]">
-                            {studentsLinks.map((sub) => (
+                            {subLinks.map((sub) => (
                               <Link
                                 key={sub.path}
                                 href={sub.path}
-                                onClick={() => setIsStudentsOpen(false)}
+                                onClick={() => setSubOpen(false)}
                                 className={`block px-5 py-2.5 text-sm transition ${
                                   pathname === sub.path
                                     ? "bg-blue-50 font-bold text-blue-700 dark:bg-slate-800 dark:text-sky-300"
@@ -367,35 +388,44 @@ export default function CustomNavbar() {
             {navLinks.slice(0, -1).map((link) => {
               const isActive = pathname === link.path;
 
-              if (link.path === "/students") {
+              if (link.path === "/students" || link.path === "/admissions") {
+                const isAdm = link.path === "/admissions";
+                const subLinks = isAdm ? admissionsLinks : studentsLinks;
+                const subOpen = isAdm
+                  ? isMobileAdmissionsOpen
+                  : isMobileStudentsOpen;
+                const setSubOpen = isAdm
+                  ? setIsMobileAdmissionsOpen
+                  : setIsMobileStudentsOpen;
+                const subActive = isAdm
+                  ? isAdmissionsActive
+                  : isStudentsActive;
                 return (
                   <div key={link.path}>
                     <button
-                      onClick={() =>
-                        setIsMobileStudentsOpen((value) => !value)
-                      }
+                      onClick={() => setSubOpen((value) => !value)}
                       className={`flex w-full items-center justify-between px-4 py-2 rounded-lg text-sm transition-all ${
-                        isStudentsActive
+                        subActive
                           ? "bg-blue-600 text-white"
                           : "text-slate-700 dark:text-gray-100 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-white"
                       }`}
                     >
-                      শিক্ষার্থী
+                      {link.name}
                       <FaChevronDown
                         size={10}
                         className={`transition-transform duration-300 ${
-                          isMobileStudentsOpen ? "rotate-180" : ""
+                          subOpen ? "rotate-180" : ""
                         }`}
                       />
                     </button>
-                    {isMobileStudentsOpen &&
-                      studentsLinks.map((sub) => (
+                    {subOpen &&
+                      subLinks.map((sub) => (
                         <Link
                           key={sub.path}
                           href={sub.path}
                           onClick={() => {
                             setIsMenuOpen(false);
-                            setIsMobileStudentsOpen(false);
+                            setSubOpen(false);
                           }}
                           className={`block px-8 py-2 rounded-lg text-sm transition-all ${
                             pathname === sub.path

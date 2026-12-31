@@ -39,6 +39,7 @@ export default function DashboardPage() {
   const router = useRouter();
   const [me, setMe] = useState(null);
   const [counts, setCounts] = useState({});
+  const [online, setOnline] = useState(null);
   const [student, setStudent] = useState(null);
   const [pinForm, setPinForm] = useState({ currentPin: "", newPin: "", confirmPin: "" });
   const [pwForm, setPwForm] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
@@ -75,6 +76,18 @@ export default function DashboardPage() {
       }
     })();
   }, [router]);
+
+  useEffect(() => {
+    if (me?.role !== "admin") return;
+    const loadOnline = () =>
+      fetch("/api/presence", { cache: "no-store" })
+        .then((r) => r.json())
+        .then((d) => setOnline(d?.online || []))
+        .catch(() => {});
+    loadOnline();
+    const timer = setInterval(loadOnline, 30000);
+    return () => clearInterval(timer);
+  }, [me?.role]);
 
   if (!me) {
     return <div className="mx-auto max-w-5xl px-4 py-16 text-center">লোড হচ্ছে…</div>;
@@ -163,6 +176,33 @@ export default function DashboardPage() {
         <p className="mt-6 rounded-xl bg-red-50 p-4 text-red-700">
           আপনার অ্যাকাউন্ট বন্ধ করা হয়েছে। প্রধান শিক্ষকের সঙ্গে যোগাযোগ করুন।
         </p>
+      )}
+
+      {me.role === "admin" && (
+        <div className="mt-8 rounded-2xl border border-emerald-100 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-white/[0.04]">
+          <h3 className="flex items-center gap-2 text-lg font-bold text-slate-900 dark:text-white">
+            <span className="relative flex h-3 w-3">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex h-3 w-3 rounded-full bg-emerald-500" />
+            </span>
+            এখন অনলাইনে: {toBengaliDigits(online?.length ?? 0)} জন
+          </h3>
+          {online && online.length > 0 ? (
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {online.map((o) => (
+                <li key={o.id} className="rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
+                  🟢 {o.name}
+                  <span className="text-emerald-600 dark:text-emerald-300">
+                    {" · "}
+                    {o.role === "admin" ? "Admin" : o.role === "teacher" ? "সহকারী শিক্ষক" : o.role === "student" ? `শিক্ষার্থী${o.detail ? ` (${o.detail})` : ""}` : o.role}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-sm text-slate-500">এই মুহূর্তে কেউ অনলাইনে নেই।</p>
+          )}
+        </div>
       )}
 
       {me.role === "admin" && (

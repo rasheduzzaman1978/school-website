@@ -28,6 +28,8 @@ export default function CustomNavbar() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [openMenu, setOpenMenu] = useState(null);
   const [mobileOpenMenu, setMobileOpenMenu] = useState(null);
+  const [nestedOpen, setNestedOpen] = useState(null);
+  const [mobileNestedOpen, setMobileNestedOpen] = useState(null);
 
   // Better Auth Session
   const session = authClient.useSession();
@@ -59,11 +61,16 @@ export default function CustomNavbar() {
       { name: "প্রশংসাপত্র", path: "/certificates/testimonial" },
       { name: "প্রত্যয়নপত্র", path: "/certificates/certificate" },
       { name: "ছাড়পত্র", path: "/certificates/transfer" },
-      { name: "ছুটির তালিকা ২০২৭", path: "/holidays" },
-      { name: "পরীক্ষার সূচি", path: "/exam-routine" },
-      { name: "শপথ", path: "/oath" },
-      { name: "সমাবেশের নিয়মাবলী", path: "/assembly-rules" },
-      { name: "প্রাথমিকের গান", path: "/songs" },
+      {
+        name: "শিক্ষার্থীদের পাতা",
+        children: [
+          { name: "ছুটির তালিকা ২০২৭", path: "/holidays" },
+          { name: "পরীক্ষার সূচি", path: "/exam-routine" },
+          { name: "শপথ", path: "/oath" },
+          { name: "সমাবেশের নিয়মাবলী", path: "/assembly-rules" },
+          { name: "প্রাথমিকের গান", path: "/songs" },
+        ],
+      },
     ],
     "/results": [
       { name: "ফলাফল", path: "/results" },
@@ -93,7 +100,11 @@ export default function CustomNavbar() {
   ];
   const isOthersActive = othersLinks.some((link) => pathname === link.path);
   const isDropdownActive = (links) =>
-    links.some((link) => pathname === link.path);
+    links.some(
+      (link) =>
+        pathname === link.path ||
+        link.children?.some((child) => pathname === child.path)
+    );
 
   // Results Menu Authentication
   const handleResultsClick = (e) => {
@@ -205,8 +216,57 @@ export default function CustomNavbar() {
                       </button>
                       {subOpen && (
                         <div className="absolute left-0 top-full z-50 w-56 pt-2">
-                          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white py-2 shadow-xl dark:border-slate-700 dark:bg-[#04122d]">
-                            {subLinks.map((sub) => (
+                          <div className="rounded-2xl border border-slate-200 bg-white py-2 shadow-xl dark:border-slate-700 dark:bg-[#04122d]">
+                            {subLinks.map((sub) =>
+                              sub.children ? (
+                                <div
+                                  key={sub.name}
+                                  className="relative"
+                                  onMouseEnter={() => setNestedOpen(sub.name)}
+                                  onMouseLeave={() => setNestedOpen(null)}
+                                >
+                                  <button
+                                    onClick={() =>
+                                      setNestedOpen(
+                                        nestedOpen === sub.name ? null : sub.name
+                                      )
+                                    }
+                                    className={`flex w-full items-center justify-between px-5 py-2.5 text-sm transition ${
+                                      sub.children.some(
+                                        (child) => pathname === child.path
+                                      )
+                                        ? "bg-blue-50 font-bold text-blue-700 dark:bg-slate-800 dark:text-sky-300"
+                                        : "text-slate-700 hover:bg-slate-50 hover:text-blue-700 dark:text-gray-100 dark:hover:bg-slate-800 dark:hover:text-sky-300"
+                                    }`}
+                                  >
+                                    {sub.name}
+                                    <FaChevronDown size={10} className="-rotate-90" />
+                                  </button>
+                                  {nestedOpen === sub.name && (
+                                    <div className="absolute left-full top-0 z-50 w-56 pl-1">
+                                      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white py-2 shadow-xl dark:border-slate-700 dark:bg-[#04122d]">
+                                        {sub.children.map((child) => (
+                                          <Link
+                                            key={child.path}
+                                            href={child.path}
+                                            onClick={() => {
+                                              setNestedOpen(null);
+                                              setSubOpen(false);
+                                            }}
+                                            className={`block px-5 py-2.5 text-sm transition ${
+                                              pathname === child.path
+                                                ? "bg-blue-50 font-bold text-blue-700 dark:bg-slate-800 dark:text-sky-300"
+                                                : "text-slate-700 hover:bg-slate-50 hover:text-blue-700 dark:text-gray-100 dark:hover:bg-slate-800 dark:hover:text-sky-300"
+                                            }`}
+                                          >
+                                            {child.name}
+                                          </Link>
+                                        ))}
+                                      </div>
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
                               <Link
                                 key={sub.path}
                                 href={sub.path}
@@ -223,7 +283,8 @@ export default function CustomNavbar() {
                               >
                                 {sub.name}
                               </Link>
-                            ))}
+                              )
+                            )}
                           </div>
                         </div>
                       )}
@@ -424,7 +485,52 @@ export default function CustomNavbar() {
                       />
                     </button>
                     {subOpen &&
-                      subLinks.map((sub) => (
+                      subLinks.map((sub) =>
+                        sub.children ? (
+                          <div key={sub.name}>
+                            <button
+                              onClick={() =>
+                                setMobileNestedOpen(
+                                  mobileNestedOpen === sub.name ? null : sub.name
+                                )
+                              }
+                              className={`flex w-full items-center justify-between px-8 py-2 rounded-lg text-sm transition-all ${
+                                sub.children.some(
+                                  (child) => pathname === child.path
+                                )
+                                  ? "bg-blue-600 text-white"
+                                  : "text-slate-600 dark:text-gray-300 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-white"
+                              }`}
+                            >
+                              {sub.name}
+                              <FaChevronDown
+                                size={10}
+                                className={`transition-transform duration-300 ${
+                                  mobileNestedOpen === sub.name ? "rotate-180" : ""
+                                }`}
+                              />
+                            </button>
+                            {mobileNestedOpen === sub.name &&
+                              sub.children.map((child) => (
+                                <Link
+                                  key={child.path}
+                                  href={child.path}
+                                  onClick={() => {
+                                    setIsMenuOpen(false);
+                                    setSubOpen(false);
+                                    setMobileNestedOpen(null);
+                                  }}
+                                  className={`block px-12 py-2 rounded-lg text-sm transition-all ${
+                                    pathname === child.path
+                                      ? "bg-blue-600 text-white"
+                                      : "text-slate-600 dark:text-gray-300 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-white"
+                                  }`}
+                                >
+                                  {child.name}
+                                </Link>
+                              ))}
+                          </div>
+                        ) : (
                         <Link
                           key={sub.path}
                           href={sub.path}
@@ -442,7 +548,8 @@ export default function CustomNavbar() {
                         >
                           {sub.name}
                         </Link>
-                      ))}
+                        )
+                      )}
                   </div>
                 );
               }

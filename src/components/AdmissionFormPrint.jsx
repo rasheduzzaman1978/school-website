@@ -1,6 +1,7 @@
 import DpeWatermark from "@/components/DpeWatermark";
 import { classDisplayLabel } from "@/lib/classes";
 import { toBengaliDigits } from "@/lib/studentId";
+import { formatDobBn } from "@/lib/bengaliDateWords";
 
 const LOGO =
   "https://rasheduzzaman1978.github.io/my-school-project/school_image/school-logo.png";
@@ -22,7 +23,7 @@ export default function AdmissionFormPrint({ data = {}, photoUrl = "", reference
     ["ছাত্র/ছাত্রীর নাম (বাংলায়)", d.studentNameBn || "—"],
     ["ছাত্র/ছাত্রীর নাম (ইংরেজিতে)", d.studentNameEn || "—"],
     ["ভাই-বোনের সংখ্যা", bn(d.siblingsCount)],
-    ["জন্ম তারিখ", bn(d.dateOfBirth)],
+    ["জন্ম তারিখ", formatDobBn(d.dateOfBirth) || "—"],
     ["জন্ম নিবন্ধন নম্বর", bn(d.birthRegistrationNo)],
     ["পিতার নাম", d.fatherName || "—"],
     ["পিতার আইডি নম্বর", bn(d.fatherNid)],
@@ -63,7 +64,7 @@ export default function AdmissionFormPrint({ data = {}, photoUrl = "", reference
         <div className="mt-2 border-b-[3px] border-[#1a7a4a]" />
         <p className="mt-2 text-center text-[16px] font-bold underline">ভর্তির আবেদন ফরম</p>
         <div className="mt-1 flex justify-between">
-          <span>তারিখ: {bn(d.applicationDate)}</span>
+          <span>তারিখ: {formatDobBn(d.applicationDate) || "—"}</span>
           {referenceNo ? <span>আবেদন নম্বর: {toBengaliDigits(referenceNo)}</span> : <span />}
         </div>
 

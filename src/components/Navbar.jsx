@@ -103,6 +103,7 @@ export default function CustomNavbar() {
     "/results": [
       { name: "ফলাফল", path: "/results" },
       { name: "ফলাফলের আর্কাইভ", path: "/results/archive" },
+      { name: "বৃত্তি", path: "/scholarship" },
     ],
     "/admissions": [
       { name: "ভর্তি তথ্য", path: "/admissions" },
@@ -120,7 +121,6 @@ export default function CustomNavbar() {
     { name: "প্রধান শিক্ষকদের তালিকা", path: "/headteachers" },
     { name: "এসএমসি সভাপতিদের তালিকা", path: "/smc-chairmen" },
     { name: "ক্যাচমেন্ট এলাকার ম্যাপ", path: "/catchment-map" },
-    { name: "বৃত্তি", path: "/scholarship" },
   ];
   const isOthersActive = othersLinks.some((link) => pathname === link.path);
   const isDropdownActive = (links) =>

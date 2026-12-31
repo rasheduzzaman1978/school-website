@@ -17,3 +17,20 @@ export const ROLE_LABELS = {
   pending: "অনুমোদনের অপেক্ষায়",
   disabled: "বন্ধ করা হয়েছে",
 };
+
+// অনুমতি না থাকলে ভূমিকা অনুযায়ী বার্তা
+export const permissionMessage = (currentRole, allowedRoles = []) => {
+  if (!currentRole) return "এটা দেখতে লগইন করতে হবে";
+  if (currentRole === "student")
+    return "এটি Admin ও শিক্ষকবৃন্দের জন্য";
+  if (
+    currentRole === "teacher" &&
+    allowedRoles.length === 1 &&
+    allowedRoles[0] === "admin"
+  )
+    return "এটি শুধু Admin (প্রধান শিক্ষক)-এর জন্য";
+  if (currentRole === "pending")
+    return "আপনার অ্যাকাউন্টের অনুমতি এখনো চালু হয়নি";
+  if (currentRole === "disabled") return "আপনার অ্যাকাউন্টটি বন্ধ আছে";
+  return "এই পেজটি ব্যবহারের অনুমতি আপনার নেই";
+};

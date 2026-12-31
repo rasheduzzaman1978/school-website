@@ -6,7 +6,7 @@ import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { FaBars, FaChevronDown, FaTimes } from "react-icons/fa";
+import { FaBars, FaChevronDown, FaLock, FaTimes } from "react-icons/fa";
 import { FiLogIn } from "react-icons/fi";
 
 import ThemeToggle from "@/components/ThemeToggle";
@@ -20,7 +20,8 @@ import {
 
 import { Avatar, Button } from "@heroui/react";
 import { authClient } from "@/lib/auth-client";
-import { resolveRole } from "@/lib/roles";
+import { permissionMessage, resolveRole } from "@/lib/roles";
+import { PermissionModal } from "@/components/PermissionAlert";
 
 export default function CustomNavbar() {
   const pathname = usePathname();
@@ -48,6 +49,21 @@ export default function CustomNavbar() {
       .catch(() => {});
   }, [user, pathname]);
 
+  const effectiveRole = role || (studentSession ? "student" : null);
+  // অনুমতি না থাকলে লক করা মেনুতে ক্লিকে অ্যালার্ট বার্তা
+  const [permissionAlert, setPermissionAlert] = useState(null);
+  const showPermissionAlert = (allowedRoles) => {
+    setOpenMenu(null);
+    setMobileOpenMenu(null);
+    setIsMenuOpen(false);
+    setPermissionAlert({
+      message: permissionMessage(effectiveRole, allowedRoles),
+      needLogin: !effectiveRole,
+    });
+  };
+  const isLocked = (sub) =>
+    !!sub.roles && !sub.roles.includes(effectiveRole);
+
   // Navigation Links
   const navLinks = [
     { name: "হোম", path: "/" },
@@ -64,7 +80,7 @@ export default function CustomNavbar() {
   const dropdownLinks = {
     "/": [
       { name: "হোম পেজ", path: "/" },
-      { name: "ড্যাশবোর্ড", path: "/dashboard", roles: ["admin", "teacher", "pending"] },
+      { name: "ড্যাশবোর্ড", path: "/dashboard", roles: ["admin", "teacher", "student", "pending"] },
       { name: "ব্যবহারকারী ব্যবস্থাপনা", path: "/users", roles: ["admin"] },
       { name: "বিদ্যালয়ের তথ্য সেটিংস", path: "/school-settings", roles: ["admin"] },
     ],
@@ -193,9 +209,7 @@ export default function CustomNavbar() {
               const isActive = pathname === link.path;
 
               if (dropdownLinks[link.path]) {
-                const subLinks = dropdownLinks[link.path].filter(
-                  (sub) => !sub.roles || sub.roles.includes(role)
-                );
+                const subLinks = dropdownLinks[link.path];
                 const subOpen = openMenu === link.path;
                 const setSubOpen = (value) =>
                   setOpenMenu(
@@ -283,6 +297,16 @@ export default function CustomNavbar() {
                                     </div>
                                   )}
                                 </div>
+                              ) : isLocked(sub) ? (
+                              <button
+                                key={sub.path}
+                                onClick={() => showPermissionAlert(sub.roles)}
+                                className="flex w-full items-center justify-between px-5 py-2.5 text-left text-sm text-slate-400 transition hover:bg-amber-50 hover:text-amber-700 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-amber-300"
+                                title={permissionMessage(effectiveRole, sub.roles)}
+                              >
+                                {sub.name}
+                                <FaLock size={11} className="shrink-0 text-amber-500" />
+                              </button>
                               ) : (
                               <Link
                                 key={sub.path}
@@ -473,9 +497,7 @@ export default function CustomNavbar() {
               const isActive = pathname === link.path;
 
               if (dropdownLinks[link.path]) {
-                const subLinks = dropdownLinks[link.path].filter(
-                  (sub) => !sub.roles || sub.roles.includes(role)
-                );
+                const subLinks = dropdownLinks[link.path];
                 const subOpen = mobileOpenMenu === link.path;
                 const setSubOpen = (value) =>
                   setMobileOpenMenu(
@@ -552,6 +574,15 @@ export default function CustomNavbar() {
                                 </Link>
                               ))}
                           </div>
+                        ) : isLocked(sub) ? (
+                        <button
+                          key={sub.path}
+                          onClick={() => showPermissionAlert(sub.roles)}
+                          className="flex w-full items-center justify-between px-8 py-2 rounded-lg text-left text-sm text-slate-400 transition-all hover:bg-amber-50 hover:text-amber-700 dark:text-slate-500 dark:hover:bg-slate-800 dark:hover:text-amber-300"
+                        >
+                          {sub.name}
+                          <FaLock size={11} className="shrink-0 text-amber-500" />
+                        </button>
                         ) : (
                         <Link
                           key={sub.path}
@@ -709,6 +740,11 @@ export default function CustomNavbar() {
 
       </header>
 
+      <PermissionModal
+        message={permissionAlert?.message}
+        needLogin={permissionAlert?.needLogin}
+        onClose={() => setPermissionAlert(null)}
+      />
     </>
   );
 }

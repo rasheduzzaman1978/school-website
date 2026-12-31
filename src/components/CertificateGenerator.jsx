@@ -154,12 +154,16 @@ function TransferHeader({ title }) {
   );
 }
 
-function HeadTeacherSignature({ withPlace = false }) {
+function HeadTeacherSignature({
+  withPlace = false,
+  name = "মোঃ রাশেদুজ্জামান",
+  designation = "প্রধান শিক্ষক (ভারপ্রাপ্ত)",
+}) {
   return (
     <div className="text-center">
       <div className="mb-1 h-12 w-48 border-b border-slate-600" />
-      <p className="font-bold">মোঃ রাশেদুজ্জামান</p>
-      <p className="text-sm">প্রধান শিক্ষক (ভারপ্রাপ্ত)</p>
+      <p className="font-bold">{name || "\u00a0"}</p>
+      <p className="text-sm">{designation}</p>
       <p className="text-sm">{SCHOOL}</p>
       {withPlace && <p className="text-sm">উল্লাপাড়া, সিরাজগঞ্জ।</p>}
     </div>
@@ -202,6 +206,8 @@ export default function CertificateGenerator({ type }) {
     remarks: "",
     studiedUpTo: "",
     examsParticipated: "প্রথম ও দ্বিতীয়",
+    headTeacherName: "মোঃ রাশেদুজ্জামান",
+    headTeacherDesignation: "প্রধান শিক্ষক (ভারপ্রাপ্ত)",
   });
 
   const gradeTouchedRef = useRef(false);
@@ -785,6 +791,24 @@ export default function CertificateGenerator({ type }) {
                     placeholder="স্বাক্ষরের নিচে আসবে"
                   />
                 </div>
+                <div>
+                  <label className={labelCls}>প্রধান শিক্ষকের নাম</label>
+                  <input
+                    className={inputCls}
+                    value={extra.headTeacherName}
+                    onChange={setEx("headTeacherName")}
+                    placeholder="স্বাক্ষরের নিচে আসবে"
+                  />
+                </div>
+                <div>
+                  <label className={labelCls}>প্রধান শিক্ষকের পদবি</label>
+                  <input
+                    className={inputCls}
+                    value={extra.headTeacherDesignation}
+                    onChange={setEx("headTeacherDesignation")}
+                    placeholder="যেমন: প্রধান শিক্ষক (ভারপ্রাপ্ত)"
+                  />
+                </div>
                 {type === "certificate" && (
                 <div className="sm:col-span-2">
                   <label className={labelCls}>উদ্দেশ্য / অতিরিক্ত বক্তব্য</label>
@@ -870,7 +894,11 @@ export default function CertificateGenerator({ type }) {
                   <p className="text-sm">শ্রেণি শিক্ষক</p>
                   <p className="text-sm">{SCHOOL}</p>
                 </div>
-                <HeadTeacherSignature withPlace={type === "transfer"} />
+                <HeadTeacherSignature
+                  withPlace={type === "transfer"}
+                  name={extra.headTeacherName}
+                  designation={extra.headTeacherDesignation}
+                />
               </div>
             </div>
             </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -13,6 +13,7 @@ import { classDisplayLabel } from "@/lib/classes";
 import DpeWatermark from "@/components/DpeWatermark";
 import { toastSuccess, toastError } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/Loader";
+import { authClient } from "@/lib/auth-client";
 
 const EXAM_ORDER = [
   "১ম প্রান্তিক মূল্যায়ন",
@@ -58,6 +59,42 @@ export default function Marksheet({ current, allResults }) {
   const [view, setView] = useState("single"); // single | two | combined
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const printRef = useRef(null);
+
+  // শিক্ষার্থীর ছবি: শুধু লগইন অবস্থায়। সেশন-গেটেড প্রক্সি দিয়ে আসে
+  // (/api/student-info/[id] সেশন না থাকলে 401 দেয় এবং সার্ভার থেকে
+  // x-admin-key যোগ হয়); পাবলিক API-তে ছবি কখনো যায় না।
+  const { data: session } = authClient.useSession();
+  const [studentPhoto, setStudentPhoto] = useState(null);
+  const isLoggedIn = Boolean(session?.user);
+
+  useEffect(() => {
+    if (!isLoggedIn) {
+      setStudentPhoto(null);
+      return;
+    }
+    const studentId = canonicalStudentId(current.studentId);
+    if (!studentId) return;
+    let cancelled = false;
+    fetch(`/api/student-info/${encodeURIComponent(studentId)}`, {
+      cache: "no-store",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled) return;
+        const record = data?.student || data?.data || data;
+        setStudentPhoto(
+          typeof record?.photo === "string" && record.photo
+            ? record.photo
+            : null
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setStudentPhoto(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isLoggedIn, current.studentId]);
 
   const studentResults = useMemo(
     () =>
@@ -277,6 +314,22 @@ export default function Marksheet({ current, allResults }) {
               ggps1929@gmail.com
             </p>
           </div>
+          {isLoggedIn && (
+            <div className="ml-auto shrink-0">
+              {studentPhoto ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={studentPhoto}
+                  alt={`${current.name}-এর ছবি`}
+                  className="h-32 w-24 rounded-md border-2 border-green-800 object-cover [print-color-adjust:exact] print:h-[38mm] print:w-[30mm]"
+                />
+              ) : (
+                <div className="flex h-32 w-24 items-center justify-center rounded-md border-2 border-dashed border-slate-400 text-sm text-slate-500 print:h-[38mm] print:w-[30mm] print:border-slate-400">
+                  ছবি
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="mt-3 border-t-[3px] border-green-800 print:mt-2" />

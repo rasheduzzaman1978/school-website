@@ -45,7 +45,6 @@ export default function CustomNavbar() {
     { name: "গ্যালারি", path: "/gallery" },
     { name: "নোটিশ", path: "/notices" },
     { name: "পরামর্শ", path: "/advice" },
-    { name: "যোগাযোগ", path: "/contact" },
   ];
 
   // ড্রপডাউন মেনুসমূহ (মূল পথ -> সাবমেনু)
@@ -164,7 +163,7 @@ export default function CustomNavbar() {
             className="hidden lg:flex flex-1 gap-1 items-center"
           >
 
-            {navLinks.slice(0, -1).map((link) => {
+            {navLinks.map((link) => {
               const isActive = pathname === link.path;
 
               if (dropdownLinks[link.path]) {
@@ -303,18 +302,6 @@ export default function CustomNavbar() {
               </div>
             </NavbarItem>
 
-            <NavbarItem>
-              <Link
-                href="/contact"
-                className={`px-2 xl:px-3 py-2 text-sm font-medium rounded-lg whitespace-nowrap transition-all duration-300 ${
-                  pathname === "/contact"
-                    ? "bg-blue-600 text-white shadow-md"
-                    : "text-slate-700 dark:text-gray-100 hover:text-blue-600 dark:hover:text-sky-400"
-                }`}
-              >
-                যোগাযোগ
-              </Link>
-            </NavbarItem>
 
           </NavbarContent>
 
@@ -401,7 +388,7 @@ export default function CustomNavbar() {
           <div className="px-4 py-4 space-y-1">
 
             {/* Mobile Navigation Links */}
-            {navLinks.slice(0, -1).map((link) => {
+            {navLinks.map((link) => {
               const isActive = pathname === link.path;
 
               if (dropdownLinks[link.path]) {
@@ -525,17 +512,6 @@ export default function CustomNavbar() {
                 </Link>
               ))}
 
-            <Link
-              href="/contact"
-              onClick={() => setIsMenuOpen(false)}
-              className={`block px-4 py-2 rounded-lg text-sm transition-all ${
-                pathname === "/contact"
-                  ? "bg-blue-600 text-white"
-                  : "text-slate-700 dark:text-gray-100 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-blue-600 dark:hover:text-white"
-              }`}
-            >
-              যোগাযোগ
-            </Link>
 
             {/* Mobile Authentication */}
             <div className="border-t border-slate-300 dark:border-slate-700 mt-4 pt-4">

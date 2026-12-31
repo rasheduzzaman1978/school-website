@@ -18,6 +18,7 @@ export default function Footer() {
     { name: "ফলাফল", href: "/results" },
     { name: "নোটিশ বোর্ড", href: "/notices" },
     { name: "ভর্তি তথ্য", href: "/admissions" },
+    { name: "যোগাযোগ", href: "/contact" },
   ];
 
   const portalLinks = [
@@ -134,6 +135,12 @@ export default function Footer() {
                 </a>
               </li>
             </ul>
+            <Link
+              href="/contact"
+              className="mt-4 inline-flex items-center gap-2 rounded-full bg-blue-600 px-4 py-2 text-sm font-bold text-white transition hover:bg-blue-700"
+            >
+              <FaPhoneAlt /> যোগাযোগ পেজ
+            </Link>
             <p className="mb-3 mt-5 font-semibold text-slate-800 dark:text-slate-100">
               সরকারি পোর্টাল
             </p>

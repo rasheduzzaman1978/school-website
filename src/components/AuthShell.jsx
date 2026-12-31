@@ -24,3 +24,5 @@ export const authInputCls =
 
 export const authButtonCls =
   "h-12 w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 font-bold text-white shadow-lg shadow-emerald-600/30 transition hover:brightness-110 disabled:opacity-50";
+
+// পাসওয়ার্ড রিসেট ও Google লগইন

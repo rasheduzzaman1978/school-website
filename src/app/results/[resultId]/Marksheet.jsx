@@ -15,6 +15,7 @@ import { downloadElementAsPdf } from "@/lib/downloadPdf";
 import { toastSuccess, toastError } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/Loader";
 import { authClient } from "@/lib/auth-client";
+import { isFailMark, FAIL_MARK_CLASS } from "@/lib/marks";
 
 const EXAM_ORDER = [
   "১ম প্রান্তিক মূল্যায়ন",
@@ -357,7 +358,16 @@ export default function Marksheet({ current, allResults }) {
                   <td className={`${cell} text-left`}>
                     {SUBJECT_LABELS[subject]}
                   </td>
-                  <td className={cell}>
+                  <td
+                    className={`${cell} ${
+                      isFailMark(
+                        current.subjects?.[subject],
+                        current.attendance
+                      )
+                        ? FAIL_MARK_CLASS
+                        : ""
+                    }`}
+                  >
                     {toBn(current.subjects?.[subject] ?? "—")}
                   </td>
                 </tr>
@@ -392,7 +402,17 @@ export default function Marksheet({ current, allResults }) {
                       {SUBJECT_LABELS[subject]}
                     </td>
                     {viewExams.map((exam) => (
-                      <td key={exam} className={cell}>
+                      <td
+                        key={exam}
+                        className={`${cell} ${
+                          isFailMark(
+                            byExam[exam]?.subjects?.[subject],
+                            byExam[exam]?.attendance
+                          )
+                            ? FAIL_MARK_CLASS
+                            : ""
+                        }`}
+                      >
                         {toBn(byExam[exam]?.subjects?.[subject] ?? "—")}
                       </td>
                     ))}

@@ -31,6 +31,8 @@ import {
   toBengaliDigits,
 } from "./shared";
 import { formatDobBn, toIsoDate } from "@/lib/bengaliDateWords";
+import DateInput from "@/components/DateInput";
+import { sanitizeDigits } from "@/lib/marks";
 
 const inputCls =
   "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-green-600 dark:border-slate-600 dark:bg-slate-800 dark:text-white";
@@ -180,8 +182,11 @@ function StudentFields({
           <label className={labelCls}>রোল</label>
           <input
             className={inputCls}
+            inputMode="numeric"
             value={form.currentRoll}
-            onChange={set("currentRoll")}
+            onChange={(e) =>
+              setForm({ ...form, currentRoll: sanitizeDigits(e.target.value) })
+            }
             placeholder="যেমন: ৫"
           />
         </div>
@@ -315,10 +320,9 @@ function StudentFields({
       </div>
       <div>
         <label className={labelCls}>জন্ম তারিখ</label>
-        <input
-          type="date"
+        <DateInput
           className={inputCls}
-          value={toIsoDate(form.dateOfBirth)}
+          value={form.dateOfBirth}
           onChange={set("dateOfBirth")}
         />
         <p className="mt-1 text-xs text-slate-500">
@@ -588,6 +592,10 @@ export default function StudentInfoPage() {
       setAddError("শিক্ষার্থীর নাম দিন।");
       return;
     }
+    if (addForm.dateOfBirth && !toIsoDate(addForm.dateOfBirth)) {
+      toastError("জন্ম তারিখ সঠিকভাবে লিখুন (যেমন: ১২-০৬-২০১৬)");
+      return;
+    }
     const addMobileErr = mobileError(addForm.fatherMobile) || mobileError(addForm.motherMobile);
     if (addMobileErr) {
       setAddError(addMobileErr);
@@ -650,6 +658,10 @@ export default function StudentInfoPage() {
     setEditError("");
     if (!editForm.name.trim()) {
       setEditError("শিক্ষার্থীর নাম দিন।");
+      return;
+    }
+    if (editForm.dateOfBirth && !toIsoDate(editForm.dateOfBirth)) {
+      toastError("জন্ম তারিখ সঠিকভাবে লিখুন (যেমন: ১২-০৬-২০১৬)");
       return;
     }
     const editMobileErr = mobileError(editForm.fatherMobile) || mobileError(editForm.motherMobile);

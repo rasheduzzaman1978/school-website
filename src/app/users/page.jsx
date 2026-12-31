@@ -147,7 +147,7 @@ export default function UsersPage() {
                     className="rounded bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white"
                   >পাসওয়ার্ড রিসেট</button>
                   <button
-                    onClick={() => patchUser(u.id, { disabled: !u.disabled }, u.disabled ? "অ্যাকাউন্ট চালু হয়েছে।" : "অ্যাকাউন্ট বন্ধ হয়েছে।")}
+                    onClick={() => { if (!u.disabled && !window.confirm(`${u.name}-এর অ্যাকাউন্ট বন্ধ করবেন? তিনি আর লগইন করতে পারবেন না।`)) return; patchUser(u.id, { disabled: !u.disabled }, u.disabled ? "অ্যাকাউন্ট চালু হয়েছে।" : "অ্যাকাউন্ট বন্ধ হয়েছে।"); }}
                     className={`rounded px-3 py-1.5 text-sm font-semibold text-white ${u.disabled ? "bg-emerald-600" : "bg-red-600"}`}
                   >{u.disabled ? "চালু করুন" : "বন্ধ করুন"}</button>
                 </div>

@@ -102,12 +102,12 @@ export default function LoginClient() {
           <form onSubmit={handleTeacherLogin} className="mt-6 space-y-4">
             <div>
               <label className="mb-1 block text-sm font-medium">মোবাইল নম্বর / ইমেইল <span className="text-red-500">*</span></label>
-              <input required autoComplete="username" placeholder="মোবাইল নম্বর (শিক্ষক) বা ইমেইল (Admin)" value={form.identifier}
+              <input required aria-label="মোবাইল নম্বর বা ইমেইল" autoComplete="username" placeholder="মোবাইল নম্বর (শিক্ষক) বা ইমেইল (Admin)" value={form.identifier}
                 onChange={(e) => setForm({ ...form, identifier: e.target.value })} className={inputCls} />
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium">পাসওয়ার্ড <span className="text-red-500">*</span></label>
-              <input required type="password" autoComplete="current-password" placeholder="পাসওয়ার্ড লিখুন" value={form.password}
+              <input required aria-label="পাসওয়ার্ড" type="password" autoComplete="current-password" placeholder="পাসওয়ার্ড লিখুন" value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })} className={inputCls} />
             </div>
             <button disabled={loading} className="h-12 w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 font-bold text-white shadow-lg shadow-emerald-600/30 transition hover:brightness-110 disabled:opacity-50">
@@ -121,12 +121,12 @@ export default function LoginClient() {
           <form onSubmit={handleStudentLogin} className="mt-6 space-y-4">
             <div>
               <label className="mb-1 block text-sm font-medium">শিক্ষার্থীর আইডি <span className="text-red-500">*</span></label>
-              <input required inputMode="numeric" placeholder="যেমন: ২০২৬০০০১ বা ২৬১" value={student.studentId}
+              <input required aria-label="শিক্ষার্থীর আইডি" inputMode="numeric" placeholder="যেমন: ২০২৬০০০১ বা ২৬১" value={student.studentId}
                 onChange={(e) => setStudent({ ...student, studentId: e.target.value })} className={inputCls} />
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium">৬ ডিজিট পিন <span className="text-red-500">*</span></label>
-              <input required type="password" inputMode="numeric" maxLength={6} placeholder="••••••" value={student.pin}
+              <input required aria-label="৬ ডিজিট পিন" type="password" inputMode="numeric" maxLength={6} placeholder="••••••" value={student.pin}
                 onChange={(e) => setStudent({ ...student, pin: e.target.value.replace(/[^0-9০-৯]/g, "") })} className={inputCls} />
             </div>
             <button disabled={loading} className="h-12 w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 font-bold text-white shadow-lg shadow-emerald-600/30 transition hover:brightness-110 disabled:opacity-50">

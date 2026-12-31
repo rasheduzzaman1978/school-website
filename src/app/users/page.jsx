@@ -20,6 +20,8 @@ export default function UsersPage() {
   const [busy, setBusy] = useState(false);
   const [resetUser, setResetUser] = useState(null);
   const [resetPw, setResetPw] = useState("");
+  const [deleteUser, setDeleteUser] = useState(null);
+  const [meId, setMeId] = useState(null);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/users", { cache: "no-store" });
@@ -30,6 +32,8 @@ export default function UsersPage() {
     }
     const data = await res.json().catch(() => null);
     setUsers(data?.users || []);
+    const me = await fetch("/api/me", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
+    setMeId(me?.user?.id || null);
   }, [router]);
 
   useEffect(() => { load(); }, [load]);
@@ -60,6 +64,19 @@ export default function UsersPage() {
     const data = await res.json().catch(() => null);
     if (res.ok) { toast.success(msg); load(); }
     else toast.error(data?.message || "হালনাগাদ করা যায়নি।");
+  };
+
+  const confirmDelete = async () => {
+    if (!deleteUser) return;
+    setBusy(true);
+    const res = await fetch(`/api/users/${deleteUser.id}`, { method: "DELETE" });
+    const data = await res.json().catch(() => null);
+    setBusy(false);
+    if (res.ok) {
+      toast.success(data?.message || "অ্যাকাউন্ট মুছে ফেলা হয়েছে।");
+      setDeleteUser(null);
+      load();
+    } else toast.error(data?.message || "মোছা যায়নি।");
   };
 
   const setSinglePin = async (e) => {
@@ -129,9 +146,19 @@ export default function UsersPage() {
           <h2 className="text-xl font-bold">📋 ব্যবহারকারীর তালিকা</h2>
           <ul className="mt-4 space-y-3">
             {users.map((u) => (
-              <li key={u.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-3 dark:bg-white/[0.03]">
+              <li key={u.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-3 dark:bg-white/[0.03] ${u.disabled ? "opacity-60 grayscale" : ""}`}>
                 <div>
-                  <p className="font-semibold">{u.name}</p>
+                  <p className="flex flex-wrap items-center gap-2 font-semibold">
+                    {u.name}
+                    {u.disabled && (
+                      <span className="rounded-full bg-slate-500 px-2.5 py-0.5 text-xs font-bold text-white">
+                        Inactive (বন্ধ)
+                      </span>
+                    )}
+                    {u.id === meId && (
+                      <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-bold text-white">আপনি</span>
+                    )}
+                  </p>
                   <p className="text-sm text-slate-500">{u.mobile ? `মোবাইল: ${toBengaliDigits(u.mobile)}` : u.email} · {ROLE_LABELS[u.role] || u.role}</p>
                 </div>
                 <div className="flex gap-2">
@@ -150,6 +177,12 @@ export default function UsersPage() {
                     onClick={() => { if (!u.disabled && !window.confirm(`${u.name}-এর অ্যাকাউন্ট বন্ধ করবেন? তিনি আর লগইন করতে পারবেন না।`)) return; patchUser(u.id, { disabled: !u.disabled }, u.disabled ? "অ্যাকাউন্ট চালু হয়েছে।" : "অ্যাকাউন্ট বন্ধ হয়েছে।"); }}
                     className={`rounded px-3 py-1.5 text-sm font-semibold text-white ${u.disabled ? "bg-emerald-600" : "bg-red-600"}`}
                   >{u.disabled ? "চালু করুন" : "বন্ধ করুন"}</button>
+                  {u.id !== meId && (
+                    <button
+                      onClick={() => setDeleteUser(u)}
+                      className="rounded border border-red-600 px-3 py-1.5 text-sm font-semibold text-red-600 transition hover:bg-red-600 hover:text-white"
+                    >স্থায়ীভাবে মুছুন</button>
+                  )}
                 </div>
               </li>
             ))}
@@ -229,6 +262,24 @@ export default function UsersPage() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+      {deleteUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="ব্যবহারকারী মোছা নিশ্চিত করুন">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-zinc-900">
+            <h2 className="text-xl font-bold text-red-600">⚠️ স্থায়ীভাবে মুছে ফেলবেন?</h2>
+            <p className="mt-2 text-sm text-slate-600 dark:text-zinc-300">
+              <b>{deleteUser.name}</b>-এর অ্যাকাউন্ট স্থায়ীভাবে মুছে যাবে। তিনি আর লগইন করতে পারবেন না এবং এই কাজ ফেরানো যাবে না।
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => setDeleteUser(null)}
+                className="rounded-lg border border-slate-300 px-4 py-2 font-semibold">বাতিল</button>
+              <button type="button" disabled={busy} onClick={confirmDelete}
+                className="rounded-lg bg-red-600 px-4 py-2 font-semibold text-white disabled:opacity-50">
+                {busy ? "মোছা হচ্ছে…" : "হ্যাঁ, মুছে ফেলুন"}
+              </button>
+            </div>
+          </div>
         </div>
       )}
       {resetUser && (

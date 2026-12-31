@@ -16,6 +16,33 @@ const db = client.db("school-website");
 // ব্যবহারকারী ব্যবস্থাপনার জন্য (শুধু সার্ভারে, Admin যাচাইয়ের পর)
 export const authDb = db;
 
+// পাসওয়ার্ড রিসেট ইমেইল (Resend API)। RESEND_API_KEY না থাকলে ইমেইল যাবে না।
+async function sendResetPasswordEmail({ user, url }) {
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) {
+    console.error("[auth] RESEND_API_KEY নেই — পাসওয়ার্ড রিসেট ইমেইল পাঠানো যায়নি");
+    return;
+  }
+  const from = process.env.NOTIFY_FROM || "গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয় <onboarding@resend.dev>";
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from,
+      to: [user.email],
+      subject: "পাসওয়ার্ড রিসেট — গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়",
+      text: `আসসালামু আলাইকুম ${user.name || ""},\n\nআপনার অ্যাকাউন্টের পাসওয়ার্ড বদলানোর অনুরোধ পাওয়া গেছে। নতুন পাসওয়ার্ড বসাতে নিচের লিংকে ক্লিক করুন (লিংকটি ১ ঘণ্টা কার্যকর থাকবে):\n\n${url}\n\nআপনি এই অনুরোধ না করে থাকলে ইমেইলটি উপেক্ষা করুন — আপনার পাসওয়ার্ড আগেরটাই থাকবে।`,
+      html: `<div style="font-family:sans-serif;line-height:1.7;color:#1f2937"><p>আসসালামু আলাইকুম ${user.name || ""},</p><p>আপনার অ্যাকাউন্টের পাসওয়ার্ড বদলানোর অনুরোধ পাওয়া গেছে। নতুন পাসওয়ার্ড বসাতে নিচের বাটনে ক্লিক করুন। লিংকটি <b>১ ঘণ্টা</b> কার্যকর থাকবে।</p><p><a href="${url}" style="display:inline-block;background:#059669;color:#fff;padding:12px 24px;border-radius:10px;text-decoration:none;font-weight:bold">নতুন পাসওয়ার্ড বসান</a></p><p>বাটন কাজ না করলে এই লিংকটি ব্রাউজারে বসান:<br><a href="${url}">${url}</a></p><p>আপনি এই অনুরোধ না করে থাকলে ইমেইলটি উপেক্ষা করুন — আপনার পাসওয়ার্ড আগেরটাই থাকবে।</p><p>— গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়</p></div>`,
+    }),
+  });
+  if (!res.ok) {
+    console.error("[auth] রিসেট ইমেইল পাঠাতে ব্যর্থ:", res.status);
+  }
+}
+
 export const auth = betterAuth({
   database: mongodbAdapter(db, {
     client
@@ -25,6 +52,7 @@ export const auth = betterAuth({
   trustedOrigins: [
     baseURL,
     "https://goyhatta-gps.netlify.app",
+    "https://deploy-preview-*--goyhatta-gps.netlify.app",
     "http://localhost:3000",
   ].filter(Boolean),
 
@@ -32,6 +60,36 @@ export const auth = betterAuth({
     enabled: true,
     // সাধারণ নিবন্ধন বন্ধ: শিক্ষকের অ্যাকাউন্ট শুধু Admin তৈরি করবেন
     disableSignUp: true,
+    // পাসওয়ার্ড ভুলে গেলে ইমেইলে রিসেট লিংক যাবে
+    sendResetPassword: async ({ user, url }) => {
+      await sendResetPasswordEmail({ user, url });
+    },
+    resetPasswordTokenExpiresIn: 60 * 60, // ১ ঘণ্টা
+    revokeSessionsOnPasswordReset: true,
+  },
+
+  // Google দিয়ে ঢুকলে একই (যাচাইকৃত) ইমেইলের বিদ্যমান অ্যাকাউন্টের
+  // সঙ্গে যুক্ত হবে — যেমন Admin-এর ggps1929@gmail.com অ্যাকাউন্ট,
+  // ফলে তাঁর admin ভূমিকা 그대로 থাকবে।
+  account: {
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["google"],
+    },
+  },
+
+  databaseHooks: {
+    user: {
+      create: {
+        // Better Auth দিয়ে নতুন তৈরি হওয়া প্রতিটি অ্যাকাউন্ট (যেমন
+        // প্রথমবার Google দিয়ে ঢোকা) ডিফল্ট pending — Admin অনুমতি
+        // না দিলে কোনো ক্ষমতা নেই। শিক্ষকের অ্যাকাউন্ট Admin সরাসরি
+        // তৈরি করেন, তাই সেটি এই hook-এ পড়ে না।
+        before: async (user) => ({
+          data: { ...user, role: "pending", disabled: false },
+        }),
+      },
+    },
   },
 
   user: {

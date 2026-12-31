@@ -46,7 +46,6 @@ export default function AdmissionFormPrint({ data = {}, photoUrl = "", reference
           <div className="pr-[96px]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" className="w-full object-contain bg-white [print-color-adjust:exact]" />
-            <p className="mt-1 text-center">মোবাইল: ০১৭১৬-৬৫১৯৪৬</p>
           </div>
           <div className="absolute right-0 top-0 flex h-[104px] w-[86px] items-center justify-center overflow-hidden border border-dashed border-slate-500 bg-white/70 text-center text-[10px] text-slate-600">
             {photoUrl ? (

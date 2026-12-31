@@ -6,6 +6,7 @@ import { toast } from "react-toastify";
 import AdmissionFormPrint from "@/components/AdmissionFormPrint";
 import { CLASS_OPTIONS } from "@/lib/classes";
 import { mobileError, normalizeMobile } from "@/lib/mobile";
+import { downloadElementAsPdf } from "@/lib/downloadPdf";
 
 const API_URL = "https://goyhatta-gps-server.onrender.com";
 const BLOOD = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
@@ -125,36 +126,16 @@ export default function AdmissionApplyPage() {
   const handlePdf = async () => {
     if (downloading) return;
     setDownloading(true);
-    let clone = null;
     try {
-      const html2pdf = (await import("html2pdf.js")).default;
-      clone = printRef.current.cloneNode(true);
-      clone.style.position = "absolute";
-      clone.style.left = "-9999px";
-      clone.style.top = "0";
-      clone.style.width = "794px";
-      clone.style.background = "#ffffff";
-      document.body.appendChild(clone);
-      const worker = html2pdf().set({
-        margin: 0,
-        image: { type: "jpeg", quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
-        jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-      }).from(clone);
-      const canvas = await worker.toCanvas().get("canvas");
-      const pdf = await worker.toPdf().get("pdf");
-      const pageW = pdf.internal.pageSize.getWidth();
-      const pageH = pdf.internal.pageSize.getHeight();
-      const ratio = Math.min(pageW / canvas.width, pageH / canvas.height);
-      const imgW = canvas.width * ratio;
-      const imgH = canvas.height * ratio;
-      pdf.addImage(canvas.toDataURL("image/jpeg", 0.98), "JPEG", (pageW - imgW) / 2, 0, imgW, imgH);
-      pdf.save("admission-form.pdf");
+      await downloadElementAsPdf(printRef.current, {
+        filename: "admission-form.pdf",
+        orientation: "portrait",
+        width: 794,
+      });
       toast.success("ভর্তি ফরমের PDF ডাউনলোড হয়েছে।");
-    } catch {
-      toast.error("PDF তৈরি করা যায়নি। আবার চেষ্টা করুন।");
+    } catch (e) {
+      toast.error(`PDF তৈরি করা যায়নি। ${e?.message || "আবার চেষ্টা করুন।"}`);
     } finally {
-      if (clone) clone.remove();
       setDownloading(false);
     }
   };

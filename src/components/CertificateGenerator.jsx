@@ -7,6 +7,7 @@ import { authClient } from "@/lib/auth-client";
 import { PageLoader, Spinner } from "@/components/Loader";
 import { toastInfo } from "@/lib/toast";
 import DpeWatermark from "@/components/DpeWatermark";
+import { SCHOOL_LOGO } from "@/lib/schoolLogo";
 import {
   dateInWordsBn,
   formatDobBn,
@@ -130,7 +131,7 @@ function GovHeader({ title, showGradeTable = false, withLogo = false, withEmblem
         <div className="mt-3 flex items-center justify-center gap-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="https://rasheduzzaman1978.github.io/my-school-project/school_image/school-logo.png"
+            src={SCHOOL_LOGO}
             alt="বিদ্যালয়ের লোগো"
             className="h-[72px] w-[72px] shrink-0 rounded-full object-cover"
           />
@@ -163,14 +164,16 @@ function TransferHeader({ title }) {
   return (
     <div className="text-center">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="https://rasheduzzaman1978.github.io/my-school-project/school_image/school-logo.png"
-        alt="বিদ্যালয়ের লোগো"
-        className="mx-auto mb-2 h-16 w-16 rounded-full object-cover"
-      />
-      <h2 className="text-[26px] font-extrabold leading-snug text-green-900">
-        {SCHOOL}
-      </h2>
+      <div className="flex items-center justify-center gap-4">
+        <img
+          src={SCHOOL_LOGO}
+          alt="বিদ্যালয়ের লোগো"
+          className="h-[72px] w-[72px] shrink-0 rounded-full object-cover"
+        />
+        <h2 className="text-left text-[26px] font-extrabold leading-snug text-green-900">
+          {SCHOOL}
+        </h2>
+      </div>
       <p className="text-[15px]">{ADDRESS}</p>
       <p className="text-[13px]">
         স্থাপিত: ১৯২৯ খ্রিষ্টাব্দ&nbsp;&nbsp;EMIS Code: 91115010701,

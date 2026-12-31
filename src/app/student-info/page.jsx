@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { SCHOOL_LOGO } from "@/lib/schoolLogo";
 
 import { authClient } from "@/lib/auth-client";
 import StudentExcelTools from "@/components/StudentExcelTools";
@@ -1173,7 +1174,7 @@ export default function StudentInfoPage() {
       <div className="mb-3 flex items-center justify-center gap-4 border-b-2 border-[#1a7a4a] pb-3 text-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="https://rasheduzzaman1978.github.io/my-school-project/school_image/school-logo.png"
+          src={SCHOOL_LOGO}
           alt="বিদ্যালয়ের লোগো"
           className="h-20 w-20 shrink-0 object-contain"
         />

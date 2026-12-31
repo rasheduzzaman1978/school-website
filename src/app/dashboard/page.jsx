@@ -129,6 +129,9 @@ export default function DashboardPage() {
         {me.role === "pending" && "অনুমোদনের অপেক্ষায়"}
         {me.role === "disabled" && "অ্যাকাউন্ট বন্ধ"}
       </h1>
+      {me.role === "student" && student?.profile?.name && (
+        <p className="mt-2 font-medium text-emerald-50">স্বাগতম, {student.profile.name}</p>
+      )}
       {me.user && (
         <p className="mt-2 font-medium text-emerald-50">
           স্বাগতম, {me.user.name}
@@ -235,9 +238,9 @@ export default function DashboardPage() {
             <div className="flex flex-wrap items-center gap-5 rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.04]">
               {student.profile.photo ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={student.profile.photo} alt="শিক্ষার্থীর ছবি" className="h-28 w-24 rounded-lg object-cover" />
+                <img src={student.profile.photo} alt="শিক্ষার্থীর ছবি" className="h-40 w-32 shrink-0 rounded-2xl object-cover shadow-lg ring-4 ring-emerald-500/70 ring-offset-2" />
               ) : (
-                <div className="flex h-28 w-24 items-center justify-center rounded-lg bg-slate-100 text-4xl">👤</div>
+                <div className="flex h-40 w-32 shrink-0 flex-col items-center justify-center gap-2 rounded-2xl bg-slate-100 text-5xl ring-4 ring-slate-200 ring-offset-2 dark:bg-white/10"><span>👤</span><span className="text-xs font-medium text-slate-500 dark:text-zinc-400">ছবি দেওয়া হয়নি</span></div>
               )}
               <div className="text-slate-800 dark:text-zinc-200">
                 <p className="text-2xl font-bold">{student.profile.name}</p>

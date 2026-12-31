@@ -5,7 +5,7 @@ import Link from "next/link";
 import { toast } from "react-toastify";
 import AdmissionFormPrint from "@/components/AdmissionFormPrint";
 import { CLASS_OPTIONS } from "@/lib/classes";
-import { normalizeDigits } from "@/lib/studentId";
+import { mobileError, normalizeMobile } from "@/lib/mobile";
 
 const API_URL = "https://goyhatta-gps-server.onrender.com";
 const BLOOD = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
@@ -28,11 +28,15 @@ const Star = () => <span className="text-red-600"> *</span>;
 
 // Field must live OUTSIDE the page component: defining it inside made React
 // remount every input on each keystroke, losing focus after one character.
-function Field({ label, k, required, type = "text", placeholder, form, set }) {
+function Field({ label, k, required, type = "text", placeholder, form, set, mobile = false }) {
+  const err = mobile ? mobileError(form[k]) : "";
   return (
     <div>
       <label className={labelCls}>{label}{required && <Star />}</label>
-      <input type={type} value={form[k]} onChange={set(k)} placeholder={placeholder} className={inputCls} />
+      <input type={type} value={form[k]} onChange={set(k)} placeholder={placeholder}
+        inputMode={mobile ? "tel" : undefined} maxLength={mobile ? 15 : undefined}
+        className={`${inputCls} ${err ? "border-red-500 focus:border-red-500" : ""}`} />
+      {err && <p className="mt-1 text-xs font-semibold text-red-600">{err}</p>}
     </div>
   );
 }
@@ -56,9 +60,10 @@ export default function AdmissionApplyPage() {
     if (!form.classApplying) return "ভর্তির শ্রেণি বাছাই করুন";
     if (!form.fatherName.trim()) return "পিতার নাম দিন";
     if (!form.motherName.trim()) return "মাতার নাম দিন";
-    const mobile = normalizeDigits(form.motherMobile || form.fatherMobile).replace(/[\s-]/g, "");
-    if (!mobile) return "মায়ের অথবা বাবার মোবাইল নম্বর দিন";
-    if (!/^01[3-9]\d{8}$/.test(mobile)) return "সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (বাংলা বা ইংরেজি সংখ্যায়)";
+    if (!form.motherMobile.trim() && !form.fatherMobile.trim())
+      return "মায়ের অথবা বাবার মোবাইল নম্বর দিন";
+    const mErr = mobileError(form.motherMobile) || mobileError(form.fatherMobile);
+    if (mErr) return mErr;
     return "";
   };
 
@@ -70,7 +75,11 @@ export default function AdmissionApplyPage() {
       const res = await fetch(`${API_URL}/admission-applications`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(effective),
+        body: JSON.stringify({
+          ...effective,
+          motherMobile: normalizeMobile(effective.motherMobile),
+          fatherMobile: normalizeMobile(effective.fatherMobile),
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.message || "আবেদন জমা দেওয়া যায়নি");
@@ -190,8 +199,8 @@ export default function AdmissionApplyPage() {
               <Field form={form} set={set} label="মাতার আইডি নম্বর" k="motherNid" />
               <Field form={form} set={set} label="অভিভাবকের নাম (পিতার অবর্তমানে)" k="guardianName" />
               <Field form={form} set={set} label="অভিভাবকের সঙ্গে সম্পর্ক" k="guardianRelation" />
-              <Field form={form} set={set} label="মায়ের মোবাইল নম্বর (নগদ/বিকাশ/রকেট একাউন্ট করা)" k="motherMobile" placeholder="01XXXXXXXXX" />
-              <Field form={form} set={set} label="বাবার মোবাইল নম্বর" k="fatherMobile" placeholder="01XXXXXXXXX" />
+              <Field form={form} set={set} mobile label="মায়ের মোবাইল নম্বর (নগদ/বিকাশ/রকেট একাউন্ট করা)" k="motherMobile" placeholder="০১৭১৬৬৫১৯৪৬" />
+              <Field form={form} set={set} mobile label="বাবার মোবাইল নম্বর" k="fatherMobile" placeholder="০১৭১৬৬৫১৯৪৬" />
             </div>
 
             <h2 className="border-b pb-1 font-bold text-green-800 dark:text-green-300">স্থায়ী ঠিকানা</h2>

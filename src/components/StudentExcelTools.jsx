@@ -16,6 +16,7 @@ import {
   isValidStudentId,
   normalizeDigits,
   normalizeGender,
+  mobileError,
   normalizeMobile,
   statusLabel,
   toBengaliDigits,
@@ -163,6 +164,10 @@ export default function StudentExcelTools({ students, exportStudents, onImported
                 : "সঠিক আইডি নেই (যেমন: ২০২৬০০০১ বা শর্টহ্যান্ড ২৬১)"
             );
           if (!name) errors.push("নাম নেই");
+          const fMobileErr = mobileError(pick(r, HEADERS.fatherMobile));
+          if (fMobileErr) errors.push(`পিতার মোবাইল: ${fMobileErr}`);
+          const mMobileErr = mobileError(pick(r, HEADERS.motherMobile));
+          if (mMobileErr) errors.push(`মাতার মোবাইল: ${mMobileErr}`);
           if (!CLASSES.includes(cls)) errors.push("সঠিক শ্রেণি নেই");
           const studentId = canonicalStudentId(rawId);
           const existing = byId.get(studentId);

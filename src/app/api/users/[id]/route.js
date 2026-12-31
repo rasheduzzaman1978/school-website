@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/session-role";
 import { normalizeMobile, isValidMobile, MOBILE_ERROR_MESSAGE } from "@/lib/mobile";
+import { resolveRole } from "@/lib/roles";
 
 export const dynamic = "force-dynamic";
 
@@ -81,4 +82,45 @@ export async function PATCH(request, { params }) {
     await authDb.collection("session").deleteMany({ userId: target.id || id });
   }
   return NextResponse.json({ success: true, message: "হালনাগাদ হয়েছে।" });
+}
+
+// ব্যবহারকারী স্থায়ীভাবে মোছা — শুধু Admin। নিজেকে বা শেষ Admin-কে মোছা যাবে না।
+export async function DELETE(request, { params }) {
+  const { user: admin, error } = await requireRole(request, ["admin"]);
+  if (error) return error;
+  const { id } = await params;
+  if (id === admin.id) {
+    return NextResponse.json(
+      { success: false, message: "নিজের অ্যাকাউন্ট নিজে মোছা যাবে না।" },
+      { status: 400 }
+    );
+  }
+  const { authDb } = await import("@/lib/auth");
+  const target = await authDb
+    .collection("user")
+    .findOne({ $or: [{ id }, { _id: id }] });
+  if (!target) {
+    return NextResponse.json(
+      { success: false, message: "ব্যবহারকারী পাওয়া যায়নি।" },
+      { status: 404 }
+    );
+  }
+  if (resolveRole(target) === "admin") {
+    const all = await authDb.collection("user").find({}).toArray();
+    const adminCount = all.filter((u) => resolveRole(u) === "admin").length;
+    if (adminCount <= 1) {
+      return NextResponse.json(
+        { success: false, message: "শেষ Admin-কে মোছা যাবে না। আগে আরেকজনকে Admin করুন।" },
+        { status: 400 }
+      );
+    }
+  }
+  const userId = target.id || id;
+  await authDb.collection("session").deleteMany({ userId });
+  await authDb.collection("account").deleteMany({ userId });
+  await authDb.collection("user").deleteOne({ _id: target._id });
+  return NextResponse.json({
+    success: true,
+    message: `${target.name}-এর অ্যাকাউন্ট স্থায়ীভাবে মুছে ফেলা হয়েছে।`,
+  });
 }

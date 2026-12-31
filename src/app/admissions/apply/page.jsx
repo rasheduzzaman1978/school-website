@@ -26,6 +26,17 @@ const inputCls =
 const labelCls = "mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-200";
 const Star = () => <span className="text-red-600"> *</span>;
 
+// Field must live OUTSIDE the page component: defining it inside made React
+// remount every input on each keystroke, losing focus after one character.
+function Field({ label, k, required, type = "text", placeholder, form, set }) {
+  return (
+    <div>
+      <label className={labelCls}>{label}{required && <Star />}</label>
+      <input type={type} value={form[k]} onChange={set(k)} placeholder={placeholder} className={inputCls} />
+    </div>
+  );
+}
+
 export default function AdmissionApplyPage() {
   const [form, setForm] = useState(initial);
   const [sameAddress, setSameAddress] = useState(false);
@@ -109,13 +120,6 @@ export default function AdmissionApplyPage() {
     }
   };
 
-  const Field = ({ label, k, required, type = "text", placeholder }) => (
-    <div>
-      <label className={labelCls}>{label}{required && <Star />}</label>
-      <input type={type} value={form[k]} onChange={set(k)} placeholder={placeholder} className={inputCls} />
-    </div>
-  );
-
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-10 dark:bg-[#020817]">
       <div className="mx-auto max-w-4xl">
@@ -135,7 +139,7 @@ export default function AdmissionApplyPage() {
 
           <div className="mt-6 space-y-6 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900 md:p-7">
             <div className="grid gap-4 sm:grid-cols-3">
-              <Field label="তারিখ" k="applicationDate" type="date" />
+              <Field form={form} set={set} label="তারিখ" k="applicationDate" type="date" />
               <div>
                 <label className={labelCls}>ভর্তির শ্রেণি<Star /></label>
                 <select value={form.classApplying} onChange={set("classApplying")} className={inputCls}>
@@ -154,11 +158,11 @@ export default function AdmissionApplyPage() {
 
             <h2 className="border-b pb-1 font-bold text-green-800 dark:text-green-300">শিক্ষার্থীর তথ্য</h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="ছাত্র/ছাত্রীর নাম (বাংলায়)" k="studentNameBn" required />
-              <Field label="ছাত্র/ছাত্রীর নাম (ইংরেজিতে)" k="studentNameEn" />
-              <Field label="ভাই-বোনের সংখ্যা" k="siblingsCount" placeholder="যেমন: ২" />
-              <Field label="জন্ম তারিখ" k="dateOfBirth" type="date" />
-              <Field label="জন্ম নিবন্ধন নম্বর" k="birthRegistrationNo" />
+              <Field form={form} set={set} label="ছাত্র/ছাত্রীর নাম (বাংলায়)" k="studentNameBn" required />
+              <Field form={form} set={set} label="ছাত্র/ছাত্রীর নাম (ইংরেজিতে)" k="studentNameEn" />
+              <Field form={form} set={set} label="ভাই-বোনের সংখ্যা" k="siblingsCount" placeholder="যেমন: ২" />
+              <Field form={form} set={set} label="জন্ম তারিখ" k="dateOfBirth" type="date" />
+              <Field form={form} set={set} label="জন্ম নিবন্ধন নম্বর" k="birthRegistrationNo" />
               <div>
                 <label className={labelCls}>রক্তের গ্রুপ</label>
                 <select value={form.bloodGroup} onChange={set("bloodGroup")} className={inputCls}>
@@ -166,7 +170,7 @@ export default function AdmissionApplyPage() {
                   {BLOOD.map((b) => <option key={b} value={b}>{b}</option>)}
                 </select>
               </div>
-              <Field label="পূর্বের বিদ্যালয়ের নাম (যদি থাকে)" k="previousSchool" />
+              <Field form={form} set={set} label="পূর্বের বিদ্যালয়ের নাম (যদি থাকে)" k="previousSchool" />
               <div>
                 <label className={labelCls}>শিক্ষার্থীর ছবি (প্রিন্ট/PDF-এর জন্য)</label>
                 <input type="file" accept="image/*" className={inputCls}
@@ -180,22 +184,22 @@ export default function AdmissionApplyPage() {
 
             <h2 className="border-b pb-1 font-bold text-green-800 dark:text-green-300">পিতা-মাতা ও অভিভাবক</h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="পিতার নাম" k="fatherName" required />
-              <Field label="পিতার আইডি নম্বর" k="fatherNid" />
-              <Field label="মাতার নাম" k="motherName" required />
-              <Field label="মাতার আইডি নম্বর" k="motherNid" />
-              <Field label="অভিভাবকের নাম (পিতার অবর্তমানে)" k="guardianName" />
-              <Field label="অভিভাবকের সঙ্গে সম্পর্ক" k="guardianRelation" />
-              <Field label="মায়ের মোবাইল নম্বর (নগদ/বিকাশ/রকেট একাউন্ট করা)" k="motherMobile" placeholder="01XXXXXXXXX" />
-              <Field label="বাবার মোবাইল নম্বর" k="fatherMobile" placeholder="01XXXXXXXXX" />
+              <Field form={form} set={set} label="পিতার নাম" k="fatherName" required />
+              <Field form={form} set={set} label="পিতার আইডি নম্বর" k="fatherNid" />
+              <Field form={form} set={set} label="মাতার নাম" k="motherName" required />
+              <Field form={form} set={set} label="মাতার আইডি নম্বর" k="motherNid" />
+              <Field form={form} set={set} label="অভিভাবকের নাম (পিতার অবর্তমানে)" k="guardianName" />
+              <Field form={form} set={set} label="অভিভাবকের সঙ্গে সম্পর্ক" k="guardianRelation" />
+              <Field form={form} set={set} label="মায়ের মোবাইল নম্বর (নগদ/বিকাশ/রকেট একাউন্ট করা)" k="motherMobile" placeholder="01XXXXXXXXX" />
+              <Field form={form} set={set} label="বাবার মোবাইল নম্বর" k="fatherMobile" placeholder="01XXXXXXXXX" />
             </div>
 
             <h2 className="border-b pb-1 font-bold text-green-800 dark:text-green-300">স্থায়ী ঠিকানা</h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="গ্রাম" k="permanentVillage" />
-              <Field label="ডাকঘর" k="permanentPostOffice" />
-              <Field label="উপজেলা" k="permanentUpazila" />
-              <Field label="জেলা" k="permanentDistrict" />
+              <Field form={form} set={set} label="গ্রাম" k="permanentVillage" />
+              <Field form={form} set={set} label="ডাকঘর" k="permanentPostOffice" />
+              <Field form={form} set={set} label="উপজেলা" k="permanentUpazila" />
+              <Field form={form} set={set} label="জেলা" k="permanentDistrict" />
             </div>
 
             <h2 className="border-b pb-1 font-bold text-green-800 dark:text-green-300">বর্তমান ঠিকানা</h2>
@@ -205,10 +209,10 @@ export default function AdmissionApplyPage() {
             </label>
             {!sameAddress && (
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="গ্রাম" k="currentVillage" />
-                <Field label="ডাকঘর" k="currentPostOffice" />
-                <Field label="উপজেলা" k="currentUpazila" />
-                <Field label="জেলা" k="currentDistrict" />
+                <Field form={form} set={set} label="গ্রাম" k="currentVillage" />
+                <Field form={form} set={set} label="ডাকঘর" k="currentPostOffice" />
+                <Field form={form} set={set} label="উপজেলা" k="currentUpazila" />
+                <Field form={form} set={set} label="জেলা" k="currentDistrict" />
               </div>
             )}
 

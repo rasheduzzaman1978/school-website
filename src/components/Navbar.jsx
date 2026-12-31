@@ -41,11 +41,24 @@ export default function CustomNavbar() {
   const role = resolveRole(user);
   // শিক্ষার্থীর পিন লগইন (কুকি) — মেনুতে ড্যাশবোর্ড দেখানোর জন্য
   const [studentSession, setStudentSession] = useState(false);
+  const [studentProfile, setStudentProfile] = useState(null);
   useEffect(() => {
     if (user) return;
     fetch("/api/me", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setStudentSession(d?.role === "student"))
+      .then((d) => {
+        const isStudent = d?.role === "student";
+        setStudentSession(isStudent);
+        if (isStudent) {
+          // নিজের ছবি/নাম শুধু নিজের সেশনেই আসে
+          fetch("/api/student/me", { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((s) => setStudentProfile(s?.profile || null))
+            .catch(() => {});
+        } else {
+          setStudentProfile(null);
+        }
+      })
       .catch(() => {});
   }, [user, pathname]);
 
@@ -151,6 +164,7 @@ export default function CustomNavbar() {
       await authClient.signOut();
       await fetch("/api/student-pin/logout", { method: "POST" }).catch(() => {});
       setStudentSession(false);
+      setStudentProfile(null);
       setIsMenuOpen(false);
       router.refresh();
     } catch (error) {
@@ -441,18 +455,18 @@ export default function CustomNavbar() {
                   <Avatar className="cursor-pointer ring-2 ring-green-500">
 
                     <Avatar.Image
-                      src={user?.image}
-                      alt={user?.name || "শিক্ষার্থী"}
+                      src={user?.image || studentProfile?.photo || undefined}
+                      alt={user?.name || studentProfile?.name || "শিক্ষার্থী"}
                     />
 
                     <Avatar.Fallback>
-                      {user?.name?.charAt(0) || "শি"}
+                      {(user?.name || studentProfile?.name)?.charAt(0) || "শি"}
                     </Avatar.Fallback>
 
                   </Avatar>
 
                   <span className="hidden lg:block text-sm text-slate-900 dark:text-white font-medium">
-                    {user?.name || "শিক্ষার্থী"}
+                    {user?.name || studentProfile?.name || "শিক্ষার্থী"}
                   </span>
 
                   <Button
@@ -694,18 +708,18 @@ export default function CustomNavbar() {
                     <Avatar className="ring-2 ring-green-500">
 
                       <Avatar.Image
-                        src={user?.image}
-                        alt={user?.name || "শিক্ষার্থী"}
+                        src={user?.image || studentProfile?.photo || undefined}
+                        alt={user?.name || studentProfile?.name || "শিক্ষার্থী"}
                       />
 
                       <Avatar.Fallback>
-                        {user?.name?.charAt(0) || "শি"}
+                        {(user?.name || studentProfile?.name)?.charAt(0) || "শি"}
                       </Avatar.Fallback>
 
                     </Avatar>
 
                     <span className="text-sm font-medium">
-                      {user?.name}
+                      {user?.name || studentProfile?.name || "শিক্ষার্থী"}
                     </span>
 
                   </div>

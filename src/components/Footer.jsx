@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import {
   FaFacebookF,
@@ -9,6 +8,7 @@ import {
   FaGlobe,
 } from "react-icons/fa";
 import { FaWhatsapp } from "react-icons/fa6";
+import { SCHOOL_BANNER } from "@/lib/schoolBanner";
 
 export default function Footer() {
   const quickLinks = [
@@ -53,28 +53,13 @@ export default function Footer() {
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
           {/* ১. ব্র্যান্ড */}
           <div>
-            <div className="flex items-center gap-3">
-              <Image
-                src="https://rasheduzzaman1978.github.io/my-school-project/school_image/school-logo.png"
-                alt="বিদ্যালয়ের লোগো"
-                width={56}
-                height={56}
-                className="rounded-full border-2 border-yellow-400"
-              />
-              <h3 className="text-lg font-bold leading-snug text-slate-900 dark:text-white">
-                গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়
-              </h3>
+            <div className="rounded-2xl bg-white p-2 shadow-sm">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" className="w-full object-contain" />
             </div>
             <p className="mt-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300 md:text-base">
               শৃঙ্খলা, নৈতিকতা ও মানসম্মত প্রাথমিক শিক্ষার অঙ্গীকারে নিবেদিত
               একটি আদর্শ বিদ্যাপীঠ।
-            </p>
-            <p className="mt-3 flex items-start gap-2 text-sm text-slate-600 dark:text-slate-300">
-              <FaMapMarkerAlt className="mt-1 shrink-0 text-blue-600" />
-              <span>
-                গ্রামঃ পারকুল, ডাকঘরঃ গয়হাট্টা-৬৭৬২, উপজেলাঃ উল্লাপাড়া,
-                জেলাঃ সিরাজগঞ্জ।
-              </span>
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <a

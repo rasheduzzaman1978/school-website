@@ -243,7 +243,7 @@ export default function HomeSections() {
             {/* বাণীর লেখা প্রয়োজনে এখানে সম্পাদনা করুন */}
             <div className="text-slate-600 dark:text-slate-300">
               <p className="mb-4 text-4xl leading-none text-green-500">“</p>
-              <p className="leading-relaxed">
+              <p className="text-justify leading-relaxed">
                 প্রিয় শিক্ষার্থী, অভিভাবক ও শুভানুধ্যায়ী—আমাদের বিদ্যালয়ে
                 আপনাদের স্বাগতম। প্রতিটি শিশুর মাঝে লুকিয়ে আছে অসীম
                 সম্ভাবনা; যত্ন, শৃঙ্খলা ও আনন্দময় পরিবেশে সেই সম্ভাবনাকে
@@ -251,7 +251,7 @@ export default function HomeSections() {
                 সম্মিলিত প্রচেষ্টায় আমরা গড়ে তুলতে চাই জ্ঞানী, নৈতিক ও
                 মানবিক প্রজন্ম।
               </p>
-              <p className="mt-4 leading-relaxed">
+              <p className="mt-4 text-justify leading-relaxed">
                 আপনাদের সন্তানের শিক্ষাজীবনের এই যাত্রায় পাশে থাকতে পেরে
                 আমরা গর্বিত। সবার সহযোগিতা ও দোয়া কামনা করি।
               </p>
@@ -284,7 +284,7 @@ export default function HomeSections() {
                   <h3 className="mb-2 font-extrabold leading-snug text-slate-800 dark:text-slate-100">
                     {notice.title}
                   </h3>
-                  <p className="flex-1 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                  <p className="flex-1 text-justify text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                     {notice.content}
                   </p>
                   <Link
@@ -341,7 +341,7 @@ export default function HomeSections() {
               <h3 className="mt-3 text-2xl font-extrabold text-slate-800 dark:text-slate-100">
                 হৈমন্তী ইভানা
               </h3>
-              <p className="mt-2 leading-relaxed text-slate-600 dark:text-slate-300">
+              <p className="mt-2 text-justify leading-relaxed text-slate-600 dark:text-slate-300">
                 ২০২৫ সালের মেডিকেল কলেজে ভর্তি পরীক্ষার ফলাফলের ভিত্তিতে
                 নির্বাচিত আমাদের বিদ্যালয়ের কৃতি শিক্ষার্থী। তার এই সাফল্য
                 বর্তমান শিক্ষার্থীদের জন্য অনুপ্রেরণা।
@@ -397,7 +397,7 @@ export default function HomeSections() {
                 <h3 className="text-2xl font-extrabold text-slate-800 dark:text-slate-100">
                   বিদ্যালয় ক্যাম্পাস ভিডিও
                 </h3>
-                <p className="mt-2 leading-relaxed text-slate-600 dark:text-slate-300">
+                <p className="mt-2 text-justify leading-relaxed text-slate-600 dark:text-slate-300">
                   আমাদের বিদ্যালয় প্রাঙ্গণ ও শ্রেণিকক্ষের ঝলক দেখুন ভিডিওতে।
                   আরও ভিডিও দেখতে ভিডিও গ্যালারিতে যান।
                 </p>

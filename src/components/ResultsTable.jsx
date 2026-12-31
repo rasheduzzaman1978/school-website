@@ -11,7 +11,7 @@ import {
   FaTrashAlt,
   FaTrophy,
 } from "react-icons/fa";
-import { SCHOOL_LOGO } from "@/lib/schoolLogo";
+import { SCHOOL_BANNER } from "@/lib/schoolBanner";
 import { downloadElementAsPdf } from "@/lib/downloadPdf";
 
 import {
@@ -673,24 +673,7 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
       <div ref={printRef} className="results-print hidden print:block" style={{ fontFamily: "inherit" }}>
         <div style={{ textAlign: "center", padding: "8mm 10mm 0" }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "14px" }}>
-            <img
-              src={SCHOOL_LOGO}
-              alt="বিদ্যালয়ের লোগো"
-              width={72}
-              height={72}
-              style={{ borderRadius: "9999px", flexShrink: 0 }}
-            />
-            <h1 style={{ color: "#166534", fontSize: "26px", fontWeight: 800, margin: "4px 0" }}>
-              গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়
-            </h1>
-          </div>
-          <p style={{ fontSize: "13px", margin: 0 }}>
-            গ্রাম: পারকুল, ডাকঘর: গয়হাট্টা-৬৭৬২, উল্লাপাড়া, সিরাজগঞ্জ।
-          </p>
-          <p style={{ fontSize: "13px", margin: 0 }}>
-            স্থাপিত: ১৯২৯ খ্রিষ্টাব্দ | EMIS Code: 91115010701 | ইমেইল: ggps1929@gmail.com
-          </p>
+          <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" style={{ width: "100%", maxWidth: "820px", display: "block", margin: "0 auto", printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }} />
           <div style={{ borderTop: "3px solid #166534", marginTop: "8px" }} />
           <h2 style={{ fontSize: "17px", fontWeight: 700, margin: "10px 0 2px" }}>
             ফলাফলের তালিকা — {printTitle}

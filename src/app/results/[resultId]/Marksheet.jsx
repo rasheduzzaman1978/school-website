@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -11,6 +11,8 @@ import {
 } from "@/lib/studentId";
 import { classDisplayLabel } from "@/lib/classes";
 import DpeWatermark from "@/components/DpeWatermark";
+import { toastSuccess, toastError } from "@/lib/toast";
+import { ButtonSpinner } from "@/components/Loader";
 
 const EXAM_ORDER = [
   "১ম প্রান্তিক মূল্যায়ন",
@@ -53,7 +55,9 @@ const toBn = (value) => {
 };
 
 export default function Marksheet({ current, allResults }) {
-  const [view, setView] = useState("single"); // single | combined
+  const [view, setView] = useState("single"); // single | two | combined
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const printRef = useRef(null);
 
   const studentResults = useMemo(
     () =>
@@ -77,14 +81,15 @@ export default function Marksheet({ current, allResults }) {
   const isUpper = ["তৃতীয়", "চতুর্থ", "পঞ্চম"].includes(current.className);
   const subjectOrder = isUpper ? UPPER_ORDER : LOWER_ORDER;
 
-  // তিন পরীক্ষার সম্মিলিত মেধাক্রম: একই শ্রেণি, শাখা ও শিক্ষাবর্ষে
-  // যাদের তিন পরীক্ষারই ফলাফল আছে, তাদের সর্বমোটের ভিত্তিতে
-  const combined = useMemo(() => {
+  // সম্মিলিত মেধাক্রম: একই শ্রেণি, শাখা ও শিক্ষাবর্ষে যাদের
+  // নির্দিষ্ট পরীক্ষাগুলোর সব ফলাফল আছে, তাদের সর্বমোটের ভিত্তিতে
+  const computeCombined = (exams) => {
     const group = allResults.filter(
       (r) =>
         r.className === current.className &&
         r.section === current.section &&
-        String(r.academicYear) === String(current.academicYear)
+        String(r.academicYear) === String(current.academicYear) &&
+        exams.includes(r.examName)
     );
     const totalsByStudent = new Map();
     for (const r of group) {
@@ -99,24 +104,86 @@ export default function Marksheet({ current, allResults }) {
       }
     }
     const complete = [...totalsByStudent.entries()]
-      .filter(([, v]) => v.exams.size === EXAM_ORDER.length)
+      .filter(([, v]) => v.exams.size === exams.length)
       .map(([studentId, v]) => ({ studentId, sum: v.sum }))
       .sort((a, b) => b.sum - a.sum);
-
     const mine = complete.find(
-      (s) => s.studentId === canonicalStudentId(current.studentId)
+      (st) => st.studentId === canonicalStudentId(current.studentId)
     );
     if (!mine) return { total: null, position: null, count: complete.length };
-    const position =
-      complete.findIndex((s) => s.sum === mine.sum) + 1;
+    const position = complete.findIndex((st) => st.sum === mine.sum) + 1;
     return { total: mine.sum, position, count: complete.length };
-  }, [allResults, current]);
+  };
+
+  const viewExams =
+    view === "two" ? EXAM_ORDER.slice(0, 2) : EXAM_ORDER;
+  const combined = useMemo(
+    () => computeCombined(viewExams),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [allResults, current, view]
+  );
+
+  const handleDownloadPdf = async () => {
+    if (downloadingPdf || !printRef.current) return;
+    setDownloadingPdf(true);
+    let clone = null;
+    try {
+      const html2pdf = (await import("html2pdf.js")).default;
+      clone = printRef.current.cloneNode(true);
+      clone.style.position = "absolute";
+      clone.style.left = "-9999px";
+      clone.style.top = "0";
+      clone.style.width = "794px";
+      clone.style.background = "#ffffff";
+      clone.style.color = "#000000";
+      clone.style.overflow = "visible";
+      document.body.appendChild(clone);
+      const worker = html2pdf()
+        .set({
+          margin: 0,
+          image: { type: "jpeg", quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
+          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        })
+        .from(clone);
+      const canvas = await worker.toCanvas().get("canvas");
+      const pdf = await worker.toPdf().get("pdf");
+      const pageW = pdf.internal.pageSize.getWidth();
+      const pageH = pdf.internal.pageSize.getHeight();
+      const ratio = Math.min(pageW / canvas.width, pageH / canvas.height);
+      const imgW = canvas.width * ratio;
+      const imgH = canvas.height * ratio;
+      pdf.addImage(
+        canvas.toDataURL("image/jpeg", 0.98),
+        "JPEG",
+        (pageW - imgW) / 2,
+        0,
+        imgW,
+        imgH
+      );
+      const viewLabel =
+        view === "single"
+          ? current.examName
+          : view === "two"
+            ? "দুই-পরীক্ষা-একত্রে"
+            : "তিন-পরীক্ষা-একত্রে";
+      pdf.save(
+        `marksheet-${canonicalStudentId(current.studentId) || "student"}-${viewLabel}.pdf`
+      );
+      toastSuccess("নম্বরপত্রের PDF ডাউনলোড হয়েছে।");
+    } catch {
+      toastError("PDF তৈরি করা যায়নি। আবার চেষ্টা করুন।");
+    } finally {
+      if (clone) clone.remove();
+      setDownloadingPdf(false);
+    }
+  };
 
   const roll =
     current.roll !== undefined && current.roll !== null && current.roll !== ""
       ? current.roll
       : normalizeStudentId(current.studentId)?.slice(4) || "";
-  const hasAllExams = EXAM_ORDER.every((exam) => byExam[exam]);
+  const hasAllExams = viewExams.every((exam) => byExam[exam]);
 
   const cell =
     "border border-slate-400 px-3 py-2 text-center dark:border-slate-600 print:border-slate-400 print:px-2 print:py-1";
@@ -145,6 +212,16 @@ export default function Marksheet({ current, allResults }) {
             শুধু এই পরীক্ষা
           </button>
           <button
+            onClick={() => setView("two")}
+            className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
+              view === "two"
+                ? "bg-green-700 text-white"
+                : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
+            }`}
+          >
+            দুই পরীক্ষা একত্রে
+          </button>
+          <button
             onClick={() => setView("combined")}
             className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
               view === "combined"
@@ -160,16 +237,25 @@ export default function Marksheet({ current, allResults }) {
           >
             🖨️ প্রিন্ট করুন
           </button>
+          <button
+            onClick={handleDownloadPdf}
+            disabled={downloadingPdf}
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
+          >
+            {downloadingPdf ? <ButtonSpinner /> : null}
+            ⬇️ ডাউনলোড করুন
+          </button>
         </div>
       </div>
 
       {/* নম্বরপত্র */}
       <div
         id="print-area"
-        className="relative overflow-hidden rounded-2xl border border-slate-300 bg-white p-6 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-[#04122d] dark:text-white sm:p-10 print:rounded-none print:border-0 print:bg-white print:px-[10mm] print:pb-[6mm] print:pt-[6mm] print:text-black print:shadow-none"
+        ref={printRef}
+        className="relative overflow-x-auto print:overflow-hidden rounded-2xl border border-slate-300 bg-white p-6 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-[#04122d] dark:text-white sm:p-10 print:rounded-none print:border-0 print:bg-white print:px-[10mm] print:pb-[6mm] print:pt-[6mm] print:text-black print:shadow-none"
       >
         <DpeWatermark />
-        <div className="relative z-10">
+        <div className="relative z-10 min-w-[640px] print:min-w-0">
         {/* হেডার */}
         <div className="flex items-center gap-4 text-left">
           <Image
@@ -202,7 +288,7 @@ export default function Marksheet({ current, allResults }) {
           <p className="mt-2 font-semibold text-red-600 print:mt-1.5 print:text-sm">
             {view === "single"
               ? `${current.examName} • ${toBn(current.academicYear)}`
-              : `১ম প্রান্তিক মূল্যায়ন + ২য় প্রান্তিক মূল্যায়ন + চূড়ান্ত মূল্যায়ন • ${toBn(current.academicYear)}`}
+              : `${viewExams.join(" + ")} • ${toBn(current.academicYear)}`}
           </p>
         </div>
 
@@ -280,7 +366,7 @@ export default function Marksheet({ current, allResults }) {
               <thead>
                 <tr>
                   <th className={labelCell}>বিষয়সমূহ</th>
-                  {EXAM_ORDER.map((exam) => (
+                  {viewExams.map((exam) => (
                     <th key={exam} className={labelCell}>
                       {exam}
                     </th>
@@ -293,7 +379,7 @@ export default function Marksheet({ current, allResults }) {
                     <td className={`${cell} text-left`}>
                       {SUBJECT_LABELS[subject]}
                     </td>
-                    {EXAM_ORDER.map((exam) => (
+                    {viewExams.map((exam) => (
                       <td key={exam} className={cell}>
                         {toBn(byExam[exam]?.subjects?.[subject] ?? "—")}
                       </td>
@@ -302,7 +388,7 @@ export default function Marksheet({ current, allResults }) {
                 ))}
                 <tr className="font-bold">
                   <td className={`${cell} text-left`}>মোট</td>
-                  {EXAM_ORDER.map((exam) => (
+                  {viewExams.map((exam) => (
                     <td key={exam} className={cell}>
                       {toBn(byExam[exam]?.total ?? "—")}
                     </td>
@@ -310,7 +396,7 @@ export default function Marksheet({ current, allResults }) {
                 </tr>
                 <tr className="font-bold">
                   <td className={`${cell} text-left`}>বর্তমান অবস্থান</td>
-                  {EXAM_ORDER.map((exam) => (
+                  {viewExams.map((exam) => (
                     <td key={exam} className={cell}>
                       {toBn(byExam[exam]?.position ?? "—")}
                     </td>
@@ -318,11 +404,11 @@ export default function Marksheet({ current, allResults }) {
                 </tr>
                 <tr className="bg-green-50 font-bold dark:bg-green-900/30 print:bg-green-50">
                   <td className={`${cell} text-left`}>সর্বমোট</td>
-                  <td className={cell} colSpan={3}>
+                  <td className={cell} colSpan={viewExams.length}>
                     {combined.total !== null
                       ? toBn(combined.total)
                       : toBn(
-                          EXAM_ORDER.reduce(
+                          viewExams.reduce(
                             (sum, exam) =>
                               sum + (Number(byExam[exam]?.total) || 0),
                             0
@@ -334,7 +420,7 @@ export default function Marksheet({ current, allResults }) {
                   <td className={`${cell} text-left`}>
                     সম্মিলিত মেধাক্রম
                   </td>
-                  <td className={cell} colSpan={3}>
+                  <td className={cell} colSpan={viewExams.length}>
                     {combined.position !== null
                       ? toBn(combined.position)
                       : "—"}
@@ -344,8 +430,8 @@ export default function Marksheet({ current, allResults }) {
             </table>
             {!hasAllExams && (
               <p className="mt-3 text-center text-sm text-amber-600 print:hidden">
-                এই শিক্ষার্থীর তিন পরীক্ষার সব ফলাফল এখনো যোগ হয়নি, তাই
-                সম্মিলিত মেধাক্রম দেখানো যাচ্ছে না।
+                এই শিক্ষার্থীর {view === "two" ? "দুই" : "তিন"} পরীক্ষার সব
+                ফলাফল এখনো যোগ হয়নি, তাই সম্মিলিত মেধাক্রম দেখানো যাচ্ছে না।
               </p>
             )}
           </>

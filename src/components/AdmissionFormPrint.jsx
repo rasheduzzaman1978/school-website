@@ -1,10 +1,10 @@
 import DpeWatermark from "@/components/DpeWatermark";
+import { SCHOOL_LOGO } from "@/lib/schoolLogo";
 import { classDisplayLabel } from "@/lib/classes";
 import { toBengaliDigits } from "@/lib/studentId";
 import { formatDobBn } from "@/lib/bengaliDateWords";
 
-const LOGO =
-  "https://rasheduzzaman1978.github.io/my-school-project/school_image/school-logo.png";
+
 
 const bn = (v) => (v ? toBengaliDigits(v) : "—");
 const addr = (d, p) =>
@@ -45,7 +45,7 @@ export default function AdmissionFormPrint({ data = {}, photoUrl = "", reference
         <div className="relative">
           <div className="flex items-center justify-center gap-3 text-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={LOGO} alt="বিদ্যালয়ের লোগো" crossOrigin="anonymous" className="h-[68px] w-[68px] shrink-0 object-contain" />
+            <img src={SCHOOL_LOGO} alt="বিদ্যালয়ের লোগো" crossOrigin="anonymous" className="h-[68px] w-[68px] shrink-0 object-contain" />
             <div>
               <h1 className="text-[23px] font-extrabold leading-tight text-[#1a7a4a]">গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়</h1>
               <p>ডাকঘর: গয়হাট্টা, উপজেলা: উল্লাপাড়া, জেলা: সিরাজগঞ্জ।</p>

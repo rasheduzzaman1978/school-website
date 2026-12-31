@@ -11,6 +11,8 @@ import {
   FaTrashAlt,
   FaTrophy,
 } from "react-icons/fa";
+import { SCHOOL_LOGO } from "@/lib/schoolLogo";
+import { downloadElementAsPdf } from "@/lib/downloadPdf";
 
 import {
   STUDENT_ID_TOO_LONG_MESSAGE,
@@ -183,38 +185,16 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
   const handleDownloadPdf = async () => {
     if (downloadingPdf || filteredResults.length === 0) return;
     setDownloadingPdf(true);
-    let clone = null;
     try {
-      const html2pdf = (await import("html2pdf.js")).default;
-      clone = printRef.current.cloneNode(true);
-      clone.style.display = "block";
-      clone.style.position = "absolute";
-      clone.style.left = "-9999px";
-      clone.style.top = "0";
-      clone.style.width = "1123px";
-      clone.style.background = "#ffffff";
-      clone.style.color = "#000000";
-      document.body.appendChild(clone);
-      const worker = html2pdf().set({
-        margin: 0,
-        image: { type: "jpeg", quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
-        jsPDF: { unit: "mm", format: "a4", orientation: "landscape" },
-      }).from(clone);
-      const canvas = await worker.toCanvas().get("canvas");
-      const pdf = await worker.toPdf().get("pdf");
-      const pageW = pdf.internal.pageSize.getWidth();
-      const pageH = pdf.internal.pageSize.getHeight();
-      const ratio = Math.min(pageW / canvas.width, pageH / canvas.height);
-      const imgW = canvas.width * ratio;
-      const imgH = canvas.height * ratio;
-      pdf.addImage(canvas.toDataURL("image/jpeg", 0.98), "JPEG", (pageW - imgW) / 2, (pageH - imgH) / 2, imgW, imgH);
-      pdf.save("results.pdf");
+      await downloadElementAsPdf(printRef.current, {
+        filename: "results.pdf",
+        orientation: "landscape",
+        width: 1123,
+      });
       toastSuccess("ফলাফলের PDF ডাউনলোড হয়েছে।");
-    } catch {
-      toastError("PDF তৈরি করা যায়নি। আবার চেষ্টা করুন।");
+    } catch (e) {
+      toastError(`PDF তৈরি করা যায়নি। ${e?.message || "আবার চেষ্টা করুন।"}`);
     } finally {
-      if (clone) clone.remove();
       setDownloadingPdf(false);
     }
   };
@@ -693,17 +673,18 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
       <div ref={printRef} className="results-print hidden print:block" style={{ fontFamily: "inherit" }}>
         <div style={{ textAlign: "center", padding: "8mm 10mm 0" }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="https://rasheduzzaman1978.github.io/my-school-project/school_image/school-logo.png"
-            alt="বিদ্যালয়ের লোগো"
-            width={64}
-            height={64}
-            style={{ margin: "0 auto", borderRadius: "9999px" }}
-            crossOrigin="anonymous"
-          />
-          <h1 style={{ color: "#166534", fontSize: "26px", fontWeight: 800, margin: "4px 0" }}>
-            গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়
-          </h1>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "14px" }}>
+            <img
+              src={SCHOOL_LOGO}
+              alt="বিদ্যালয়ের লোগো"
+              width={72}
+              height={72}
+              style={{ borderRadius: "9999px", flexShrink: 0 }}
+            />
+            <h1 style={{ color: "#166534", fontSize: "26px", fontWeight: 800, margin: "4px 0" }}>
+              গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়
+            </h1>
+          </div>
           <p style={{ fontSize: "13px", margin: 0 }}>
             গ্রাম: পারকুল, ডাকঘর: গয়হাট্টা-৬৭৬২, উল্লাপাড়া, সিরাজগঞ্জ।
           </p>

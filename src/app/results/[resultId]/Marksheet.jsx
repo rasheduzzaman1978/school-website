@@ -11,6 +11,8 @@ import {
 } from "@/lib/studentId";
 import { classDisplayLabel } from "@/lib/classes";
 import DpeWatermark from "@/components/DpeWatermark";
+import { SCHOOL_LOGO } from "@/lib/schoolLogo";
+import { downloadElementAsPdf } from "@/lib/downloadPdf";
 import { toastSuccess, toastError } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/Loader";
 import { authClient } from "@/lib/auth-client";
@@ -163,55 +165,22 @@ export default function Marksheet({ current, allResults }) {
   const handleDownloadPdf = async () => {
     if (downloadingPdf || !printRef.current) return;
     setDownloadingPdf(true);
-    let clone = null;
     try {
-      const html2pdf = (await import("html2pdf.js")).default;
-      clone = printRef.current.cloneNode(true);
-      clone.style.position = "absolute";
-      clone.style.left = "-9999px";
-      clone.style.top = "0";
-      clone.style.width = "794px";
-      clone.style.background = "#ffffff";
-      clone.style.color = "#000000";
-      clone.style.overflow = "visible";
-      document.body.appendChild(clone);
-      const worker = html2pdf()
-        .set({
-          margin: 0,
-          image: { type: "jpeg", quality: 0.98 },
-          html2canvas: { scale: 2, useCORS: true, backgroundColor: "#ffffff" },
-          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-        })
-        .from(clone);
-      const canvas = await worker.toCanvas().get("canvas");
-      const pdf = await worker.toPdf().get("pdf");
-      const pageW = pdf.internal.pageSize.getWidth();
-      const pageH = pdf.internal.pageSize.getHeight();
-      const ratio = Math.min(pageW / canvas.width, pageH / canvas.height);
-      const imgW = canvas.width * ratio;
-      const imgH = canvas.height * ratio;
-      pdf.addImage(
-        canvas.toDataURL("image/jpeg", 0.98),
-        "JPEG",
-        (pageW - imgW) / 2,
-        0,
-        imgW,
-        imgH
-      );
       const viewLabel =
         view === "single"
           ? current.examName
           : view === "two"
             ? "দুই-পরীক্ষা-একত্রে"
             : "তিন-পরীক্ষা-একত্রে";
-      pdf.save(
-        `marksheet-${canonicalStudentId(current.studentId) || "student"}-${viewLabel}.pdf`
-      );
+      await downloadElementAsPdf(printRef.current, {
+        filename: `marksheet-${canonicalStudentId(current.studentId) || "student"}-${viewLabel}.pdf`,
+        orientation: "portrait",
+        width: 794,
+      });
       toastSuccess("নম্বরপত্রের PDF ডাউনলোড হয়েছে।");
-    } catch {
-      toastError("PDF তৈরি করা যায়নি। আবার চেষ্টা করুন।");
+    } catch (e) {
+      toastError(`PDF তৈরি করা যায়নি। ${e?.message || "আবার চেষ্টা করুন।"}`);
     } finally {
-      if (clone) clone.remove();
       setDownloadingPdf(false);
     }
   };
@@ -296,7 +265,7 @@ export default function Marksheet({ current, allResults }) {
         {/* হেডার */}
         <div className="flex items-center gap-4 text-left">
           <Image
-            src="https://rasheduzzaman1978.github.io/my-school-project/school_image/school-logo.png"
+            src={SCHOOL_LOGO}
             width={88}
             height={88}
             alt="বিদ্যালয়ের লোগো"

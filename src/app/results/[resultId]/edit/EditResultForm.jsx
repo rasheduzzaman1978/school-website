@@ -28,6 +28,7 @@ import {
 } from "@/lib/classes";
 import { ButtonSpinner } from "@/components/Loader";
 import { toastSuccess, toastError } from "@/lib/toast";
+import { sanitizeDigits, sanitizeMark, isFailMark } from "@/lib/marks";
 
 const EditResultForm = ({ result }) => {
   const router = useRouter();
@@ -47,6 +48,9 @@ const EditResultForm = ({ result }) => {
     classLabel(result?.class) || "প্রথম"
   );
   const [gender, setGender] = useState(normalizeGender(result?.gender));
+  const [roll, setRoll] = useState(
+    result?.roll == null ? "" : toBengaliDigits(result.roll)
+  );
 
   // তৃতীয়-পঞ্চম শ্রেণিতে বিজ্ঞান ও বাংলাদেশ ও বিশ্বপরিচয় থাকে;
   // প্রাক-প্রাথমিক ও প্রথম-দ্বিতীয় শ্রেণিতে পরিবেশ পরিচিতি
@@ -119,17 +123,21 @@ const EditResultForm = ({ result }) => {
   // Subject Change
   const handleSubjectChange = (e) => {
     const { name, value } = e.target;
-
-    if (value !== "") {
-      const mark = Number(normalizeDigits(value));
-      if (!Number.isFinite(mark) || mark < 0) return;
-    }
-
+    // শুধু সংখ্যা ঢুকবে, সর্বোচ্চ ১০০
     setSubjects((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: sanitizeMark(value),
     }));
   };
+
+  const markInputProps = (subject) => ({
+    className: isFailMark(subjects[subject])
+      ? "font-extrabold text-red-600"
+      : "",
+    style: isFailMark(subjects[subject])
+      ? { color: "#dc2626", fontWeight: 800 }
+      : undefined,
+  });
 
   // Submit Form
   const handleSubmit = async (e) => {
@@ -150,9 +158,9 @@ const EditResultForm = ({ result }) => {
       studentId: canonicalStudentId(form.studentId),
       name: form.name,
       roll:
-        normalizeDigits(form.roll) === ""
+        normalizeDigits(roll) === ""
           ? undefined
-          : Number(normalizeDigits(form.roll)),
+          : Number(normalizeDigits(roll)),
       fatherName: String(form.fatherName || "").trim() || undefined,
       motherName: String(form.motherName || "").trim() || undefined,
       gender: gender || undefined,
@@ -280,9 +288,15 @@ const EditResultForm = ({ result }) => {
           <Input type="text" inputMode="numeric" />
         </TextField>
 
-        <TextField name="roll" defaultValue={result?.roll ?? ""}>
+        <TextField name="roll">
           <Label>রোল</Label>
-          <Input type="text" inputMode="numeric" placeholder="রোল লিখুন" />
+          <Input
+            type="text"
+            inputMode="numeric"
+            placeholder="রোল লিখুন"
+            value={roll}
+            onChange={(e) => setRoll(sanitizeDigits(e.target.value))}
+          />
         </TextField>
 
         <TextField name="fatherName" defaultValue={result?.fatherName ?? ""}>
@@ -344,6 +358,7 @@ const EditResultForm = ({ result }) => {
               name="environment"
               value={String(subjects.environment)}
               onChange={handleSubjectChange}
+              {...markInputProps("environment")}
             />
           </TextField>
         )}
@@ -355,6 +370,7 @@ const EditResultForm = ({ result }) => {
             name="bangla"
             value={String(subjects.bangla)}
             onChange={handleSubjectChange}
+            {...markInputProps("bangla")}
           />
         </TextField>
 
@@ -365,6 +381,7 @@ const EditResultForm = ({ result }) => {
             name="english"
             value={String(subjects.english)}
             onChange={handleSubjectChange}
+            {...markInputProps("english")}
           />
         </TextField>
 
@@ -375,6 +392,7 @@ const EditResultForm = ({ result }) => {
             name="math"
             value={String(subjects.math)}
             onChange={handleSubjectChange}
+            {...markInputProps("math")}
           />
         </TextField>
 
@@ -387,6 +405,7 @@ const EditResultForm = ({ result }) => {
                 name="science"
                 value={String(subjects.science)}
                 onChange={handleSubjectChange}
+                {...markInputProps("science")}
               />
             </TextField>
 
@@ -397,6 +416,7 @@ const EditResultForm = ({ result }) => {
                 name="bawobi"
                 value={String(subjects.bawobi)}
                 onChange={handleSubjectChange}
+                {...markInputProps("bawobi")}
               />
             </TextField>
           </>
@@ -409,6 +429,7 @@ const EditResultForm = ({ result }) => {
             name="religion"
             value={String(subjects.religion)}
             onChange={handleSubjectChange}
+            {...markInputProps("religion")}
           />
         </TextField>
 
@@ -419,6 +440,7 @@ const EditResultForm = ({ result }) => {
             name="others"
             value={String(subjects.others)}
             onChange={handleSubjectChange}
+            {...markInputProps("others")}
           />
         </TextField>
 

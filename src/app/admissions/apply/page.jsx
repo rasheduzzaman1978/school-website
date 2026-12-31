@@ -7,6 +7,8 @@ import AdmissionFormPrint from "@/components/AdmissionFormPrint";
 import { CLASS_OPTIONS } from "@/lib/classes";
 import { mobileError, normalizeMobile } from "@/lib/mobile";
 import { downloadElementAsPdf } from "@/lib/downloadPdf";
+import DateInput from "@/components/DateInput";
+import { toIsoDate } from "@/lib/bengaliDateWords";
 
 const API_URL = "https://goyhatta-gps-server.onrender.com";
 const BLOOD = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
@@ -55,6 +57,14 @@ function Field({ label, k, required, type = "text", placeholder, form, set, mobi
     }
     set(k)({ target: { value: v } });
   };
+  if (type === "date") {
+    return (
+      <div>
+        <label className={labelCls}>{label}{required && <Star />}</label>
+        <DateInput className={inputCls} value={form[k]} onChange={set(k)} />
+      </div>
+    );
+  }
   return (
     <div>
       <label className={labelCls}>{label}{required && <Star />}</label>
@@ -83,6 +93,10 @@ export default function AdmissionApplyPage() {
   const validate = () => {
     if (!form.studentNameBn.trim()) return "শিক্ষার্থীর নাম (বাংলায়) দিন";
     if (!form.classApplying) return "ভর্তির শ্রেণি বাছাই করুন";
+    if (form.dateOfBirth && !toIsoDate(form.dateOfBirth))
+      return "জন্ম তারিখ সঠিকভাবে লিখুন (যেমন: ১২-০৬-২০১৬)";
+    if (form.applicationDate && !toIsoDate(form.applicationDate))
+      return "তারিখ সঠিকভাবে লিখুন (যেমন: ৩১-১২-২০২৬)";
     if (!form.fatherName.trim()) return "পিতার নাম দিন";
     if (!form.motherName.trim()) return "মাতার নাম দিন";
     if (!form.motherMobile.trim() && !form.fatherMobile.trim())
@@ -108,6 +122,8 @@ export default function AdmissionApplyPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...effective,
+          dateOfBirth: toIsoDate(effective.dateOfBirth) || "",
+          applicationDate: toIsoDate(effective.applicationDate) || "",
           motherMobile: normalizeMobile(effective.motherMobile),
           fatherMobile: normalizeMobile(effective.fatherMobile),
         }),

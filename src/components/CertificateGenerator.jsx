@@ -7,6 +7,8 @@ import { authClient } from "@/lib/auth-client";
 import { PageLoader, Spinner } from "@/components/Loader";
 import { toastInfo } from "@/lib/toast";
 import DpeWatermark from "@/components/DpeWatermark";
+import DateInput from "@/components/DateInput";
+import { sanitizeDigits } from "@/lib/marks";
 import { SCHOOL_BANNER } from "@/lib/schoolBanner";
 import { GOV_LOGO } from "@/lib/govLogo";
 import {
@@ -588,10 +590,9 @@ export default function CertificateGenerator({ type }) {
             </div>
             <div>
               <label className={labelCls}>জন্ম তারিখ</label>
-              <input
-                type="date"
+              <DateInput
                 className={inputCls}
-                value={toIsoDate(form.dateOfBirth)}
+                value={form.dateOfBirth}
                 onChange={set("dateOfBirth")}
               />
               {form.dateOfBirth && (
@@ -641,7 +642,9 @@ export default function CertificateGenerator({ type }) {
                 className={inputCls}
                 inputMode="numeric"
                 value={form.currentRoll}
-                onChange={set("currentRoll")}
+                onChange={(e) =>
+                  setForm({ ...form, currentRoll: sanitizeDigits(e.target.value) })
+                }
               />
             </div>
             <div>

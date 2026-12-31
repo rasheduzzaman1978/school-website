@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { PageLoader, ButtonSpinner } from "@/components/Loader";
 import { toastSuccess, toastError } from "@/lib/toast";
+import { sanitizeDigits } from "@/lib/marks";
 import {
   CLASS_OPTIONS,
   CLASSES,
@@ -511,9 +512,10 @@ export default function PromotionPage() {
                               }`}
                               value={row.newRoll}
                               disabled={inactive}
+                              inputMode="numeric"
                               onChange={(e) =>
                                 updateRow(row.student.studentId, {
-                                  newRoll: e.target.value,
+                                  newRoll: sanitizeDigits(e.target.value),
                                 })
                               }
                               placeholder="রোল"

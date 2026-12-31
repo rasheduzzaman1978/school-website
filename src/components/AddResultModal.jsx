@@ -30,6 +30,7 @@ import {
 } from "@/lib/classes";
 import { Spinner, ButtonSpinner } from "@/components/Loader";
 import { toastSuccess, toastError } from "@/lib/toast";
+import { sanitizeDigits, sanitizeMark, isFailMark } from "@/lib/marks";
 
 // ======================================
 // SUBJECT CONFIGURATION
@@ -289,18 +290,10 @@ const AddResultModal = ({ addResultAction }) => {
 
   const handleSubjectChange = (e) => {
     const { name, value } = e.target;
-
-    if (value !== "") {
-      const mark = Number(normalizeDigits(value));
-
-      if (!Number.isFinite(mark) || mark < 0) {
-        return;
-      }
-    }
-
+    // শুধু সংখ্যা ঢুকবে, সর্বোচ্চ ১০০
     setSubjects((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: sanitizeMark(value),
     }));
   };
 
@@ -559,7 +552,7 @@ const AddResultModal = ({ addResultAction }) => {
                       type="text"
                       inputMode="numeric"
                       value={roll}
-                      onChange={(e) => setRoll(e.target.value)}
+                      onChange={(e) => setRoll(sanitizeDigits(e.target.value))}
                       placeholder="রোল লিখুন"
                       disabled={isSubmitting}
                     />
@@ -744,10 +737,25 @@ const AddResultModal = ({ addResultAction }) => {
                           subjects[subject.name]
                         )}
                         onChange={handleSubjectChange}
-                        placeholder="নম্বর লিখুন"
+                        placeholder="নম্বর লিখুন (সর্বোচ্চ ১০০)"
                         required
                         disabled={isSubmitting}
+                        className={
+                          isFailMark(subjects[subject.name])
+                            ? "font-extrabold text-red-600"
+                            : ""
+                        }
+                        style={
+                          isFailMark(subjects[subject.name])
+                            ? { color: "#dc2626", fontWeight: 800 }
+                            : undefined
+                        }
                       />
+                      {isFailMark(subjects[subject.name]) && (
+                        <p className="text-xs font-semibold text-red-600">
+                          ৩৩-এর কম নম্বর
+                        </p>
+                      )}
 
                     </TextField>
 

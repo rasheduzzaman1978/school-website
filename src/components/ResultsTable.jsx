@@ -27,6 +27,7 @@ import {
 } from "@/lib/classes";
 import { toastSuccess, toastError } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/Loader";
+import { hasFailSubject, sanitizeDigits } from "@/lib/marks";
 
 const toBengaliNumber = (value) => {
   if (value === null || value === undefined || value === "") return "—";
@@ -319,7 +320,7 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
               type="search"
               inputMode="numeric"
               value={rollSearch}
-              onChange={(event) => setRollSearch(event.target.value)}
+              onChange={(event) => setRollSearch(sanitizeDigits(event.target.value))}
               placeholder="রোল লিখুন (যেমন: ৫)"
               aria-label="রোল দিয়ে খুঁজুন"
               className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-medium text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/15 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
@@ -528,7 +529,18 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
                     <p className="text-xs font-semibold text-blue-600 dark:text-sky-300">
                       মোট নম্বর
                     </p>
-                    <p className="mt-1 text-2xl font-extrabold text-slate-900 dark:text-white">
+                    <p
+                      className={`mt-1 text-2xl font-extrabold ${
+                        hasFailSubject(result)
+                          ? "text-red-600 dark:text-red-400"
+                          : "text-slate-900 dark:text-white"
+                      }`}
+                      title={
+                        hasFailSubject(result)
+                          ? "কোনো বিষয়ে ৩৩-এর কম নম্বর আছে"
+                          : undefined
+                      }
+                    >
                       {toBengaliNumber(result.total)}
                     </p>
                   </div>
@@ -614,7 +626,18 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
                       </td>
 
                       <td className="px-4 py-4 text-center">
-                        <span className="inline-flex min-w-14 justify-center rounded-full bg-blue-100 px-3 py-1.5 text-lg font-extrabold text-blue-700 dark:bg-blue-900/40 dark:text-sky-300">
+                        <span
+                          className={`inline-flex min-w-14 justify-center rounded-full px-3 py-1.5 text-lg font-extrabold ${
+                            hasFailSubject(result)
+                              ? "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300"
+                              : "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-sky-300"
+                          }`}
+                          title={
+                            hasFailSubject(result)
+                              ? "কোনো বিষয়ে ৩৩-এর কম নম্বর আছে"
+                              : undefined
+                          }
+                        >
                           {toBengaliNumber(result.total)}
                         </span>
                       </td>
@@ -703,7 +726,7 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
                   <td style={{ border: "1px solid #94a3b8", padding: "3px 6px", textAlign: "center" }}>{toBengaliNumber(result.roll)}</td>
                   <td style={{ border: "1px solid #94a3b8", padding: "3px 6px", textAlign: "center" }}>{result.examName || "—"}</td>
                   <td style={{ border: "1px solid #94a3b8", padding: "3px 6px", textAlign: "center" }}>{toBengaliNumber(result.academicYear)}</td>
-                  <td style={{ border: "1px solid #94a3b8", padding: "3px 6px", textAlign: "center", fontWeight: 700 }}>{toBengaliNumber(result.total)}</td>
+                  <td style={{ border: "1px solid #94a3b8", padding: "3px 6px", textAlign: "center", fontWeight: 700, color: hasFailSubject(result) ? "#dc2626" : undefined }}>{toBengaliNumber(result.total)}</td>
                   <td style={{ border: "1px solid #94a3b8", padding: "3px 6px", textAlign: "center", fontWeight: 700 }}>{toBengaliNumber(result.position)}</td>
                 </tr>
               ))}

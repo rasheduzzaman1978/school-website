@@ -156,8 +156,8 @@ export default function ResultsExcelTools({ results = [] }) {
             const raw = normalizeDigits(pick(r, [label, key]));
             if (raw !== "") {
               const mark = Number(raw);
-              if (!Number.isFinite(mark) || mark < 0) {
-                errors.push(`${label} বিষয়ের নম্বর সঠিক নয়`);
+              if (!Number.isFinite(mark) || mark < 0 || mark > 100) {
+                errors.push(`${label} বিষয়ের নম্বর ০–১০০-এর মধ্যে হতে হবে`);
               } else {
                 subjects[key] = mark;
               }
@@ -170,6 +170,8 @@ export default function ResultsExcelTools({ results = [] }) {
             warnings.push("ফাইলের মধ্যেই একই শিক্ষার্থীর একই পরীক্ষার ফলাফল একাধিকবার আছে");
           seen.add(dupKey);
           const roll = normalizeDigits(pick(r, ["রোল", "roll"]));
+          if (roll !== "" && !/^\d+$/.test(roll))
+            errors.push("রোল শুধু সংখ্যা হতে হবে");
           return {
             errors,
             warnings,

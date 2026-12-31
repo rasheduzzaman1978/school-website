@@ -11,6 +11,12 @@ import DateInput from "@/components/DateInput";
 import { sanitizeDigits } from "@/lib/marks";
 import { SCHOOL_BANNER } from "@/lib/schoolBanner";
 import { GOV_LOGO } from "@/lib/govLogo";
+import { SCHOOL_LOGO } from "@/lib/schoolLogo";
+import {
+  DEFAULT_SCHOOL_SETTINGS,
+  fetchSchoolSettings,
+  isDefaultSchoolSettings,
+} from "@/lib/schoolSettings";
 import {
   dateInWordsBn,
   formatDobBn,
@@ -88,7 +94,41 @@ function CertTitle({ title }) {
   );
 }
 
-function GovHeader({ title, showGradeTable = false, withLogo = false, withEmblem = false }) {
+// বিদ্যালয়ের হেডার: সেটিংস ডিফল্ট থাকলে আগের ব্যানার ছবি হুবহু;
+// তথ্য/লোগো বদলালে সেটিংস থেকে হেডার তৈরি হয়
+function SchoolHeader({ settings }) {
+  const info = settings || DEFAULT_SCHOOL_SETTINGS;
+  if (isDefaultSchoolSettings(info)) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={SCHOOL_BANNER} alt={info.name} className="mx-auto w-full max-w-[720px] object-contain bg-white [print-color-adjust:exact]" />
+    );
+  }
+  return (
+    <div className="mx-auto flex max-w-[720px] items-center justify-center gap-3 bg-white [print-color-adjust:exact]">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={info.logo || SCHOOL_LOGO}
+        alt={info.name}
+        className="h-[76px] w-[76px] shrink-0 rounded-full bg-white object-contain"
+      />
+      <div className="text-center">
+        <p className="text-[26px] font-extrabold leading-tight text-green-800">
+          {info.name}
+        </p>
+        <p className="text-[15px] font-semibold text-slate-800">
+          {info.address}
+        </p>
+        <p className="text-[13px] text-slate-800">
+          স্থাপিত: {info.established} খ্রিষ্টাব্দ, EMIS Code: {info.emisCode},
+          School Code: {info.schoolCode}, Email: {info.email}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function GovHeader({ title, showGradeTable = false, withLogo = false, withEmblem = false, settings }) {
   return (
     <div className="relative text-center">
       {showGradeTable && (
@@ -131,15 +171,14 @@ function GovHeader({ title, showGradeTable = false, withLogo = false, withEmblem
       <p className="text-[15px]">প্রাথমিক ও গণশিক্ষা মন্ত্রণালয়</p>
       <p className="text-[15px]">প্রাথমিক শিক্ষা অধিদপ্তর</p>
       <div className="mt-2">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" className="mx-auto w-full max-w-[720px] object-contain bg-white [print-color-adjust:exact]" />
+        <SchoolHeader settings={settings} />
       </div>
       <div className="mx-auto mt-2 h-[2px] w-full bg-green-800" style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }} />
     </div>
   );
 }
 
-function TransferHeader({ title }) {
+function TransferHeader({ title, settings }) {
   return (
     <div className="text-center">
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -148,8 +187,7 @@ function TransferHeader({ title }) {
         alt="গণপ্রজাতন্ত্রী বাংলাদেশ সরকার"
         className="mx-auto mb-2 h-[52px] w-[52px] object-contain bg-white [print-color-adjust:exact]"
       />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" className="mx-auto w-full max-w-[720px] object-contain bg-white [print-color-adjust:exact]" />
+      <SchoolHeader settings={settings} />
     </div>
   );
 }
@@ -158,13 +196,14 @@ function HeadTeacherSignature({
   withPlace = false,
   name = "মোঃ রাশেদুজ্জামান",
   designation = "প্রধান শিক্ষক (ভারপ্রাপ্ত)",
+  schoolName = SCHOOL,
 }) {
   return (
     <div className="text-center">
       <div className="mb-1 h-12 w-48 border-b border-slate-600" />
       <p className="font-bold">{name || "\u00a0"}</p>
       <p className="text-sm">{designation}</p>
-      <p className="text-sm">{SCHOOL}</p>
+      <p className="text-sm">{schoolName}</p>
       {withPlace && <p className="text-sm">উল্লাপাড়া, সিরাজগঞ্জ।</p>}
     </div>
   );
@@ -175,6 +214,9 @@ export default function CertificateGenerator({ type }) {
   const { data: session, isPending } = authClient.useSession();
 
   const [students, setStudents] = useState([]);
+  const [schoolSettings, setSchoolSettings] = useState({
+    ...DEFAULT_SCHOOL_SETTINGS,
+  });
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [query, setQuery] = useState("");
@@ -211,6 +253,16 @@ export default function CertificateGenerator({ type }) {
   });
 
   const gradeTouchedRef = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchSchoolSettings().then((settings) => {
+      if (!cancelled) setSchoolSettings(settings);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
   const setEx = (key) => (e) => setExtra({ ...extra, [key]: e.target.value });
@@ -385,13 +437,16 @@ export default function CertificateGenerator({ type }) {
   const studiedUpTo = extra.studiedUpTo || cls;
   const next = nextClass(cls);
 
+  const schoolName = schoolSettings.name || SCHOOL;
+  const schoolIsDefault = isDefaultSchoolSettings(schoolSettings);
+
   let body = null;
   if (type === "testimonial") {
     body = (
       <>
         <p>
           এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, <b>{name}</b>, পিতা: <b>{father}</b>,
-          মাতা: <b>{mother}</b>, {SCHOOL} থেকে {year} খ্রিষ্টাব্দ শিক্ষাবর্ষে{" "}
+          মাতা: <b>{mother}</b>, {schoolName} থেকে {year} খ্রিষ্টাব্দ শিক্ষাবর্ষে{" "}
           {classPhrase(cls)} শ্রেণিতে অধ্যয়ন শেষে তৃতীয় প্রান্তিক (চূড়ান্ত)
           মূল্যায়নে অংশগ্রহণ করে “{grade}” গ্রেডে উত্তীর্ণ হয়েছে। তার শিখনের
           অর্জিত মাত্রা “{gradeLevel}”। তার শ্রেণি রোল: {roll}, শাখা: {section}{" "}
@@ -410,7 +465,7 @@ export default function CertificateGenerator({ type }) {
       <>
         <p>
           এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, <b>{name}</b>, রোল নং: {roll}, পিতা:{" "}
-          <b>{father}</b>, মাতা: <b>{mother}</b>, {SCHOOL}য়ের {classPhrase(cls)}{" "}
+          <b>{father}</b>, মাতা: <b>{mother}</b>, {schoolName}য়ের {classPhrase(cls)}{" "}
           শ্রেণির {year} শিক্ষাবর্ষের একজন নিয়মিত শিক্ষার্থী ছিল।
         </p>
         <p>
@@ -444,8 +499,11 @@ export default function CertificateGenerator({ type }) {
       <>
         <p>
           এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, <b>{name}</b>, পিতা: <b>{father}</b>,
-          মাতা: <b>{mother}</b>, গ্রাম: {village}, ডাকঘর: গয়হাট্টা-৬৭৬২,
-          উপজেলা: উল্লাপাড়া, জেলা: সিরাজগঞ্জ—{SCHOOL}য়ের {classPhrase(cls)}{" "}
+          মাতা: <b>{mother}</b>, গ্রাম: {village}
+          {schoolIsDefault
+            ? ", ডাকঘর: গয়হাট্টা-৬৭৬২, উপজেলা: উল্লাপাড়া, জেলা: সিরাজগঞ্জ"
+            : `, ${schoolSettings.address}`}
+          —{schoolName}য়ের {classPhrase(cls)}{" "}
           শ্রেণির একজন নিয়মিত শিক্ষার্থী ছিল। তার রোল নম্বর: {roll}, শাখা:{" "}
           {section}, জন্মতারিখ: {dob} খ্রি. ({dobWords}), জাতীয়তা: বাংলাদেশি
           এবং ধর্ম: {extra.religion || "ইসলাম"}।
@@ -859,13 +917,14 @@ export default function CertificateGenerator({ type }) {
             <DpeWatermark />
             <div className="relative z-10 flex flex-1 flex-col">
               {type === "transfer" ? (
-                <TransferHeader title={title} />
+                <TransferHeader title={title} settings={schoolSettings} />
               ) : (
                 <GovHeader
                   title={title}
                   showGradeTable={type === "testimonial"}
                   withLogo
                   withEmblem
+                  settings={schoolSettings}
                 />
               )}
 
@@ -892,12 +951,13 @@ export default function CertificateGenerator({ type }) {
                     {extra.prePrimaryTeacher || " "}
                   </p>
                   <p className="text-sm">শ্রেণি শিক্ষক</p>
-                  <p className="text-sm">{SCHOOL}</p>
+                  <p className="text-sm">{schoolName}</p>
                 </div>
                 <HeadTeacherSignature
-                  withPlace={type === "transfer"}
+                  withPlace={type === "transfer" && schoolIsDefault}
                   name={extra.headTeacherName}
                   designation={extra.headTeacherDesignation}
+                  schoolName={schoolName}
                 />
               </div>
             </div>

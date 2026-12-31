@@ -65,6 +65,7 @@ export default function CustomNavbar() {
     { name: "বৃত্তি", path: "/scholarship" },
     { name: "গান", path: "/songs" },
     { name: "ভিডিও", path: "/videos" },
+    { name: "বিদ্যালয়ের তথ্য সেটিংস", path: "/school-settings" },
   ];
   const isOthersActive = othersLinks.some((link) => pathname === link.path);
 

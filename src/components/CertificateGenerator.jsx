@@ -401,7 +401,7 @@ export default function CertificateGenerator({ type }) {
       <>
         <p>
           এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, <b>{name}</b>, রোল নং: {roll}, পিতা:{" "}
-          <b>{father}</b>, মাতা: <b>{mother}</b>, {SCHOOL}এর {classPhrase(cls)}{" "}
+          <b>{father}</b>, মাতা: <b>{mother}</b>, {SCHOOL}য়ের {classPhrase(cls)}{" "}
           শ্রেণির {year} শিক্ষাবর্ষের একজন নিয়মিত শিক্ষার্থী ছিল।
         </p>
         <p>
@@ -436,7 +436,7 @@ export default function CertificateGenerator({ type }) {
         <p>
           এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, <b>{name}</b>, পিতা: <b>{father}</b>,
           মাতা: <b>{mother}</b>, গ্রাম: {village}, ডাকঘর: গয়হাট্টা-৬৭৬২,
-          উপজেলা: উল্লাপাড়া, জেলা: সিরাজগঞ্জ—{SCHOOL}এর {classPhrase(cls)}{" "}
+          উপজেলা: উল্লাপাড়া, জেলা: সিরাজগঞ্জ—{SCHOOL}য়ের {classPhrase(cls)}{" "}
           শ্রেণির একজন নিয়মিত শিক্ষার্থী ছিল। তার রোল নম্বর: {roll}, শাখা:{" "}
           {section}, জন্মতারিখ: {dob} খ্রি. ({dobWords}), জাতীয়তা: বাংলাদেশি
           এবং ধর্ম: {extra.religion || "ইসলাম"}।
@@ -757,7 +757,7 @@ export default function CertificateGenerator({ type }) {
             {type === "certificate" && (
               <>
                 <div>
-                  <label className={labelCls}>প্রাক-প্রাথমিক শিক্ষকের নাম</label>
+                  <label className={labelCls}>শ্রেণি শিক্ষকের নাম</label>
                   <input
                     className={inputCls}
                     value={extra.prePrimaryTeacher}
@@ -849,7 +849,7 @@ export default function CertificateGenerator({ type }) {
                     <p className="font-bold">
                       {extra.prePrimaryTeacher || " "}
                     </p>
-                    <p className="text-sm">প্রাক-প্রাথমিক শিক্ষক</p>
+                    <p className="text-sm">শ্রেণি শিক্ষক</p>
                     <p className="text-sm">{SCHOOL}</p>
                   </div>
                   <HeadTeacherSignature />

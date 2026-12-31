@@ -92,12 +92,12 @@ function GovHeader({ title, showGradeTable = false, withLogo = false, withEmblem
   return (
     <div className="relative text-center">
       {showGradeTable && (
-        <table className="absolute -right-4 -top-4 border-collapse text-[9px] leading-tight">
+        <table className="absolute -right-4 -top-4 border-collapse text-[12px] leading-snug">
           <thead>
             <tr>
-              <th className="border border-slate-700 px-1 py-0">নম্বর</th>
-              <th className="border border-slate-700 px-1 py-0">গ্রেড</th>
-              <th className="border border-slate-700 px-1 py-0">
+              <th className="border border-slate-700 px-1.5 py-0.5">নম্বর</th>
+              <th className="border border-slate-700 px-1.5 py-0.5">গ্রেড</th>
+              <th className="border border-slate-700 px-1.5 py-0.5">
                 শিখনের অর্জিত মাত্রা
               </th>
             </tr>
@@ -105,13 +105,13 @@ function GovHeader({ title, showGradeTable = false, withLogo = false, withEmblem
           <tbody>
             {GRADE_TABLE.map((g) => (
               <tr key={g.grade}>
-                <td className="border border-slate-700 px-1 py-0">
+                <td className="border border-slate-700 px-1.5 py-0.5">
                   {g.range}
                 </td>
-                <td className="border border-slate-700 px-1 py-0">
+                <td className="border border-slate-700 px-1.5 py-0.5">
                   {g.grade}
                 </td>
-                <td className="border border-slate-700 px-1 py-0">
+                <td className="border border-slate-700 px-1.5 py-0.5">
                   {g.level}
                 </td>
               </tr>
@@ -201,6 +201,7 @@ export default function CertificateGenerator({ type }) {
     purpose: "",
     remarks: "",
     studiedUpTo: "",
+    examsParticipated: "প্রথম ও দ্বিতীয়",
   });
 
   const gradeTouchedRef = useRef(false);
@@ -444,7 +445,7 @@ export default function CertificateGenerator({ type }) {
           এবং ধর্ম: {extra.religion || "ইসলাম"}।
         </p>
         <p>
-          সে {year} শিক্ষাবর্ষে অনুষ্ঠিত প্রথম ও দ্বিতীয় প্রান্তিক মূল্যায়ন
+          সে {year} শিক্ষাবর্ষে অনুষ্ঠিত {extra.examsParticipated} প্রান্তিক মূল্যায়ন
           পরীক্ষায় অংশগ্রহণ করে সন্তোষজনক ফলাফল অর্জন করেছে। সে অত্র বিদ্যালয়ে{" "}
           {classPhrase(studiedUpTo)} শ্রেণি পর্যন্ত অধ্যয়ন করেছে। বর্তমানে
           অভিভাবকের আবেদনের পরিপ্রেক্ষিতে অন্য বিদ্যালয়ে ভর্তির উদ্দেশ্যে তাকে
@@ -690,6 +691,23 @@ export default function CertificateGenerator({ type }) {
                     ))}
                   </select>
                 </div>
+                <div>
+                  <label className={labelCls}>কোন পরীক্ষায় অংশগ্রহণ করেছে</label>
+                  <select
+                    className={inputCls}
+                    value={extra.examsParticipated}
+                    onChange={setEx("examsParticipated")}
+                  >
+                    <option value="প্রথম">প্রথম প্রান্তিক মূল্যায়ন</option>
+                    <option value="দ্বিতীয়">দ্বিতীয় প্রান্তিক মূল্যায়ন</option>
+                    <option value="প্রথম ও দ্বিতীয়">
+                      প্রথম ও দ্বিতীয় প্রান্তিক মূল্যায়ন
+                    </option>
+                    <option value="প্রথম, দ্বিতীয় ও চূড়ান্ত">
+                      প্রথম, দ্বিতীয় ও চূড়ান্ত মূল্যায়ন
+                    </option>
+                  </select>
+                </div>
               </>
             )}
           </div>
@@ -757,8 +775,7 @@ export default function CertificateGenerator({ type }) {
                 )}
               </>
             )}
-            {type !== "transfer" && (
-              <>
+            <>
                 <div>
                   <label className={labelCls}>শ্রেণি শিক্ষকের নাম</label>
                   <input
@@ -780,8 +797,7 @@ export default function CertificateGenerator({ type }) {
                   />
                 </div>
                 )}
-              </>
-            )}
+            </>
             <div className="sm:col-span-2">
               <label className={labelCls}>মন্তব্য (ঐচ্ছিক)</label>
               <textarea
@@ -845,24 +861,17 @@ export default function CertificateGenerator({ type }) {
                 {body}
               </div>
 
-              {type !== "transfer" ? (
-                <div className="mt-auto flex items-end justify-between pb-40 pt-10 print:pb-[46mm]">
-                  <div className="text-center">
-                    <div className="mb-1 h-12 w-48 border-b border-slate-600" />
-                    <p className="font-bold">
-                      {extra.prePrimaryTeacher || " "}
-                    </p>
-                    <p className="text-sm">শ্রেণি শিক্ষক</p>
-                    <p className="text-sm">{SCHOOL}</p>
-                  </div>
-                  <HeadTeacherSignature />
+              <div className="mt-auto flex items-end justify-between pb-40 pt-10 print:pb-[46mm]">
+                <div className="text-center">
+                  <div className="mb-1 h-12 w-48 border-b border-slate-600" />
+                  <p className="font-bold">
+                    {extra.prePrimaryTeacher || " "}
+                  </p>
+                  <p className="text-sm">শ্রেণি শিক্ষক</p>
+                  <p className="text-sm">{SCHOOL}</p>
                 </div>
-              ) : (
-                <div className="mt-auto flex items-end justify-between pb-40 pt-10 print:pb-[46mm]">
-                  <span />
-                  <HeadTeacherSignature withPlace={type === "transfer"} />
-                </div>
-              )}
+                <HeadTeacherSignature withPlace={type === "transfer"} />
+              </div>
             </div>
             </div>
           </div>

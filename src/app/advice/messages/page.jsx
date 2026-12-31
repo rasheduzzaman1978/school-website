@@ -11,10 +11,38 @@ const dateLabel = (value) => {
   if (!value) return "—";
   const dt = new Date(value);
   if (Number.isNaN(dt.getTime())) return "—";
-  const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(
-    dt.getDate()
-  ).padStart(2, "0")}`;
-  return formatDobBn(iso);
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Dhaka",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    })
+      .formatToParts(dt)
+      .map((p) => [p.type, p.value])
+  );
+  const iso = `${parts.year}-${parts.month}-${parts.day}`;
+  const hour24 = Number(parts.hour) % 24;
+  const period =
+    hour24 < 5
+      ? "রাত"
+      : hour24 < 7
+        ? "ভোর"
+        : hour24 < 12
+          ? "সকাল"
+          : hour24 < 16
+            ? "দুপুর"
+            : hour24 < 18
+              ? "বিকাল"
+              : hour24 < 20
+                ? "সন্ধ্যা"
+                : "রাত";
+  const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
+  const time = `${period} ${toBengaliDigits(hour12)}:${toBengaliDigits(parts.minute)}`;
+  return `${formatDobBn(iso)}, ${time}`;
 };
 
 export default function FeedbackMessagesPage() {

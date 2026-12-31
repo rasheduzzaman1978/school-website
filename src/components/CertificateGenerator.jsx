@@ -184,7 +184,7 @@ function TransferHeader({ title }) {
 function HeadTeacherSignature({ withPlace = false }) {
   return (
     <div className="text-center">
-      <div className="mb-1 h-12 w-56 border-b border-slate-500" />
+      <div className="mb-1 h-12 w-64 border-b border-slate-600" />
       <p className="font-bold">মোঃ রাশেদুজ্জামান</p>
       <p className="text-sm">প্রধান শিক্ষক (ভারপ্রাপ্ত)</p>
       <p className="text-sm">{SCHOOL}</p>
@@ -870,7 +870,7 @@ export default function CertificateGenerator({ type }) {
               {type === "certificate" ? (
                 <div className="mt-auto flex items-end justify-between pb-40 pt-10 print:pb-[46mm]">
                   <div className="text-center">
-                    <div className="mb-1 h-12 w-52 border-b border-slate-500" />
+                    <div className="mb-1 h-12 w-64 border-b border-slate-600" />
                     <p className="font-bold">
                       {extra.prePrimaryTeacher || " "}
                     </p>

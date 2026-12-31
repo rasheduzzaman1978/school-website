@@ -80,7 +80,8 @@ export default function AdmissionFormPrint({ data = {}, photoUrl = "", reference
           </p>
           <div className="pt-1 text-left">
             <p>নিবেদক,</p>
-            <p className="mt-8">(অভিভাবকের স্বাক্ষর)</p>
+            <div className="mt-8 h-px w-56 bg-slate-700" />
+            <p className="mt-1">(অভিভাবকের স্বাক্ষর)</p>
           </div>
         </div>
 
@@ -109,9 +110,12 @@ export default function AdmissionFormPrint({ data = {}, photoUrl = "", reference
 
         {/* স্বাক্ষর */}
         <div className="mt-8 flex justify-between text-center">
-          <span className="w-1/3">…………………<br />ছাত্র/ছাত্রীর স্বাক্ষর</span>
-          <span className="w-1/3">…………………<br />শ্রেণি শিক্ষকের স্বাক্ষর</span>
-          <span className="w-1/3">…………………<br />প্রধান শিক্ষকের স্বাক্ষর</span>
+          {["ছাত্র/ছাত্রীর স্বাক্ষর", "শ্রেণি শিক্ষকের স্বাক্ষর", "প্রধান শিক্ষকের স্বাক্ষর"].map((t) => (
+            <span key={t} className="flex w-1/3 flex-col items-center">
+              <span className="block h-px w-44 bg-slate-700" />
+              <span className="mt-1">{t}</span>
+            </span>
+          ))}
         </div>
 
         <p className="mt-4 border border-slate-400 p-2 text-[12px]">

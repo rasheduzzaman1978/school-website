@@ -40,18 +40,18 @@ export default function AdmissionFormPrint({ data = {}, photoUrl = "", reference
     <div className="admission-print relative mx-auto w-full max-w-[210mm] bg-white px-[12mm] py-[8mm] text-[13px] leading-snug text-black">
       <DpeWatermark />
       <div className="relative z-10">
-        {/* হেডার + ছবির বাক্স */}
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-3">
+        {/* হেডার: লোগো বামে, নাম-ঠিকানা মাঝে; ডানে শুধু ছবির বাক্স, কোনো লোগো নয় */}
+        <div className="relative">
+          <div className="flex items-center justify-center gap-3 text-center">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={LOGO} alt="বিদ্যালয়ের লোগো" crossOrigin="anonymous" className="h-[72px] w-[72px] object-contain" />
+            <img src={LOGO} alt="বিদ্যালয়ের লোগো" crossOrigin="anonymous" className="h-[68px] w-[68px] shrink-0 object-contain" />
             <div>
-              <h1 className="text-[24px] font-extrabold leading-tight text-[#1a7a4a]">গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়</h1>
+              <h1 className="text-[23px] font-extrabold leading-tight text-[#1a7a4a]">গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়</h1>
               <p>ডাকঘর: গয়হাট্টা, উপজেলা: উল্লাপাড়া, জেলা: সিরাজগঞ্জ।</p>
               <p>ই-মেইল: ggps1929@gmail.com | মোবাইল: ০১৭১৬-৬৫১৯৪৬</p>
             </div>
           </div>
-          <div className="flex h-[110px] w-[92px] shrink-0 items-center justify-center overflow-hidden border border-dashed border-slate-500 text-center text-[10px] text-slate-600">
+          <div className="absolute right-0 top-0 flex h-[104px] w-[86px] items-center justify-center overflow-hidden border border-dashed border-slate-500 bg-white/70 text-center text-[10px] text-slate-600">
             {photoUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={photoUrl} alt="শিক্ষার্থীর ছবি" className="h-full w-full object-cover" />
@@ -77,11 +77,15 @@ export default function AdmissionFormPrint({ data = {}, photoUrl = "", reference
             আপনার বিদ্যালয়ের <span className="font-bold underline">{classLabel}</span>-তে
             ভর্তি করতে ইচ্ছুক। অতএব, অনুগ্রহপূর্বক তাকে উক্ত শ্রেণিতে ভর্তির সুযোগ দিয়ে বাধিত করবেন।
           </p>
-          <p className="pt-1 text-right">নিবেদক<br />অভিভাবকের স্বাক্ষর: ……………………</p>
+          <div className="pt-1 text-left">
+            <p>নিবেদক,</p>
+            <p className="mt-8">(অভিভাবকের স্বাক্ষর)</p>
+          </div>
         </div>
 
-        {/* শিক্ষার্থীর তথ্য */}
-        <table className="mt-2 w-full border-collapse">
+        {/* শিক্ষার্থীর তথ্য: টেবিলের শিরোনাম (মূল ফরম অনুযায়ী) */}
+        <p className="mt-3 text-center text-[15px] font-bold underline">ছাত্র/ছাত্রীর তথ্য</p>
+        <table className="mt-1 w-full border-collapse">
           <tbody>
             {rows.map(([label, value], i) => (
               <tr key={label}>
@@ -103,7 +107,7 @@ export default function AdmissionFormPrint({ data = {}, photoUrl = "", reference
         </p>
 
         {/* স্বাক্ষর */}
-        <div className="mt-10 flex justify-between text-center">
+        <div className="mt-8 flex justify-between text-center">
           <span className="w-1/3">…………………<br />ছাত্র/ছাত্রীর স্বাক্ষর</span>
           <span className="w-1/3">…………………<br />শ্রেণি শিক্ষকের স্বাক্ষর</span>
           <span className="w-1/3">…………………<br />প্রধান শিক্ষকের স্বাক্ষর</span>

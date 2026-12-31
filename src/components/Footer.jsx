@@ -27,6 +27,10 @@ export default function Footer() {
       href: "https://pesp.finance.gov.bd/pesp/login/",
     },
     { name: "প্রভিডেন্ট ফান্ড চেক", href: "https://www.cafopfm.gov.bd" },
+    {
+      name: "পিডিএফ বই",
+      href: "https://nctb.gov.bd/pages/static-pages/695b9b7cc4774958d7b70a12",
+    },
   ];
 
   // সাইট শেষ হালনাগাদের সময় — deploy/build-এর সময়, বাংলাদেশ সময়ে বাংলায়

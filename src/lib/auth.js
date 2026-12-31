@@ -52,6 +52,7 @@ export const auth = betterAuth({
   trustedOrigins: [
     baseURL,
     "https://goyhatta-gps.netlify.app",
+    "https://deploy-preview-*--goyhatta-gps.netlify.app",
     "http://localhost:3000",
   ].filter(Boolean),
 

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 
 import {
@@ -11,7 +10,7 @@ import {
 } from "@/lib/studentId";
 import { classDisplayLabel } from "@/lib/classes";
 import DpeWatermark from "@/components/DpeWatermark";
-import { SCHOOL_LOGO } from "@/lib/schoolLogo";
+import { SCHOOL_BANNER } from "@/lib/schoolBanner";
 import { downloadElementAsPdf } from "@/lib/downloadPdf";
 import { toastSuccess, toastError } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/Loader";
@@ -263,25 +262,10 @@ export default function Marksheet({ current, allResults }) {
         <DpeWatermark />
         <div className="relative z-10 min-w-[640px] print:min-w-0">
         {/* হেডার */}
-        <div className="flex items-center gap-4 text-left">
-          <Image
-            src={SCHOOL_LOGO}
-            width={88}
-            height={88}
-            alt="বিদ্যালয়ের লোগো"
-            className="h-16 w-16 shrink-0 rounded-full sm:h-[88px] sm:w-[88px] print:h-[80px] print:w-[80px]"
-          />
-          <div>
-            <h1 className="text-xl font-bold leading-tight text-green-800 dark:text-green-300 sm:text-[32px] print:text-[30px] print:text-green-800">
-              গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়
-            </h1>
-            <p className="mt-1 text-sm sm:text-lg print:text-base">
-              গ্রাম: পারকুল, ডাকঘর: গয়হাট্টা-৬৭৬২, উল্লাপাড়া, সিরাজগঞ্জ।
-            </p>
-            <p className="text-xs sm:text-base print:text-sm">
-              স্থাপিত: ১৯২৯ খ্রিষ্টাব্দ | EMIS Code: 91115010701 | ইমেইল:
-              ggps1929@gmail.com
-            </p>
+        <div className="flex items-start gap-4">
+          <div className="min-w-0 flex-1">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" className="w-full object-contain [print-color-adjust:exact]" />
           </div>
           {isLoggedIn && (
             <div className="ml-auto shrink-0">

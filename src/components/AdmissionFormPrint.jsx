@@ -1,5 +1,5 @@
 import DpeWatermark from "@/components/DpeWatermark";
-import { SCHOOL_LOGO } from "@/lib/schoolLogo";
+import { SCHOOL_BANNER } from "@/lib/schoolBanner";
 import { classDisplayLabel } from "@/lib/classes";
 import { toBengaliDigits } from "@/lib/studentId";
 import { formatDobBn } from "@/lib/bengaliDateWords";
@@ -43,14 +43,10 @@ export default function AdmissionFormPrint({ data = {}, photoUrl = "", reference
       <div className="relative z-10">
         {/* হেডার: লোগো বামে, নাম-ঠিকানা মাঝে; ডানে শুধু ছবির বাক্স, কোনো লোগো নয় */}
         <div className="relative">
-          <div className="flex items-center justify-center gap-3 text-center">
+          <div className="pr-[96px]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={SCHOOL_LOGO} alt="বিদ্যালয়ের লোগো" crossOrigin="anonymous" className="h-[68px] w-[68px] shrink-0 object-contain" />
-            <div>
-              <h1 className="text-[23px] font-extrabold leading-tight text-[#1a7a4a]">গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়</h1>
-              <p>ডাকঘর: গয়হাট্টা, উপজেলা: উল্লাপাড়া, জেলা: সিরাজগঞ্জ।</p>
-              <p>ই-মেইল: ggps1929@gmail.com | মোবাইল: ০১৭১৬-৬৫১৯৪৬</p>
-            </div>
+            <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" className="w-full object-contain [print-color-adjust:exact]" />
+            <p className="mt-1 text-center">মোবাইল: ০১৭১৬-৬৫১৯৪৬</p>
           </div>
           <div className="absolute right-0 top-0 flex h-[104px] w-[86px] items-center justify-center overflow-hidden border border-dashed border-slate-500 bg-white/70 text-center text-[10px] text-slate-600">
             {photoUrl ? (

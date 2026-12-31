@@ -7,7 +7,7 @@ import { authClient } from "@/lib/auth-client";
 import { PageLoader, Spinner } from "@/components/Loader";
 import { toastInfo } from "@/lib/toast";
 import DpeWatermark from "@/components/DpeWatermark";
-import { SCHOOL_LOGO } from "@/lib/schoolLogo";
+import { SCHOOL_BANNER } from "@/lib/schoolBanner";
 import {
   dateInWordsBn,
   formatDobBn,
@@ -127,29 +127,10 @@ function GovHeader({ title, showGradeTable = false, withLogo = false, withEmblem
       <p className="text-[15px] font-semibold">গণপ্রজাতন্ত্রী বাংলাদেশ সরকার</p>
       <p className="text-[15px]">প্রাথমিক ও গণশিক্ষা মন্ত্রণালয়</p>
       <p className="text-[15px]">প্রাথমিক শিক্ষা অধিদপ্তর</p>
-      {withLogo ? (
-        <div className="mt-3 flex items-center justify-center gap-4">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={SCHOOL_LOGO}
-            alt="বিদ্যালয়ের লোগো"
-            className="h-[72px] w-[72px] shrink-0 rounded-full object-cover"
-          />
-          <div className="text-left">
-            <h2 className="text-[26px] font-extrabold leading-snug text-green-900">
-              {SCHOOL}
-            </h2>
-            <p className="text-[15px]">{ADDRESS}</p>
-          </div>
-        </div>
-      ) : (
-        <>
-          <h2 className="mt-3 text-[26px] font-extrabold leading-snug text-green-900">
-            {SCHOOL}
-          </h2>
-          <p className="text-[15px]">{ADDRESS}</p>
-        </>
-      )}
+      <div className="mt-2">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" className="mx-auto w-full max-w-[720px] object-contain [print-color-adjust:exact]" />
+      </div>
       <p className="mt-1 text-[13px]">
         ওয়েবসাইট লিংক: goyhatta-gps.netlify.app&nbsp;&nbsp;EMIS Code:
         91115010701
@@ -164,21 +145,8 @@ function TransferHeader({ title }) {
   return (
     <div className="text-center">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <div className="flex items-center justify-center gap-4">
-        <img
-          src={SCHOOL_LOGO}
-          alt="বিদ্যালয়ের লোগো"
-          className="h-[72px] w-[72px] shrink-0 rounded-full object-cover"
-        />
-        <h2 className="text-left text-[26px] font-extrabold leading-snug text-green-900">
-          {SCHOOL}
-        </h2>
-      </div>
-      <p className="text-[15px]">{ADDRESS}</p>
-      <p className="text-[13px]">
-        স্থাপিত: ১৯২৯ খ্রিষ্টাব্দ&nbsp;&nbsp;EMIS Code: 91115010701,
-        Email: ggps1929@gmail.com
-      </p>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" className="mx-auto w-full max-w-[720px] object-contain [print-color-adjust:exact]" />
       <CertTitle title={title} />
     </div>
   );

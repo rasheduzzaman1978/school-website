@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { HOLIDAY_2027_IMAGE } from "@/lib/holiday2027Image";
-import { SCHOOL_LOGO } from "@/lib/schoolLogo";
+import { SCHOOL_BANNER } from "@/lib/schoolBanner";
 
 const HOLIDAYS_2027 = [
   ["০১", "* শব-ই-মিরাজ", "বুধবার, ০৬ জানুয়ারি ২০২৭", "২২ পৌষ ১৪৩৩", "০১"],
@@ -66,13 +66,9 @@ export default function HolidayCalendar2027() {
 
       <div className="holiday-print bg-white text-black">
         <style>{`@media print { @page { size: A4 portrait; margin: 0; } body * { visibility: hidden; } .holiday-print, .holiday-print * { visibility: visible; } .holiday-print { position: absolute; left: 0; top: 0; width: 100%; padding: 10mm; } thead { display: table-header-group; } tr { page-break-inside: avoid; } }`}</style>
-        <div className="mb-3 flex items-center justify-center gap-4 border-b-2 border-[#1a7a4a] pb-3 text-center">
+        <div className="mb-3 border-b-2 border-[#1a7a4a] pb-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={SCHOOL_LOGO} alt="বিদ্যালয়ের লোগো" className="h-16 w-16 shrink-0 rounded-full object-cover" />
-          <div>
-            <h2 className="text-[24px] font-extrabold leading-tight text-[#1a7a4a]">গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়</h2>
-            <p className="text-sm">গ্রাম: পারকুল, ডাকঘর: গয়হাট্টা-৬৭৬২, উল্লাপাড়া, সিরাজগঞ্জ।</p>
-          </div>
+          <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" className="mx-auto w-full max-w-[760px] object-contain [print-color-adjust:exact]" />
         </div>
         <h3 className="mb-1 text-center text-lg font-bold">
           সরকারি প্রাথমিক বিদ্যালয়সমূহের ২০২৭ (১৪৩৩-১৪৩৪ বঙ্গাব্দ) শিক্ষাবর্ষের ছুটির তালিকা

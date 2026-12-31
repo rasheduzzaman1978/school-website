@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { SCHOOL_LOGO } from "@/lib/schoolLogo";
+import { SCHOOL_BANNER } from "@/lib/schoolBanner";
 
 import { authClient } from "@/lib/auth-client";
 import StudentExcelTools from "@/components/StudentExcelTools";
@@ -1171,25 +1171,9 @@ export default function StudentInfoPage() {
     <section className="student-info-print hidden bg-white px-[10mm] py-[8mm] text-black print:block">
       <style>{`@media print { @page { size: A4 landscape; margin: 0; } html, body { background: #fff !important; } body * { visibility: hidden; } .student-info-print, .student-info-print * { visibility: visible; } .student-info-print { position: absolute; left: 0; top: 0; width: 100%; } thead { display: table-header-group; } tr { page-break-inside: avoid; } }`}</style>
       {/* হেডার: মাঝে লোগো, বিদ্যালয়ের নাম ও ঠিকানা */}
-      <div className="mb-3 flex items-center justify-center gap-4 border-b-2 border-[#1a7a4a] pb-3 text-center">
+      <div className="mb-3 border-b-2 border-[#1a7a4a] pb-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={SCHOOL_LOGO}
-          alt="বিদ্যালয়ের লোগো"
-          className="h-20 w-20 shrink-0 object-contain"
-        />
-        <div className="text-center">
-          <h1 className="text-[26px] font-extrabold leading-tight text-[#1a7a4a]">
-            গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়
-          </h1>
-          <p className="mt-1 text-[15px] font-semibold">
-            গ্রাম: পারকুল, ডাকঘর: গয়হাট্টা-৬৭৬২, উল্লাপাড়া, সিরাজগঞ্জ।
-          </p>
-          <p className="text-[13px]">
-            স্থাপিত: ১৯২৯ খ্রিষ্টাব্দ | EMIS Code: 91115010701 | ইমেইল:
-            ggps1929@gmail.com
-          </p>
-        </div>
+        <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" className="mx-auto w-full max-w-[900px] object-contain [print-color-adjust:exact]" />
       </div>
       <h2 className="mb-3 text-center text-lg font-bold">
         শিক্ষার্থীদের তথ্য — শিক্ষাবর্ষ {toBengaliDigits(effectiveYear)}

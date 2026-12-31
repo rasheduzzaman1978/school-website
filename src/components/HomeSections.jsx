@@ -11,6 +11,7 @@ import {
   FiCamera,
   FiEdit3,
   FiFileText,
+  FiMessageCircle,
   FiPhone,
   FiUsers,
 } from "react-icons/fi";
@@ -121,6 +122,7 @@ const services = [
   { href: "/notices", label: "নোটিশ", icon: FiBell, color: "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300" },
   { href: "/gallery", label: "গ্যালারি", icon: FiCamera, color: "bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300" },
   { href: "/contact", label: "যোগাযোগ", icon: FiPhone, color: "bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300" },
+  { href: "/advice", label: "মতামত দিন", icon: FiMessageCircle, color: "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300" },
 ];
 
 /* ---------- সর্বশেষ নোটিশ (নোটিশ পেজের ডাটা থেকে সর্বশেষ ৩টি) ---------- */
@@ -177,7 +179,7 @@ export default function HomeSections() {
       {/* দ্রুত সেবা */}
       <section className="mx-auto max-w-7xl px-4 py-10">
         <Reveal>
-          <div className="grid grid-cols-3 gap-3 sm:gap-4 lg:grid-cols-6">
+          <div className="grid grid-cols-3 gap-3 sm:gap-4 sm:grid-cols-4 lg:grid-cols-7">
             {services.map((s) => (
               <Link
                 key={s.href}

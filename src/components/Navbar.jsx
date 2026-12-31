@@ -73,7 +73,6 @@ export default function CustomNavbar() {
     { name: "ভর্তি", path: "/admissions" },
     { name: "গ্যালারি", path: "/gallery" },
     { name: "নোটিশ", path: "/notices" },
-    { name: "পরামর্শ", path: "/advice" },
   ];
 
   // ড্রপডাউন মেনুসমূহ (মূল পথ -> সাবমেনু)
@@ -81,8 +80,8 @@ export default function CustomNavbar() {
     "/": [
       { name: "হোম পেজ", path: "/" },
       { name: "ড্যাশবোর্ড", path: "/dashboard", roles: ["admin", "teacher", "student", "pending"] },
-      { name: "ব্যবহারকারী ব্যবস্থাপনা", path: "/users", roles: ["admin"] },
       { name: "বিদ্যালয়ের তথ্য সেটিংস", path: "/school-settings", roles: ["admin"] },
+      { name: "ব্যবহারকারী ব্যবস্থাপনা", path: "/users", roles: ["admin"] },
     ],
     "/students": [
       { name: "শিক্ষার্থী সংখ্যা", path: "/students" },
@@ -113,10 +112,6 @@ export default function CustomNavbar() {
     "/gallery": [
       { name: "ছবি", path: "/gallery" },
       { name: "ভিডিও", path: "/videos" },
-    ],
-    "/advice": [
-      { name: "মতামত দিন", path: "/advice" },
-      { name: "প্রাপ্ত বার্তা", path: "/advice/messages", roles: ["admin"] },
     ],
   };
 
@@ -460,9 +455,6 @@ export default function CustomNavbar() {
                     {user?.name || "শিক্ষার্থী"}
                   </span>
 
-                  <Link href="/dashboard" className="text-sm font-semibold text-emerald-600">
-                    ড্যাশবোর্ড
-                  </Link>
                   <Button
                     color="danger"
                     size="sm"

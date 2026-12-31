@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import { authClient } from "@/lib/auth-client";
 import { normalizeMobile, isValidMobile } from "@/lib/mobile";
+import { toBengaliDigits } from "@/lib/studentId";
 
 const inputCls =
   "h-12 w-full rounded-xl border border-gray-300 bg-white px-4 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-emerald-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-white";
@@ -15,6 +16,7 @@ export default function LoginClient() {
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({ identifier: "", password: "" });
   const [student, setStudent] = useState({ studentId: "", pin: "" });
+  const [foundStudent, setFoundStudent] = useState(null);
 
   const handleTeacherLogin = async (e) => {
     e.preventDefault();
@@ -51,6 +53,26 @@ export default function LoginClient() {
     router.refresh();
   };
 
+  // ধাপ ১: আইডি মিললে নাম দেখিয়ে নিশ্চিত করা
+  const handleStudentLookup = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    const res = await fetch("/api/student-lookup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ studentId: student.studentId }),
+    });
+    const data = await res.json().catch(() => null);
+    setLoading(false);
+    if (!res.ok || !data?.student) {
+      toast.error(data?.message || "এই আইডিতে কোনো শিক্ষার্থী পাওয়া যায়নি। আইডিটি আবার দেখুন।");
+      return;
+    }
+    setFoundStudent(data.student);
+    setStudent({ studentId: data.student.studentId, pin: "" });
+  };
+
+  // ধাপ ২: পিন দিয়ে লগইন
   const handleStudentLogin = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -118,24 +140,49 @@ export default function LoginClient() {
             </p>
           </form>
         ) : (
-          <form onSubmit={handleStudentLogin} className="mt-6 space-y-4">
+          !foundStudent ? (
+          <form onSubmit={handleStudentLookup} className="mt-6 space-y-4">
             <div>
               <label className="mb-1 block text-sm font-medium">শিক্ষার্থীর আইডি <span className="text-red-500">*</span></label>
               <input required aria-label="শিক্ষার্থীর আইডি" inputMode="numeric" placeholder="যেমন: ২০২৬০০০১ বা ২৬১" value={student.studentId}
                 onChange={(e) => setStudent({ ...student, studentId: e.target.value })} className={inputCls} />
             </div>
+            <button disabled={loading} className="h-12 w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 font-bold text-white shadow-lg shadow-emerald-600/30 transition hover:brightness-110 disabled:opacity-50">
+              {loading ? "খোঁজা হচ্ছে…" : "পরবর্তী ধাপ"}
+            </button>
+            <p className="text-center text-sm text-slate-500">
+              আইডি দিলে আপনার নাম দেখা যাবে, তারপর পিন দিয়ে লগইন করুন।
+            </p>
+          </form>
+          ) : (
+          <form onSubmit={handleStudentLogin} className="mt-6 space-y-4">
+            <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-amber-50 px-5 py-4 text-center dark:border-emerald-500/30 dark:from-emerald-500/10 dark:to-amber-500/10">
+              <p className="text-sm text-slate-500 dark:text-zinc-300">আপনি কি</p>
+              <p className="mt-1 text-2xl font-extrabold text-emerald-800 dark:text-emerald-200">{foundStudent.name}?</p>
+              <p className="mt-1 text-sm font-medium text-slate-600 dark:text-zinc-300">
+                {foundStudent.currentClass} শ্রেণি
+                {foundStudent.currentSection ? ` · শাখা: ${foundStudent.currentSection}` : ""}
+                {foundStudent.currentRoll !== "" ? ` · রোল: ${toBengaliDigits(foundStudent.currentRoll)}` : ""}
+                {` · আইডি: ${toBengaliDigits(foundStudent.studentId)}`}
+              </p>
+            </div>
             <div>
               <label className="mb-1 block text-sm font-medium">৬ ডিজিট পিন <span className="text-red-500">*</span></label>
-              <input required aria-label="৬ ডিজিট পিন" type="password" inputMode="numeric" maxLength={6} placeholder="••••••" value={student.pin}
+              <input required autoFocus aria-label="৬ ডিজিট পিন" type="password" inputMode="numeric" maxLength={6} placeholder="••••••" value={student.pin}
                 onChange={(e) => setStudent({ ...student, pin: e.target.value.replace(/[^0-9০-৯]/g, "") })} className={inputCls} />
             </div>
             <button disabled={loading} className="h-12 w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 font-bold text-white shadow-lg shadow-emerald-600/30 transition hover:brightness-110 disabled:opacity-50">
-              {loading ? "অপেক্ষা করুন…" : "লগইন করুন"}
+              {loading ? "অপেক্ষা করুন…" : "হ্যাঁ, লগইন করুন"}
+            </button>
+            <button type="button" onClick={() => { setFoundStudent(null); setStudent({ studentId: "", pin: "" }); }}
+              className="h-11 w-full rounded-xl border border-slate-300 font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-white/15 dark:text-zinc-300 dark:hover:bg-white/[0.04]">
+              না, আমি নই — আইডি বদলান
             </button>
             <p className="text-center text-sm text-slate-500">
               পিন শ্রেণি শিক্ষকের কাছ থেকে নিন। পিন ভুলে গেলে শিক্ষককে জানান।
             </p>
           </form>
+          )
         )}
       </div>
     </section>

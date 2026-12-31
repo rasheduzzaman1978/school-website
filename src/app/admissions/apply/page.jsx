@@ -26,15 +26,39 @@ const inputCls =
 const labelCls = "mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-200";
 const Star = () => <span className="text-red-600"> *</span>;
 
+// সংখ্যা-শুধু ঘর: বাংলা/ইংরেজি ডিজিট ছাড়া কিছু ঢুকবে না
+const onlyDigits = (v, max) =>
+  String(v || "").replace(/[^0-9০-৯]/g, "").slice(0, max);
+const digitCount = (v) => String(v || "").replace(/[^0-9০-৯]/g, "").length;
+const nidError = (v) => {
+  const n = digitCount(v);
+  return n === 0 || n === 10 || n === 17
+    ? ""
+    : "১০ অথবা ১৭ ডিজিটের হতে হবে";
+};
+
 // Field must live OUTSIDE the page component: defining it inside made React
 // remount every input on each keystroke, losing focus after one character.
-function Field({ label, k, required, type = "text", placeholder, form, set, mobile = false }) {
-  const err = mobile ? mobileError(form[k]) : "";
+function Field({ label, k, required, type = "text", placeholder, form, set, mobile = false, nid = false, digitsOnly = false, maxDigits }) {
+  const err = mobile ? mobileError(form[k]) : nid ? nidError(form[k]) : "";
+  const numeric = mobile || nid || digitsOnly;
+  const cap = mobile ? 11 : nid ? 17 : maxDigits;
+  const handleChange = (e) => {
+    if (!numeric) return set(k)(e);
+    // মোবাইল: ১১ ডিজিটের বেশি ঢুকবেই না (+880 দিলে বাড়তি অংশ বাদ)
+    let v = onlyDigits(e.target.value, mobile ? 13 : cap || 20);
+    if (mobile) {
+      const en = v.replace(/[০-৯]/g, (d) => "০১২৩৪৫৬৭৮৯".indexOf(d));
+      if (en.startsWith("880") && en.length > 11) v = onlyDigits("0" + en.slice(3), 11);
+      else v = onlyDigits(v, 11);
+    }
+    set(k)({ target: { value: v } });
+  };
   return (
     <div>
       <label className={labelCls}>{label}{required && <Star />}</label>
-      <input type={type} value={form[k]} onChange={set(k)} placeholder={placeholder}
-        inputMode={mobile ? "tel" : undefined} maxLength={mobile ? 15 : undefined}
+      <input type={type} value={form[k]} onChange={handleChange} placeholder={placeholder}
+        inputMode={numeric ? "numeric" : undefined} maxLength={cap}
         className={`${inputCls} ${err ? "border-red-500 focus:border-red-500" : ""}`} />
       {err && <p className="mt-1 text-xs font-semibold text-red-600">{err}</p>}
     </div>
@@ -64,6 +88,12 @@ export default function AdmissionApplyPage() {
       return "মায়ের অথবা বাবার মোবাইল নম্বর দিন";
     const mErr = mobileError(form.motherMobile) || mobileError(form.fatherMobile);
     if (mErr) return mErr;
+    if (nidError(form.birthRegistrationNo))
+      return "জন্ম নিবন্ধন নম্বর ১০ অথবা ১৭ ডিজিটের হতে হবে";
+    if (nidError(form.fatherNid))
+      return "পিতার আইডি নম্বর ১০ অথবা ১৭ ডিজিটের হতে হবে";
+    if (nidError(form.motherNid))
+      return "মাতার আইডি নম্বর ১০ অথবা ১৭ ডিজিটের হতে হবে";
     return "";
   };
 
@@ -169,9 +199,9 @@ export default function AdmissionApplyPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <Field form={form} set={set} label="ছাত্র/ছাত্রীর নাম (বাংলায়)" k="studentNameBn" required />
               <Field form={form} set={set} label="ছাত্র/ছাত্রীর নাম (ইংরেজিতে)" k="studentNameEn" />
-              <Field form={form} set={set} label="ভাই-বোনের সংখ্যা" k="siblingsCount" placeholder="যেমন: ২" />
+              <Field form={form} set={set} digitsOnly maxDigits={2} label="ভাই-বোনের সংখ্যা" k="siblingsCount" placeholder="যেমন: ২" />
               <Field form={form} set={set} label="জন্ম তারিখ" k="dateOfBirth" type="date" />
-              <Field form={form} set={set} label="জন্ম নিবন্ধন নম্বর" k="birthRegistrationNo" />
+              <Field form={form} set={set} nid label="জন্ম নিবন্ধন নম্বর" k="birthRegistrationNo" placeholder="১০ অথবা ১৭ ডিজিট" />
               <div>
                 <label className={labelCls}>রক্তের গ্রুপ</label>
                 <select value={form.bloodGroup} onChange={set("bloodGroup")} className={inputCls}>
@@ -194,9 +224,9 @@ export default function AdmissionApplyPage() {
             <h2 className="border-b pb-1 font-bold text-green-800 dark:text-green-300">পিতা-মাতা ও অভিভাবক</h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field form={form} set={set} label="পিতার নাম" k="fatherName" required />
-              <Field form={form} set={set} label="পিতার আইডি নম্বর" k="fatherNid" />
+              <Field form={form} set={set} nid label="পিতার আইডি নম্বর" k="fatherNid" placeholder="১০ অথবা ১৭ ডিজিট" />
               <Field form={form} set={set} label="মাতার নাম" k="motherName" required />
-              <Field form={form} set={set} label="মাতার আইডি নম্বর" k="motherNid" />
+              <Field form={form} set={set} nid label="মাতার আইডি নম্বর" k="motherNid" placeholder="১০ অথবা ১৭ ডিজিট" />
               <Field form={form} set={set} label="অভিভাবকের নাম (পিতার অবর্তমানে)" k="guardianName" />
               <Field form={form} set={set} label="অভিভাবকের সঙ্গে সম্পর্ক" k="guardianRelation" />
               <Field form={form} set={set} mobile label="মায়ের মোবাইল নম্বর (নগদ/বিকাশ/রকেট একাউন্ট করা)" k="motherMobile" placeholder="০১৭১৬৬৫১৯৪৬" />

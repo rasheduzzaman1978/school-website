@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import GalleryLightbox from "@/components/GalleryLightbox";
 
 const OLD_SITE = "https://rasheduzzaman1978.github.io/my-school-project";
 
@@ -99,7 +100,7 @@ export default function GalleryAlbums() {
         {album.images.map((src, i) => (
           <button
             key={src}
-            onClick={() => setLightbox(`${OLD_SITE}/${src}`)}
+            onClick={() => setLightbox(i)}
             className="group relative overflow-hidden rounded-2xl shadow-md transition hover:shadow-xl"
             aria-label={`${album.title} ছবি ${bn(i + 1)} বড় করে দেখুন`}
           >
@@ -115,26 +116,15 @@ export default function GalleryAlbums() {
         ))}
       </div>
 
-      {lightbox && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-4"
-          onClick={() => setLightbox(null)}
-          role="dialog"
-          aria-label="বড় ছবি"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={lightbox}
-            alt="বড় ছবি"
-            className="max-h-[90vh] max-w-full rounded-xl object-contain"
-          />
-          <button
-            className="absolute right-4 top-4 rounded-full bg-white/10 px-4 py-2 font-bold text-white hover:bg-white/20"
-            onClick={() => setLightbox(null)}
-          >
-            ✕ বন্ধ
-          </button>
-        </div>
+      {lightbox !== null && (
+        <GalleryLightbox
+          images={album.images.map((src, i) => ({
+            src: `${OLD_SITE}/${src}`,
+            title: `${album.title} — ছবি ${bn(i + 1)}`,
+          }))}
+          initialIndex={lightbox}
+          onClose={() => setLightbox(null)}
+        />
       )}
     </div>
   );

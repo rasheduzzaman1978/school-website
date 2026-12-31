@@ -134,3 +134,5 @@ export default function DateInput({
     </div>
   );
 }
+
+// কীবোর্ড ও ক্যালেন্ডার—দুইভাবেই তারিখ দেওয়া যাবে।

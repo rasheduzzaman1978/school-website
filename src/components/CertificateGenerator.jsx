@@ -155,7 +155,7 @@ function TransferHeader({ title }) {
 function HeadTeacherSignature({ withPlace = false }) {
   return (
     <div className="text-center">
-      <div className="mb-1 h-12 w-64 border-b border-slate-600" />
+      <div className="mb-1 h-12 w-48 border-b border-slate-600" />
       <p className="font-bold">মোঃ রাশেদুজ্জামান</p>
       <p className="text-sm">প্রধান শিক্ষক (ভারপ্রাপ্ত)</p>
       <p className="text-sm">{SCHOOL}</p>
@@ -401,7 +401,7 @@ export default function CertificateGenerator({ type }) {
       <>
         <p>
           এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, <b>{name}</b>, রোল নং: {roll}, পিতা:{" "}
-          <b>{father}</b>, মাতা: <b>{mother}</b>, {SCHOOL}এর {classPhrase(cls)}{" "}
+          <b>{father}</b>, মাতা: <b>{mother}</b>, {SCHOOL}য়ের {classPhrase(cls)}{" "}
           শ্রেণির {year} শিক্ষাবর্ষের একজন নিয়মিত শিক্ষার্থী ছিল।
         </p>
         <p>
@@ -436,7 +436,7 @@ export default function CertificateGenerator({ type }) {
         <p>
           এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, <b>{name}</b>, পিতা: <b>{father}</b>,
           মাতা: <b>{mother}</b>, গ্রাম: {village}, ডাকঘর: গয়হাট্টা-৬৭৬২,
-          উপজেলা: উল্লাপাড়া, জেলা: সিরাজগঞ্জ—{SCHOOL}এর {classPhrase(cls)}{" "}
+          উপজেলা: উল্লাপাড়া, জেলা: সিরাজগঞ্জ—{SCHOOL}য়ের {classPhrase(cls)}{" "}
           শ্রেণির একজন নিয়মিত শিক্ষার্থী ছিল। তার রোল নম্বর: {roll}, শাখা:{" "}
           {section}, জন্মতারিখ: {dob} খ্রি. ({dobWords}), জাতীয়তা: বাংলাদেশি
           এবং ধর্ম: {extra.religion || "ইসলাম"}।
@@ -754,10 +754,10 @@ export default function CertificateGenerator({ type }) {
                 )}
               </>
             )}
-            {type === "certificate" && (
+            {type !== "transfer" && (
               <>
                 <div>
-                  <label className={labelCls}>প্রাক-প্রাথমিক শিক্ষকের নাম</label>
+                  <label className={labelCls}>শ্রেণি শিক্ষকের নাম</label>
                   <input
                     className={inputCls}
                     value={extra.prePrimaryTeacher}
@@ -765,6 +765,7 @@ export default function CertificateGenerator({ type }) {
                     placeholder="স্বাক্ষরের নিচে আসবে"
                   />
                 </div>
+                {type === "certificate" && (
                 <div className="sm:col-span-2">
                   <label className={labelCls}>উদ্দেশ্য / অতিরিক্ত বক্তব্য</label>
                   <textarea
@@ -775,6 +776,7 @@ export default function CertificateGenerator({ type }) {
                     placeholder="যেমন: উপবৃত্তির আবেদনের জন্য এই প্রত্যয়নপত্র প্রদান করা হলো।"
                   />
                 </div>
+                )}
               </>
             )}
             <div className="sm:col-span-2">
@@ -829,9 +831,7 @@ export default function CertificateGenerator({ type }) {
                   <p>সূত্র: {extra.refNo}</p>
                   <p>শিক্ষার্থীর আইডি: {sid}</p>
                 </div>
-                {type !== "testimonial" && (
-                  <p>তারিখ: {extra.date} খ্রিষ্টাব্দ</p>
-                )}
+                <p>তারিখ: {extra.date} খ্রিষ্টাব্দ</p>
               </div>
 
               <div className="mb-6 mt-2">
@@ -842,27 +842,21 @@ export default function CertificateGenerator({ type }) {
                 {body}
               </div>
 
-              {type === "certificate" ? (
+              {type !== "transfer" ? (
                 <div className="mt-auto flex items-end justify-between pb-40 pt-10 print:pb-[46mm]">
                   <div className="text-center">
-                    <div className="mb-1 h-12 w-64 border-b border-slate-600" />
+                    <div className="mb-1 h-12 w-48 border-b border-slate-600" />
                     <p className="font-bold">
                       {extra.prePrimaryTeacher || " "}
                     </p>
-                    <p className="text-sm">প্রাক-প্রাথমিক শিক্ষক</p>
+                    <p className="text-sm">শ্রেণি শিক্ষক</p>
                     <p className="text-sm">{SCHOOL}</p>
                   </div>
                   <HeadTeacherSignature />
                 </div>
               ) : (
                 <div className="mt-auto flex items-end justify-between pb-40 pt-10 print:pb-[46mm]">
-                  {type === "testimonial" ? (
-                    <p className="pb-2 text-[15px]">
-                      তারিখ: {extra.date} খ্রিষ্টাব্দ।
-                    </p>
-                  ) : (
-                    <span />
-                  )}
+                  <span />
                   <HeadTeacherSignature withPlace={type === "transfer"} />
                 </div>
               )}

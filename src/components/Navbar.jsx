@@ -4,7 +4,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { FaBars, FaChevronDown, FaTimes } from "react-icons/fa";
 import { FiLogIn } from "react-icons/fi";
@@ -20,6 +20,7 @@ import {
 
 import { Avatar, Button } from "@heroui/react";
 import { authClient } from "@/lib/auth-client";
+import { resolveRole } from "@/lib/roles";
 
 export default function CustomNavbar() {
   const pathname = usePathname();
@@ -36,6 +37,16 @@ export default function CustomNavbar() {
 
   const user = session.data?.user;
   const isPending = session.isPending;
+  const role = resolveRole(user);
+  // শিক্ষার্থীর পিন লগইন (কুকি) — মেনুতে ড্যাশবোর্ড দেখানোর জন্য
+  const [studentSession, setStudentSession] = useState(false);
+  useEffect(() => {
+    if (user) return;
+    fetch("/api/me", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setStudentSession(d?.role === "student"))
+      .catch(() => {});
+  }, [user, pathname]);
 
   // Navigation Links
   const navLinks = [
@@ -53,14 +64,16 @@ export default function CustomNavbar() {
   const dropdownLinks = {
     "/": [
       { name: "হোম পেজ", path: "/" },
-      { name: "বিদ্যালয়ের তথ্য সেটিংস", path: "/school-settings", authOnly: true },
+      { name: "ড্যাশবোর্ড", path: "/dashboard", roles: ["admin", "teacher", "pending"] },
+      { name: "ব্যবহারকারী ব্যবস্থাপনা", path: "/users", roles: ["admin"] },
+      { name: "বিদ্যালয়ের তথ্য সেটিংস", path: "/school-settings", roles: ["admin"] },
     ],
     "/students": [
       { name: "শিক্ষার্থী সংখ্যা", path: "/students" },
-      { name: "শিক্ষার্থী তথ্য", path: "/student-info" },
-      { name: "প্রশংসাপত্র", path: "/certificates/testimonial" },
-      { name: "প্রত্যয়নপত্র", path: "/certificates/certificate" },
-      { name: "ছাড়পত্র", path: "/certificates/transfer" },
+      { name: "শিক্ষার্থী তথ্য", path: "/student-info", roles: ["admin", "teacher"] },
+      { name: "প্রশংসাপত্র", path: "/certificates/testimonial", roles: ["admin"] },
+      { name: "প্রত্যয়নপত্র", path: "/certificates/certificate", roles: ["admin"] },
+      { name: "ছাড়পত্র", path: "/certificates/transfer", roles: ["admin"] },
       {
         name: "শিক্ষার্থীদের পাতা",
         children: [
@@ -79,7 +92,7 @@ export default function CustomNavbar() {
     "/admissions": [
       { name: "ভর্তি তথ্য", path: "/admissions" },
       { name: "অনলাইন ভর্তি ফরম", path: "/admissions/apply" },
-      { name: "আবেদনের তালিকা", path: "/admissions/applications", authOnly: true },
+      { name: "আবেদনের তালিকা", path: "/admissions/applications", roles: ["admin"] },
     ],
     "/gallery": [
       { name: "ছবি", path: "/gallery" },
@@ -87,7 +100,7 @@ export default function CustomNavbar() {
     ],
     "/advice": [
       { name: "মতামত দিন", path: "/advice" },
-      { name: "প্রাপ্ত বার্তা", path: "/advice/messages", authOnly: true },
+      { name: "প্রাপ্ত বার্তা", path: "/advice/messages", roles: ["admin"] },
     ],
   };
 
@@ -125,6 +138,8 @@ export default function CustomNavbar() {
   const handleLogout = async () => {
     try {
       await authClient.signOut();
+      await fetch("/api/student-pin/logout", { method: "POST" }).catch(() => {});
+      setStudentSession(false);
       setIsMenuOpen(false);
       router.refresh();
     } catch (error) {
@@ -179,7 +194,7 @@ export default function CustomNavbar() {
 
               if (dropdownLinks[link.path]) {
                 const subLinks = dropdownLinks[link.path].filter(
-                  (sub) => !sub.authOnly || user
+                  (sub) => !sub.roles || sub.roles.includes(role)
                 );
                 const subOpen = openMenu === link.path;
                 const setSubOpen = (value) =>
@@ -388,7 +403,7 @@ export default function CustomNavbar() {
             {/* Desktop Authentication */}
             <div className="hidden lg:flex items-center gap-3">
 
-              {!user ? (
+              {!user && !studentSession ? (
 
                 <Link href="/login">
                   <Button className="bg-[#39d353] hover:bg-[#32c84b] text-white font-bold text-lg px-3 h-10 rounded-md shadow-sm transition-all duration-300 flex items-center justify-center gap-2">
@@ -408,19 +423,22 @@ export default function CustomNavbar() {
 
                     <Avatar.Image
                       src={user?.image}
-                      alt={user?.name || "User"}
+                      alt={user?.name || "শিক্ষার্থী"}
                     />
 
                     <Avatar.Fallback>
-                      {user?.name?.charAt(0) || "G"}
+                      {user?.name?.charAt(0) || "শি"}
                     </Avatar.Fallback>
 
                   </Avatar>
 
                   <span className="hidden lg:block text-sm text-slate-900 dark:text-white font-medium">
-                    {user?.name}
+                    {user?.name || "শিক্ষার্থী"}
                   </span>
 
+                  <Link href="/dashboard" className="text-sm font-semibold text-emerald-600">
+                    ড্যাশবোর্ড
+                  </Link>
                   <Button
                     color="danger"
                     size="sm"
@@ -456,7 +474,7 @@ export default function CustomNavbar() {
 
               if (dropdownLinks[link.path]) {
                 const subLinks = dropdownLinks[link.path].filter(
-                  (sub) => !sub.authOnly || user
+                  (sub) => !sub.roles || sub.roles.includes(role)
                 );
                 const subOpen = mobileOpenMenu === link.path;
                 const setSubOpen = (value) =>
@@ -627,7 +645,7 @@ export default function CustomNavbar() {
             {/* Mobile Authentication */}
             <div className="border-t border-slate-300 dark:border-slate-700 mt-4 pt-4">
 
-              {!user ? (
+              {!user && !studentSession ? (
 
                 <Link
                   href="/login"
@@ -654,11 +672,11 @@ export default function CustomNavbar() {
 
                       <Avatar.Image
                         src={user?.image}
-                        alt={user?.name || "User"}
+                        alt={user?.name || "শিক্ষার্থী"}
                       />
 
                       <Avatar.Fallback>
-                        {user?.name?.charAt(0) || "G"}
+                        {user?.name?.charAt(0) || "শি"}
                       </Avatar.Fallback>
 
                     </Avatar>

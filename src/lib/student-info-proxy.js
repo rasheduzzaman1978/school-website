@@ -8,27 +8,11 @@ import { NextResponse } from "next/server";
 const API_URL =
   process.env.SERVER_API_URL || "https://goyhatta-gps-server.onrender.com";
 
-async function getSession(request) {
-  try {
-    const { auth } = await import("@/lib/auth");
-    return await auth.api.getSession({ headers: request.headers });
-  } catch (error) {
-    console.error("Student-info session check failed:", error);
-    return null;
-  }
-}
-
-export async function proxyStudentInfo(request, backendPath) {
-  const session = await getSession(request);
-  if (!session?.user) {
-    return NextResponse.json(
-      {
-        success: false,
-        message: "এই তথ্য দেখতে বা পরিবর্তন করতে আগে লগইন করুন।",
-      },
-      { status: 401 }
-    );
-  }
+export async function proxyStudentInfo(request, backendPath, options = {}) {
+  const roles = options.roles || ["admin", "teacher"];
+  const { requireRole } = await import("@/lib/session-role");
+  const { error } = await requireRole(request, roles);
+  if (error) return error;
 
   const url = new URL(request.url);
   const target = `${API_URL}${backendPath}${url.search}`;

@@ -1,0 +1,107 @@
+import { NextResponse } from "next/server";
+import crypto from "crypto";
+import { requireRole } from "@/lib/session-role";
+import { resolveRole } from "@/lib/roles";
+import { normalizeMobile, isValidMobile, MOBILE_ERROR_MESSAGE } from "@/lib/mobile";
+
+export const dynamic = "force-dynamic";
+
+const publicUser = (u) => ({
+  id: u.id || String(u._id),
+  name: u.name,
+  email: u.email?.endsWith("@teacher.goyhatta.local") ? "" : u.email,
+  mobile: u.mobile || u.username || "",
+  role: resolveRole(u),
+  disabled: !!u.disabled,
+  createdAt: u.createdAt || null,
+});
+
+// ব্যবহারকারীর তালিকা — শুধু Admin
+export async function GET(request) {
+  const { error } = await requireRole(request, ["admin"]);
+  if (error) return error;
+  const { authDb } = await import("@/lib/auth");
+  const users = await authDb.collection("user").find({}).toArray();
+  return NextResponse.json({ success: true, users: users.map(publicUser) });
+}
+
+// সহকারী শিক্ষকের অ্যাকাউন্ট তৈরি — শুধু Admin (অস্থায়ী পাসওয়ার্ডসহ)
+export async function POST(request) {
+  const { error } = await requireRole(request, ["admin"]);
+  if (error) return error;
+  const body = await request.json().catch(() => ({}));
+  const name = String(body.name || "").trim();
+  const mobile = normalizeMobile(body.mobile || "");
+  // ইমেইল ঐচ্ছিক: না দিলে অভ্যন্তরীণ ঠিকানা বসে (লগইন মোবাইল দিয়েই হবে)
+  const emailInput = String(body.email || "").trim().toLowerCase();
+  const email = emailInput || `${mobile}@teacher.goyhatta.local`;
+  const password = String(body.password || "");
+  const role = ["teacher", "admin"].includes(body.role) ? body.role : "teacher";
+  if (!name) {
+    return NextResponse.json(
+      { success: false, message: "নাম দিন।" },
+      { status: 400 }
+    );
+  }
+  if (!isValidMobile(mobile)) {
+    return NextResponse.json(
+      { success: false, message: MOBILE_ERROR_MESSAGE },
+      { status: 400 }
+    );
+  }
+  if (emailInput && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput)) {
+    return NextResponse.json(
+      { success: false, message: "সঠিক ইমেইল দিন, অথবা ইমেইলের ঘর খালি রাখুন।" },
+      { status: 400 }
+    );
+  }
+  if (password.length < 8) {
+    return NextResponse.json(
+      { success: false, message: "অস্থায়ী পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।" },
+      { status: 400 }
+    );
+  }
+  const { authDb } = await import("@/lib/auth");
+  const existing = await authDb
+    .collection("user")
+    .findOne({ $or: [{ email }, { username: mobile }, { mobile }] });
+  if (existing) {
+    return NextResponse.json(
+      { success: false, message: "এই মোবাইল নম্বর/ইমেইলে আগেই অ্যাকাউন্ট আছে।" },
+      { status: 409 }
+    );
+  }
+  const { hashPassword } = await import("better-auth/crypto");
+  const now = new Date();
+  const id = crypto.randomUUID().replace(/-/g, "").slice(0, 24);
+  const user = {
+    id,
+    name,
+    email,
+    emailVerified: false,
+    image: null,
+    username: mobile,
+    displayUsername: mobile,
+    mobile,
+    mustChangePassword: true,
+    role,
+    disabled: false,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await authDb.collection("user").insertOne(user);
+  await authDb.collection("account").insertOne({
+    id: crypto.randomUUID().replace(/-/g, "").slice(0, 24),
+    accountId: id,
+    providerId: "credential",
+    userId: id,
+    password: await hashPassword(password),
+    createdAt: now,
+    updatedAt: now,
+  });
+  return NextResponse.json({
+    success: true,
+    message: "ব্যবহারকারী তৈরি হয়েছে। মোবাইল নম্বর ও অস্থায়ী পাসওয়ার্ডটি তাঁকে জানিয়ে দিন; প্রথম লগইনে তিনি পাসওয়ার্ড বদলে নেবেন।",
+    user: publicUser(user),
+  });
+}

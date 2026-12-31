@@ -8,27 +8,12 @@ import { NextResponse } from "next/server";
 const API_URL =
   process.env.SERVER_API_URL || "https://goyhatta-gps-server.onrender.com";
 
-async function getSession(request) {
-  try {
-    const { auth } = await import("@/lib/auth");
-    return await auth.api.getSession({ headers: request.headers });
-  } catch (error) {
-    console.error("School-settings session check failed:", error);
-    return null;
-  }
-}
-
 export async function proxySchoolSettings(request, backendPath) {
-  const session = await getSession(request);
-  if (!session?.user) {
-    return NextResponse.json(
-      {
-        success: false,
-        message: "এই তথ্য দেখতে বা পরিবর্তন করতে আগে লগইন করুন।",
-      },
-      { status: 401 }
-    );
-  }
+  // বিদ্যালয়ের তথ্য বদলানো শুধু Admin; দেখা Admin/শিক্ষক
+  const roles = request.method === "GET" ? ["admin", "teacher"] : ["admin"];
+  const { requireRole } = await import("@/lib/session-role");
+  const { error } = await requireRole(request, roles);
+  if (error) return error;
 
   const url = new URL(request.url);
   const target = `${API_URL}${backendPath}${url.search}`;

@@ -4,6 +4,24 @@
 import { revalidatePath } from "next/cache";
 
 import { normalizeStudentId } from "@/lib/studentId";
+import { headers } from "next/headers";
+import { resolveRole } from "@/lib/roles";
+
+// ভূমিকা যাচাই: ফলাফল এন্ট্রি/সম্পাদনা Admin+শিক্ষক, মোছা শুধু Admin
+const checkRole = async (roles) => {
+  const { auth } = await import("@/lib/auth");
+  const session = await auth.api.getSession({ headers: await headers() });
+  const role = resolveRole(session?.user);
+  if (!session?.user || !roles.includes(role)) {
+    throw new Error("এই কাজের অনুমতি আপনার নেই। আগে লগইন করুন।");
+  }
+};
+const backendHeaders = () => ({
+  "Content-Type": "application/json",
+  ...(process.env.ADMIN_API_KEY
+    ? { "x-admin-key": process.env.ADMIN_API_KEY }
+    : {}),
+});
 
 const API_URL =
   process.env.SERVER_API_URL ||
@@ -111,15 +129,14 @@ const getResponse = async (res) => {
 
 export const addResult = async (formData) => {
   try {
+    await checkRole(["admin", "teacher"]);
     const newResult = formToResult(formData);
 
     const res = await fetch(
       `${API_URL}/results`,
       {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: backendHeaders(),
         cache: "no-store",
         body: JSON.stringify(newResult),
       }
@@ -159,15 +176,14 @@ export const updateResult = async (
   formData
 ) => {
   try {
+    await checkRole(["admin", "teacher"]);
     const updatedResult = formToResult(formData);
 
     const res = await fetch(
       `${API_URL}/results/${resultId}`,
       {
         method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: backendHeaders(),
         cache: "no-store",
         body: JSON.stringify(updatedResult),
       }
@@ -207,10 +223,12 @@ export const updateResult = async (
 
 export const deleteResult = async (resultId) => {
   try {
+    await checkRole(["admin"]);
     const res = await fetch(
       `${API_URL}/results/${resultId}`,
       {
         method: "DELETE",
+        headers: backendHeaders(),
         cache: "no-store",
       }
     );

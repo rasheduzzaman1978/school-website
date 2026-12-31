@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SCHOOL_BANNER } from "@/lib/schoolBanner";
 
 import { authClient } from "@/lib/auth-client";
+import { isAdmin } from "@/lib/roles";
 import StudentExcelTools from "@/components/StudentExcelTools";
 import { PageLoader, Spinner, ButtonSpinner } from "@/components/Loader";
 import { toastSuccess, toastError } from "@/lib/toast";
@@ -750,12 +751,14 @@ export default function StudentInfoPage() {
           </p>
         </div>
         <div className="flex gap-2">
+          {isAdmin(user) && (
           <Link
             href="/student-info/promotion"
             className="rounded-xl border border-green-700 px-4 py-2.5 font-bold text-green-700 hover:bg-green-50 dark:text-green-400"
           >
             শ্রেণি উত্তীর্ণ (প্রমোশন)
           </Link>
+          )}
           <button
             onClick={() => {
               setShowAdd(!showAdd);
@@ -998,12 +1001,14 @@ export default function StudentInfoPage() {
                       >
                         সম্পাদনা
                       </button>
+                      {isAdmin(user) && (
                       <button
                         onClick={() => setDeleting(s)}
                         className="rounded-lg bg-red-700 px-3 py-1.5 text-sm font-bold text-white hover:bg-red-800"
                       >
                         মুছুন
                       </button>
+                      )}
                     </div>
                   </td>
                 </tr>

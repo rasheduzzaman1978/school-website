@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
+import { isAdmin } from "@/lib/roles";
 import { PageLoader, Spinner } from "@/components/Loader";
 import { toastInfo } from "@/lib/toast";
 import DpeWatermark from "@/components/DpeWatermark";
@@ -268,7 +269,7 @@ export default function CertificateGenerator({ type }) {
   const setEx = (key) => (e) => setExtra({ ...extra, [key]: e.target.value });
 
   useEffect(() => {
-    if (!session?.user) return;
+    if (!isAdmin(session?.user)) return;
     let cancelled = false;
     (async () => {
       setLoading(true);
@@ -397,15 +398,17 @@ export default function CertificateGenerator({ type }) {
     return <PageLoader title="লোড হচ্ছে…" />;
   }
 
-  if (!session?.user) {
+  if (!session?.user || !isAdmin(session.user)) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-16 text-center">
         <h1 className="mb-3 text-2xl font-bold text-slate-900 dark:text-white">
           {title}
         </h1>
         <p className="mb-6 text-slate-600 dark:text-slate-300">
-          এই পেজটি শুধু লগইন করা ব্যবহারকারীদের জন্য। {title} তৈরি করতে আগে
-          লগইন করুন।
+          সনদপত্র তৈরি শুধু Admin (প্রধান শিক্ষক)-এর জন্য।{" "}
+          {session?.user
+            ? "আপনার অ্যাকাউন্টে এই অনুমতি নেই।"
+            : `${title} তৈরি করতে আগে Admin হিসেবে লগইন করুন।`}
         </p>
         <Link
           href="/login"

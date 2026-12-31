@@ -1,416 +1,142 @@
 "use client";
 
 import { useState } from "react";
-
-import Link from "next/link";
-
 import { useRouter } from "next/navigation";
-
 import { toast } from "react-toastify";
-
-import {
-  FaGoogle,
-  FaEye,
-  FaEyeSlash,
-} from "react-icons/fa";
-
-import { HiOutlineMail } from "react-icons/hi";
-
-import { FiLock } from "react-icons/fi";
-
 import { authClient } from "@/lib/auth-client";
+import { normalizeMobile, isValidMobile } from "@/lib/mobile";
+
+const inputCls =
+  "h-12 w-full rounded-xl border border-gray-300 bg-white px-4 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-emerald-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-white";
 
 export default function LoginClient() {
-
   const router = useRouter();
+  const [tab, setTab] = useState("teacher");
+  const [loading, setLoading] = useState(false);
+  const [form, setForm] = useState({ identifier: "", password: "" });
+  const [student, setStudent] = useState({ studentId: "", pin: "" });
 
-  const [showPassword, setShowPassword] =
-    useState(false);
-
-  const [loading, setLoading] =
-    useState(false);
-
-  const [form, setForm] = useState({
-    email: "",
-    password: "",
-  });
-
-  const [errors, setErrors] =
-    useState({});
-
-  // VALIDATION
-
-  const validate = () => {
-
-    let newErrors = {};
-
-    // EMAIL
-
-    if (!form.email) {
-
-      newErrors.email =
-        "Email is required";
-
-    } else if (
-      !/^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i.test(
-        form.email
-      )
-    ) {
-
-      newErrors.email =
-        "Invalid email address";
-    }
-
-    // PASSWORD
-
-    if (!form.password) {
-
-      newErrors.password =
-        "Password is required";
-
-    } else if (
-      form.password.length < 6
-    ) {
-
-      newErrors.password =
-        "Password must be at least 6 characters";
-
-    } else if (
-      !/[A-Z]/.test(form.password)
-    ) {
-
-      newErrors.password =
-        "Password must contain at least one uppercase letter";
-
-    } else if (
-      !/[a-z]/.test(form.password)
-    ) {
-
-      newErrors.password =
-        "Password must contain at least one lowercase letter";
-    }
-
-    setErrors(newErrors);
-
-    return (
-      Object.keys(newErrors)
-        .length === 0
-    );
-  };
-
-  // LOGIN
-
-  const handleLogin = async (e) => {
-
+  const handleTeacherLogin = async (e) => {
     e.preventDefault();
-
-    if (!validate()) {
-
-      toast.error(
-        "অনুগ্রহ করে ভুলগুলো ঠিক করুন!"
-      );
-
+    setLoading(true);
+    const identifier = form.identifier.trim();
+    // মোবাইল নম্বর হলে username লগইন, ইমেইল হলে ইমেইল লগইন (Admin দুটোতেই পারবেন)
+    const res = identifier.includes("@")
+      ? await authClient.signIn.email({
+          email: identifier.toLowerCase(),
+          password: form.password,
+        })
+      : isValidMobile(identifier)
+        ? await authClient.signIn.username({
+            username: normalizeMobile(identifier),
+            password: form.password,
+          })
+        : { error: { message: "invalid" } };
+    if (res?.error) {
+      toast.error("মোবাইল নম্বর/ইমেইল বা পাসওয়ার্ড সঠিক নয়।");
+      setLoading(false);
       return;
     }
-
-    setLoading(true);
-
-    try {
-
-      const res =
-        await authClient.signIn.email({
-
-          email:
-            form.email,
-
-          password:
-            form.password,
-        });
-
-      if (res?.error) {
-
-        toast.error(
-          res.error.message ||
-            "Login failed"
-        );
-
-      } else {
-
-        toast.success(
-          "Login successful 🎉"
-        );
-
-        router.replace("/");
-        router.refresh();
-      }
-
-    } catch (err) {
-
-      toast.error(
-        "Something went wrong"
-      );
+    const me = await fetch("/api/me", { cache: "no-store" })
+      .then((r) => r.json())
+      .catch(() => null);
+    if (me?.role === "disabled") {
+      await authClient.signOut();
+      toast.error("আপনার অ্যাকাউন্ট বন্ধ করা হয়েছে। প্রধান শিক্ষকের সঙ্গে যোগাযোগ করুন।");
+      setLoading(false);
+      return;
     }
-
-    setLoading(false);
+    toast.success("লগইন সফল হয়েছে।");
+    router.replace("/dashboard");
+    router.refresh();
   };
 
-  // GOOGLE LOGIN
-
-  const handleGoogleLogin =
-    async () => {
-
-      try {
-
-        await authClient.signIn.social({
-
-          provider: "google",
-
-          callbackURL: "/",
-        });
-
-      } catch (err) {
-
-        toast.error(
-          "Google login failed"
-        );
-      }
-    };
+  const handleStudentLogin = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    const res = await fetch("/api/student-pin/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(student),
+    });
+    const data = await res.json().catch(() => null);
+    setLoading(false);
+    if (!res.ok) {
+      toast.error(data?.message || "আইডি বা পিন সঠিক নয়।");
+      return;
+    }
+    toast.success("লগইন সফল হয়েছে।");
+    router.replace("/dashboard");
+    router.refresh();
+  };
 
   return (
-
-    <section className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gray-100 px-4 py-10 transition-colors duration-300 dark:bg-[#05060F]">
-
-      {/* BACKGROUND GLOW */}
-
-      <div className="absolute left-1/2 top-[-200px] h-[500px] w-[900px] -translate-x-1/2 rounded-full bg-indigo-500/10 blur-[140px] dark:bg-indigo-500/20" />
-
-      {/* LOGIN CARD */}
-
-      <div className="relative z-10 w-full max-w-md rounded-3xl border border-gray-200 bg-white p-6 shadow-xl transition-colors duration-300 dark:border-white/10 dark:bg-white/[0.04] dark:shadow-2xl dark:backdrop-blur-2xl sm:p-8">
-
-        {/* TOP */}
-
+    <section className="relative flex min-h-screen items-center justify-center overflow-hidden bg-gradient-to-br from-emerald-900 via-emerald-700 to-teal-600 px-4 py-10">
+      <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-amber-300/20 blur-3xl" />
+      <div className="pointer-events-none absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-emerald-300/20 blur-3xl" />
+      <div className="relative w-full max-w-md rounded-3xl border-t-8 border-amber-400 bg-white/95 p-6 shadow-2xl backdrop-blur dark:bg-slate-900/95 sm:p-8">
         <div className="text-center">
-
-          <h1 className="text-3xl font-bold tracking-tight text-gray-900 dark:text-white">
-
-            Welcome Back
-
-          </h1>
-
-          <p className="mt-3 text-sm text-gray-500 dark:text-zinc-400">
-
-            Login to continue your journey.
-
-          </p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.jpg" alt="বিদ্যালয়ের লোগো" className="mx-auto h-20 w-20 rounded-full border-4 border-amber-400 object-cover shadow-lg" />
+          <p className="mt-3 text-sm font-semibold text-emerald-700 dark:text-emerald-300">গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়</p>
+          <h1 className="mt-1 text-3xl font-extrabold text-gray-900 dark:text-white">লগইন</h1>
         </div>
-
-        {/* FORM */}
-
-        <form
-          onSubmit={handleLogin}
-          className="mt-10 space-y-6"
-        >
-
-          {/* EMAIL */}
-
-          <div>
-
-            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-zinc-300">
-
-              Email{" "}
-
-              <span className="text-red-500">
-                *
-              </span>
-
-            </label>
-
-            <div className="relative">
-
-              <HiOutlineMail className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400 dark:text-zinc-500" />
-
-              <input
-                type="email"
-                value={form.email}
-                placeholder="rashed@gmail.com"
-                autoComplete="email"
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    email:
-                      e.target.value,
-                  })
-                }
-                className="h-12 w-full rounded-xl border border-gray-300 bg-white pl-12 pr-4 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-indigo-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-500"
-              />
-            </div>
-
-            {errors.email && (
-
-              <p className="mt-2 text-sm text-red-500">
-
-                {errors.email}
-
-              </p>
-            )}
-          </div>
-
-          {/* PASSWORD */}
-
-          <div>
-
-            <label className="mb-2 block text-sm font-medium text-gray-700 dark:text-zinc-300">
-
-              Password{" "}
-
-              <span className="text-red-500">
-                *
-              </span>
-
-            </label>
-
-            <div className="relative">
-
-              <FiLock className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400 dark:text-zinc-500" />
-
-              <input
-                type={
-                  showPassword
-                    ? "text"
-                    : "password"
-                }
-                value={form.password}
-                placeholder="********"
-                autoComplete="current-password"
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    password:
-                      e.target.value,
-                  })
-                }
-                className="h-12 w-full rounded-xl border border-gray-300 bg-white pl-12 pr-12 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-indigo-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-white dark:placeholder:text-zinc-500"
-              />
-
-              {/* SHOW / HIDE */}
-
-              <button
-                type="button"
-                onClick={() =>
-                  setShowPassword(
-                    !showPassword
-                  )
-                }
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 transition hover:text-gray-700 dark:text-zinc-500 dark:hover:text-white"
-              >
-
-                {showPassword ? (
-
-                  <FaEyeSlash className="h-5 w-5" />
-
-                ) : (
-
-                  <FaEye className="h-5 w-5" />
-
-                )}
-              </button>
-            </div>
-
-            {/* PASSWORD HINT */}
-
-            <p className="mt-2 text-xs text-gray-500 dark:text-zinc-500">
-
-              Password must contain uppercase,
-              lowercase and minimum 6 characters.
-
-            </p>
-
-            {errors.password && (
-
-              <p className="mt-2 text-sm text-red-500">
-
-                {errors.password}
-
-              </p>
-            )}
-          </div>
-
-          {/* FORGOT PASSWORD */}
-
-          <div className="flex justify-end">
-
-            <Link
-              href="/forgot-password"
-              className="text-sm font-medium text-indigo-600 transition hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
-            >
-
-              Forgot password?
-
-            </Link>
-          </div>
-
-          {/* LOGIN BUTTON */}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="h-12 w-full rounded-xl bg-indigo-600 text-sm font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-50"
-          >
-
-            {loading
-              ? "Loading..."
-              : "Login"}
-
-          </button>
-
-          {/* DIVIDER */}
-
-          <div className="flex items-center gap-4">
-
-            <div className="h-px flex-1 bg-gray-300 dark:bg-white/10" />
-
-            <span className="text-sm text-gray-500 dark:text-zinc-500">
-
-              OR
-
-            </span>
-
-            <div className="h-px flex-1 bg-gray-300 dark:bg-white/10" />
-          </div>
-
-          {/* GOOGLE LOGIN */}
-
+        <div className="mt-6 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1 dark:bg-white/[0.06]">
           <button
             type="button"
-            onClick={
-              handleGoogleLogin
-            }
-            className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-gray-300 bg-white text-sm font-medium text-gray-800 transition hover:bg-gray-100 dark:border-white/10 dark:bg-white/[0.03] dark:text-white dark:hover:bg-white/[0.06]"
+            onClick={() => setTab("teacher")}
+            className={`rounded-lg py-2.5 font-semibold ${tab === "teacher" ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow" : "text-slate-600 dark:text-zinc-300"}`}
           >
-
-            <FaGoogle className="text-lg" />
-
-            Continue with Google
-
+            শিক্ষক / Admin
           </button>
+          <button
+            type="button"
+            onClick={() => setTab("student")}
+            className={`rounded-lg py-2.5 font-semibold ${tab === "student" ? "bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow" : "text-slate-600 dark:text-zinc-300"}`}
+          >
+            শিক্ষার্থী
+          </button>
+        </div>
 
-          {/* REGISTER */}
-
-          <p className="text-center text-sm text-gray-600 dark:text-zinc-400">
-
-            Don&apos;t have an account?{" "}
-
-            <Link
-              href="/signup"
-              className="font-medium text-indigo-600 transition hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300"
-            >
-
-              Register
-
-            </Link>
-          </p>
-        </form>
+        {tab === "teacher" ? (
+          <form onSubmit={handleTeacherLogin} className="mt-6 space-y-4">
+            <div>
+              <label className="mb-1 block text-sm font-medium">মোবাইল নম্বর / ইমেইল <span className="text-red-500">*</span></label>
+              <input required aria-label="মোবাইল নম্বর বা ইমেইল" autoComplete="username" placeholder="মোবাইল নম্বর (শিক্ষক) বা ইমেইল (Admin)" value={form.identifier}
+                onChange={(e) => setForm({ ...form, identifier: e.target.value })} className={inputCls} />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium">পাসওয়ার্ড <span className="text-red-500">*</span></label>
+              <input required aria-label="পাসওয়ার্ড" type="password" autoComplete="current-password" placeholder="পাসওয়ার্ড লিখুন" value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })} className={inputCls} />
+            </div>
+            <button disabled={loading} className="h-12 w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 font-bold text-white shadow-lg shadow-emerald-600/30 transition hover:brightness-110 disabled:opacity-50">
+              {loading ? "অপেক্ষা করুন…" : "লগইন করুন"}
+            </button>
+            <p className="text-center text-sm text-slate-500">
+              শিক্ষকের অ্যাকাউন্ট প্রধান শিক্ষক (Admin) তৈরি করে দেবেন।
+            </p>
+          </form>
+        ) : (
+          <form onSubmit={handleStudentLogin} className="mt-6 space-y-4">
+            <div>
+              <label className="mb-1 block text-sm font-medium">শিক্ষার্থীর আইডি <span className="text-red-500">*</span></label>
+              <input required aria-label="শিক্ষার্থীর আইডি" inputMode="numeric" placeholder="যেমন: ২০২৬০০০১ বা ২৬১" value={student.studentId}
+                onChange={(e) => setStudent({ ...student, studentId: e.target.value })} className={inputCls} />
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-medium">৬ ডিজিট পিন <span className="text-red-500">*</span></label>
+              <input required aria-label="৬ ডিজিট পিন" type="password" inputMode="numeric" maxLength={6} placeholder="••••••" value={student.pin}
+                onChange={(e) => setStudent({ ...student, pin: e.target.value.replace(/[^0-9০-৯]/g, "") })} className={inputCls} />
+            </div>
+            <button disabled={loading} className="h-12 w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 font-bold text-white shadow-lg shadow-emerald-600/30 transition hover:brightness-110 disabled:opacity-50">
+              {loading ? "অপেক্ষা করুন…" : "লগইন করুন"}
+            </button>
+            <p className="text-center text-sm text-slate-500">
+              পিন শ্রেণি শিক্ষকের কাছ থেকে নিন। পিন ভুলে গেলে শিক্ষককে জানান।
+            </p>
+          </form>
+        )}
       </div>
     </section>
   );

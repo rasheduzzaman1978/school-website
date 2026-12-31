@@ -1,0 +1,236 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "react-toastify";
+import { ROLE_LABELS } from "@/lib/roles";
+import { toBengaliDigits, formatStudentId, normalizeStudentId } from "@/lib/studentId";
+
+const inputCls =
+  "h-11 w-full rounded-lg border border-slate-300 px-3 text-slate-900 dark:border-white/10 dark:bg-white/[0.04] dark:text-white";
+
+export default function UsersPage() {
+  const router = useRouter();
+  const [users, setUsers] = useState([]);
+  const [form, setForm] = useState({ name: "", mobile: "", email: "", password: "", role: "teacher" });
+  const [pinSingle, setPinSingle] = useState({ studentId: "", pin: "" });
+  const [bulk, setBulk] = useState({ mode: "missing", currentClass: "", currentSection: "" });
+  const [generated, setGenerated] = useState([]);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    const res = await fetch("/api/users", { cache: "no-store" });
+    if (res.status === 401) return router.replace("/login");
+    if (res.status === 403) {
+      toast.error("এই পেজ শুধু Admin-এর জন্য।");
+      return router.replace("/dashboard");
+    }
+    const data = await res.json().catch(() => null);
+    setUsers(data?.users || []);
+  }, [router]);
+
+  useEffect(() => { load(); }, [load]);
+
+  const createUser = async (e) => {
+    e.preventDefault();
+    setBusy(true);
+    const res = await fetch("/api/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(form),
+    });
+    const data = await res.json().catch(() => null);
+    setBusy(false);
+    if (res.ok) {
+      toast.success(data.message);
+      setForm({ name: "", mobile: "", email: "", password: "", role: "teacher" });
+      load();
+    } else toast.error(data?.message || "তৈরি করা যায়নি।");
+  };
+
+  const patchUser = async (id, body, msg) => {
+    const res = await fetch(`/api/users/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => null);
+    if (res.ok) { toast.success(msg); load(); }
+    else toast.error(data?.message || "হালনাগাদ করা যায়নি।");
+  };
+
+  const setSinglePin = async (e) => {
+    e.preventDefault();
+    const id = normalizeStudentId(pinSingle.studentId);
+    if (!id) return toast.error("সঠিক শিক্ষার্থী আইডি দিন।");
+    const res = await fetch(`/api/student-pin/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pin: pinSingle.pin }),
+    });
+    const data = await res.json().catch(() => null);
+    if (res.ok) {
+      toast.success("পিন বসানো হয়েছে। প্রথম লগইনে শিক্ষার্থী নিজে পিন বদলে নেবে।");
+      setPinSingle({ studentId: "", pin: "" });
+    } else toast.error(data?.message || "পিন বসানো যায়নি।");
+  };
+
+  const bulkGenerate = async () => {
+    if (bulk.mode === "reset" &&
+        !window.confirm("নির্বাচিত শিক্ষার্থীদের পুরনো পিন বাতিল হয়ে নতুন পিন হবে। নিশ্চিত?")) return;
+    setBusy(true);
+    const body = { mode: bulk.mode };
+    if (bulk.currentClass) body.currentClass = bulk.currentClass;
+    if (bulk.currentSection) body.currentSection = bulk.currentSection;
+    const res = await fetch("/api/student-pin/bulk", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => null);
+    setBusy(false);
+    if (res.ok) {
+      setGenerated(data.generated || []);
+      toast.success(`${toBengaliDigits(data.count ?? 0)} জন শিক্ষার্থীর পিন তৈরি হয়েছে। তালিকাটি প্রিন্ট করে রাখুন—পিন আর দেখা যাবে না।`);
+    } else toast.error(data?.message || "পিন তৈরি করা যায়নি।");
+  };
+
+  return (
+    <section className="mx-auto max-w-6xl px-4 py-10">
+      <div className="rounded-3xl bg-gradient-to-r from-emerald-800 via-emerald-600 to-teal-500 p-6 shadow-lg sm:p-8">
+        <h1 className="text-3xl font-extrabold text-white sm:text-4xl">👥 ব্যবহারকারী ব্যবস্থাপনা</h1>
+        <p className="mt-2 font-medium text-emerald-50">
+          সহকারী শিক্ষকের অ্যাকাউন্ট তৈরি/বন্ধ এবং শিক্ষার্থীদের পিন এখান থেকে হবে।
+        </p>
+      </div>
+
+      <div className="mt-8 grid gap-6 lg:grid-cols-2">
+        <form onSubmit={createUser} className="rounded-2xl border-t-4 border-amber-400 bg-white p-5 shadow-md dark:bg-white/[0.04]">
+          <h2 className="text-xl font-bold">🧑‍🏫 নতুন শিক্ষক/Admin অ্যাকাউন্ট</h2>
+          <div className="mt-4 space-y-3">
+            <input required placeholder="নাম *" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputCls} />
+            <input required inputMode="numeric" placeholder="মোবাইল নম্বর (লগইনের জন্য) *" value={form.mobile} onChange={(e) => setForm({ ...form, mobile: e.target.value })} className={inputCls} />
+            <input type="email" placeholder="ইমেইল (ঐচ্ছিক)" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={inputCls} />
+            <input required placeholder="অস্থায়ী পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর) *" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className={inputCls} />
+            <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className={inputCls}>
+              <option value="teacher">সহকারী শিক্ষক</option>
+              <option value="admin">Admin (প্রধান শিক্ষক)</option>
+            </select>
+            <button disabled={busy} className="rounded-lg bg-emerald-600 px-5 py-2.5 font-semibold text-white disabled:opacity-50">
+              অ্যাকাউন্ট তৈরি করুন
+            </button>
+          </div>
+        </form>
+
+        <div className="rounded-2xl border-t-4 border-amber-400 bg-white p-5 shadow-md dark:bg-white/[0.04]">
+          <h2 className="text-xl font-bold">📋 ব্যবহারকারীর তালিকা</h2>
+          <ul className="mt-4 space-y-3">
+            {users.map((u) => (
+              <li key={u.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-3 dark:bg-white/[0.03]">
+                <div>
+                  <p className="font-semibold">{u.name}</p>
+                  <p className="text-sm text-slate-500">{u.mobile ? `মোবাইল: ${toBengaliDigits(u.mobile)}` : u.email} · {ROLE_LABELS[u.role] || u.role}</p>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => {
+                      const mobile = window.prompt("মোবাইল নম্বর (লগইনের জন্য):", u.mobile || "");
+                      if (mobile) patchUser(u.id, { mobile }, "মোবাইল নম্বর বসানো হয়েছে। এখন মোবাইল দিয়েও লগইন করা যাবে।");
+                    }}
+                    className="rounded bg-slate-600 px-3 py-1.5 text-sm font-semibold text-white"
+                  >মোবাইল বসান</button>
+                  <button
+                    onClick={() => {
+                      const pw = window.prompt("নতুন অস্থায়ী পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর):");
+                      if (pw) patchUser(u.id, { password: pw }, "পাসওয়ার্ড রিসেট হয়েছে।");
+                    }}
+                    className="rounded bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white"
+                  >পাসওয়ার্ড রিসেট</button>
+                  <button
+                    onClick={() => { if (!u.disabled && !window.confirm(`${u.name}-এর অ্যাকাউন্ট বন্ধ করবেন? তিনি আর লগইন করতে পারবেন না।`)) return; patchUser(u.id, { disabled: !u.disabled }, u.disabled ? "অ্যাকাউন্ট চালু হয়েছে।" : "অ্যাকাউন্ট বন্ধ হয়েছে।"); }}
+                    className={`rounded px-3 py-1.5 text-sm font-semibold text-white ${u.disabled ? "bg-emerald-600" : "bg-red-600"}`}
+                  >{u.disabled ? "চালু করুন" : "বন্ধ করুন"}</button>
+                </div>
+              </li>
+            ))}
+            {users.length === 0 && <li className="text-slate-500">লোড হচ্ছে…</li>}
+          </ul>
+        </div>
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <div className="rounded-2xl border-t-4 border-amber-400 bg-white p-5 shadow-md dark:bg-white/[0.04]">
+          <h2 className="text-xl font-bold">🔑 শিক্ষার্থীদের পিন একসঙ্গে তৈরি</h2>
+          <p className="mt-1 text-sm text-slate-600 dark:text-zinc-400">
+            প্রতিটি শিক্ষার্থীর আলাদা এলোমেলো ৬ ডিজিট পিন হবে। পিন শুধু তৈরির সময়ই দেখা যাবে, তাই তালিকা প্রিন্ট করে শ্রেণি শিক্ষককে দিন। প্রথম লগইনে শিক্ষার্থী নিজে পিন বদলে নেবে।
+          </p>
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <select value={bulk.mode} onChange={(e) => setBulk({ ...bulk, mode: e.target.value })} className={inputCls}>
+              <option value="missing">যাদের পিন নেই শুধু তাদের</option>
+              <option value="reset">সবার নতুন পিন (রিসেট)</option>
+            </select>
+            <select value={bulk.currentClass} onChange={(e) => setBulk({ ...bulk, currentClass: e.target.value })} className={inputCls}>
+              <option value="">সব শ্রেণি</option>
+              {["প্রাক-প্রাথমিক ৪+", "প্রাক-প্রাথমিক ৫+", "প্রথম", "দ্বিতীয়", "তৃতীয়", "চতুর্থ", "পঞ্চম"].map((c) => (
+                <option key={c} value={c}>{c} শ্রেণি</option>
+              ))}
+            </select>
+            <select value={bulk.currentSection} onChange={(e) => setBulk({ ...bulk, currentSection: e.target.value })} className={inputCls}>
+              <option value="">সব শাখা</option>
+              {["ক", "খ", "গ", "ঘ"].map((s) => <option key={s} value={s}>{s} শাখা</option>)}
+            </select>
+          </div>
+          <button disabled={busy} onClick={bulkGenerate} className="mt-4 rounded-lg bg-emerald-600 px-5 py-2.5 font-semibold text-white disabled:opacity-50">
+            পিন তৈরি করুন
+          </button>
+        </div>
+
+        <form onSubmit={setSinglePin} className="rounded-2xl border-t-4 border-amber-400 bg-white p-5 shadow-md dark:bg-white/[0.04]">
+          <h2 className="text-xl font-bold">🎓 একজন শিক্ষার্থীর পিন বসানো/রিসেট</h2>
+          <div className="mt-4 space-y-3">
+            <input required placeholder="শিক্ষার্থীর আইডি (যেমন: ২৬১) *" value={pinSingle.studentId}
+              onChange={(e) => setPinSingle({ ...pinSingle, studentId: e.target.value })} className={inputCls} />
+            <input required inputMode="numeric" maxLength={6} placeholder="৬ ডিজিট পিন *" value={pinSingle.pin}
+              onChange={(e) => setPinSingle({ ...pinSingle, pin: e.target.value.replace(/[^0-9০-৯]/g, "") })} className={inputCls} />
+            <button className="rounded-lg bg-blue-600 px-5 py-2.5 font-semibold text-white">পিন বসান</button>
+          </div>
+        </form>
+      </div>
+
+      {generated.length > 0 && (
+        <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 print:border-none print:shadow-none">
+          <div className="flex items-center justify-between print:hidden">
+            <h2 className="text-xl font-bold">তৈরি হওয়া পিনের তালিকা ({toBengaliDigits(generated.length)} জন)</h2>
+            <button onClick={() => window.print()} className="rounded-lg bg-slate-800 px-4 py-2 font-semibold text-white">
+              প্রিন্ট করুন
+            </button>
+          </div>
+          <p className="mt-1 text-sm text-red-600 print:text-black">
+            এই তালিকা আর দেখা যাবে না—প্রিন্ট করে শ্রেণি শিক্ষককে দিন, শিক্ষার্থীদের বিতরণের পর কপি নষ্ট করে ফেলুন।
+          </p>
+          <table className="mt-4 w-full border-collapse text-sm">
+            <thead>
+              <tr className="bg-slate-100">
+                {["শ্রেণি", "শাখা", "রোল", "নাম", "আইডি", "পিন"].map((h) => (
+                  <th key={h} className="border border-slate-300 px-2 py-1.5 text-left">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {generated.map((g) => (
+                <tr key={g.studentId}>
+                  <td className="border border-slate-300 px-2 py-1.5">{g.currentClass}</td>
+                  <td className="border border-slate-300 px-2 py-1.5">{g.currentSection}</td>
+                  <td className="border border-slate-300 px-2 py-1.5">{toBengaliDigits(g.currentRoll ?? "")}</td>
+                  <td className="border border-slate-300 px-2 py-1.5">{g.name}</td>
+                  <td className="border border-slate-300 px-2 py-1.5">{formatStudentId(g.studentId)}</td>
+                  <td className="border border-slate-300 px-2 py-1.5 font-bold">{toBengaliDigits(g.pin)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}

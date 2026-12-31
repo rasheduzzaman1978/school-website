@@ -68,7 +68,7 @@ export default function HolidayCalendar2027() {
         <style>{`@media print { @page { size: A4 portrait; margin: 0; } body * { visibility: hidden; } .holiday-print, .holiday-print * { visibility: visible; } .holiday-print { position: absolute; left: 0; top: 0; width: 100%; padding: 10mm; } thead { display: table-header-group; } tr { page-break-inside: avoid; } }`}</style>
         <div className="mb-3 border-b-2 border-[#1a7a4a] pb-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" className="mx-auto w-full max-w-[760px] object-contain [print-color-adjust:exact]" />
+          <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" className="mx-auto w-full max-w-[760px] object-contain bg-white [print-color-adjust:exact]" />
         </div>
         <h3 className="mb-1 text-center text-lg font-bold">
           সরকারি প্রাথমিক বিদ্যালয়সমূহের ২০২৭ (১৪৩৩-১৪৩৪ বঙ্গাব্দ) শিক্ষাবর্ষের ছুটির তালিকা

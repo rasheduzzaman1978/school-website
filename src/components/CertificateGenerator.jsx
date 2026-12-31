@@ -155,7 +155,7 @@ function TransferHeader({ title }) {
 function HeadTeacherSignature({ withPlace = false }) {
   return (
     <div className="text-center">
-      <div className="mb-1 h-12 w-64 border-b border-slate-600" />
+      <div className="mb-1 h-12 w-48 border-b border-slate-600" />
       <p className="font-bold">মোঃ রাশেদুজ্জামান</p>
       <p className="text-sm">প্রধান শিক্ষক (ভারপ্রাপ্ত)</p>
       <p className="text-sm">{SCHOOL}</p>
@@ -754,7 +754,7 @@ export default function CertificateGenerator({ type }) {
                 )}
               </>
             )}
-            {type === "certificate" && (
+            {type !== "transfer" && (
               <>
                 <div>
                   <label className={labelCls}>শ্রেণি শিক্ষকের নাম</label>
@@ -765,6 +765,7 @@ export default function CertificateGenerator({ type }) {
                     placeholder="স্বাক্ষরের নিচে আসবে"
                   />
                 </div>
+                {type === "certificate" && (
                 <div className="sm:col-span-2">
                   <label className={labelCls}>উদ্দেশ্য / অতিরিক্ত বক্তব্য</label>
                   <textarea
@@ -775,6 +776,7 @@ export default function CertificateGenerator({ type }) {
                     placeholder="যেমন: উপবৃত্তির আবেদনের জন্য এই প্রত্যয়নপত্র প্রদান করা হলো।"
                   />
                 </div>
+                )}
               </>
             )}
             <div className="sm:col-span-2">
@@ -829,9 +831,7 @@ export default function CertificateGenerator({ type }) {
                   <p>সূত্র: {extra.refNo}</p>
                   <p>শিক্ষার্থীর আইডি: {sid}</p>
                 </div>
-                {type !== "testimonial" && (
-                  <p>তারিখ: {extra.date} খ্রিষ্টাব্দ</p>
-                )}
+                <p>তারিখ: {extra.date} খ্রিষ্টাব্দ</p>
               </div>
 
               <div className="mb-6 mt-2">
@@ -842,10 +842,10 @@ export default function CertificateGenerator({ type }) {
                 {body}
               </div>
 
-              {type === "certificate" ? (
+              {type !== "transfer" ? (
                 <div className="mt-auto flex items-end justify-between pb-40 pt-10 print:pb-[46mm]">
                   <div className="text-center">
-                    <div className="mb-1 h-12 w-64 border-b border-slate-600" />
+                    <div className="mb-1 h-12 w-48 border-b border-slate-600" />
                     <p className="font-bold">
                       {extra.prePrimaryTeacher || " "}
                     </p>
@@ -856,13 +856,7 @@ export default function CertificateGenerator({ type }) {
                 </div>
               ) : (
                 <div className="mt-auto flex items-end justify-between pb-40 pt-10 print:pb-[46mm]">
-                  {type === "testimonial" ? (
-                    <p className="pb-2 text-[15px]">
-                      তারিখ: {extra.date} খ্রিষ্টাব্দ।
-                    </p>
-                  ) : (
-                    <span />
-                  )}
+                  <span />
                   <HeadTeacherSignature withPlace={type === "transfer"} />
                 </div>
               )}

@@ -7,6 +7,7 @@ import { authClient } from "@/lib/auth-client";
 import AdmissionFormPrint from "@/components/AdmissionFormPrint";
 import { classDisplayLabel } from "@/lib/classes";
 import { toBengaliDigits } from "@/lib/studentId";
+import { formatDobBn } from "@/lib/bengaliDateWords";
 
 const STATUS = {
   pending: { label: "অপেক্ষমাণ", cls: "bg-amber-100 text-amber-800" },
@@ -109,7 +110,7 @@ export default function AdmissionApplicationsPage() {
                     <td className="px-3 py-2.5">{classDisplayLabel(a.classApplying)}</td>
                     <td className="px-3 py-2.5">{a.fatherName}</td>
                     <td className="px-3 py-2.5">{toBengaliDigits(a.motherMobile || a.fatherMobile || "—")}</td>
-                    <td className="px-3 py-2.5">{a.createdAt ? toBengaliDigits(new Date(a.createdAt).toLocaleDateString("en-GB")) : "—"}</td>
+                    <td className="px-3 py-2.5">{a.createdAt ? formatDobBn((() => { const dt = new Date(a.createdAt); return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`; })()) : "—"}</td>
                     <td className="px-3 py-2.5"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${STATUS[a.status]?.cls || ""}`}>{STATUS[a.status]?.label || a.status}</span></td>
                     <td className="px-3 py-2.5">
                       <div className="flex flex-wrap gap-1.5">

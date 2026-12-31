@@ -6,11 +6,12 @@ import GalleryLightbox from "@/components/GalleryLightbox";
 
 export default function ExtraGallery({ images }) {
   const [lightbox, setLightbox] = useState(null);
+  const [visibleCount, setVisibleCount] = useState(4);
 
   return (
     <>
       <div className="grid gap-6 sm:grid-cols-2 md:grid-cols-3">
-        {images.map((image, i) => (
+        {images.slice(0, visibleCount).map((image, i) => (
           <button
             key={image.id}
             type="button"
@@ -31,6 +32,28 @@ export default function ExtraGallery({ images }) {
           </button>
         ))}
       </div>
+
+      {images.length > 4 && (
+        <div className="mt-6 text-center">
+          {visibleCount < images.length ? (
+            <button
+              type="button"
+              onClick={() => setVisibleCount((c) => c + 8)}
+              className="rounded-full bg-purple-600 px-6 py-2.5 font-semibold text-white shadow-md transition hover:bg-purple-700"
+            >
+              আরও দেখুন
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setVisibleCount(4)}
+              className="rounded-full bg-white px-6 py-2.5 font-semibold text-purple-700 shadow-md transition hover:bg-purple-50 dark:bg-zinc-900 dark:text-purple-300"
+            >
+              কম দেখুন
+            </button>
+          )}
+        </div>
+      )}
 
       {lightbox !== null && (
         <GalleryLightbox

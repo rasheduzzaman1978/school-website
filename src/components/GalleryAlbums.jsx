@@ -70,6 +70,7 @@ const bn = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮�
 export default function GalleryAlbums() {
   const [active, setActive] = useState(albums[0].id);
   const [lightbox, setLightbox] = useState(null);
+  const [visibleCount, setVisibleCount] = useState(4);
   const album = albums.find((a) => a.id === active) || albums[0];
 
   return (
@@ -78,7 +79,7 @@ export default function GalleryAlbums() {
         {albums.map((a) => (
           <button
             key={a.id}
-            onClick={() => setActive(a.id)}
+            onClick={() => { setActive(a.id); setVisibleCount(4); }}
             className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
               a.id === active
                 ? "bg-purple-600 text-white shadow-md"
@@ -97,7 +98,7 @@ export default function GalleryAlbums() {
       )}
 
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
-        {album.images.map((src, i) => (
+        {album.images.slice(0, visibleCount).map((src, i) => (
           <button
             key={src}
             onClick={() => setLightbox(i)}
@@ -115,6 +116,28 @@ export default function GalleryAlbums() {
           </button>
         ))}
       </div>
+
+      {album.images.length > 4 && (
+        <div className="mt-6 text-center">
+          {visibleCount < album.images.length ? (
+            <button
+              type="button"
+              onClick={() => setVisibleCount((c) => c + 8)}
+              className="rounded-full bg-purple-600 px-6 py-2.5 font-semibold text-white shadow-md transition hover:bg-purple-700"
+            >
+              আরও দেখুন
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setVisibleCount(4)}
+              className="rounded-full bg-white px-6 py-2.5 font-semibold text-purple-700 shadow-md transition hover:bg-purple-50 dark:bg-zinc-900 dark:text-purple-300"
+            >
+              কম দেখুন
+            </button>
+          )}
+        </div>
+      )}
 
       {lightbox !== null && (
         <GalleryLightbox

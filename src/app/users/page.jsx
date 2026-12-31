@@ -22,6 +22,7 @@ export default function UsersPage() {
   const [resetPw, setResetPw] = useState("");
   const [deleteUser, setDeleteUser] = useState(null);
   const [meId, setMeId] = useState(null);
+  const [onlineIds, setOnlineIds] = useState(new Set());
 
   const load = useCallback(async () => {
     const res = await fetch("/api/users", { cache: "no-store" });
@@ -34,6 +35,8 @@ export default function UsersPage() {
     setUsers(data?.users || []);
     const me = await fetch("/api/me", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
     setMeId(me?.user?.id || null);
+    const presence = await fetch("/api/presence", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
+    setOnlineIds(new Set((presence?.online || []).map((o) => o.id)));
   }, [router]);
 
   useEffect(() => { load(); }, [load]);
@@ -149,6 +152,10 @@ export default function UsersPage() {
               <li key={u.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-3 dark:bg-white/[0.03] ${u.disabled ? "opacity-60 grayscale" : ""}`}>
                 <div>
                   <p className="flex flex-wrap items-center gap-2 font-semibold">
+                    <span
+                      title={onlineIds.has(u.id) ? "এখন অনলাইনে" : "অফলাইন"}
+                      className={`inline-block h-2.5 w-2.5 rounded-full ${onlineIds.has(u.id) ? "bg-emerald-500" : "bg-slate-300"}`}
+                    />
                     {u.name}
                     {u.disabled && (
                       <span className="rounded-full bg-slate-500 px-2.5 py-0.5 text-xs font-bold text-white">

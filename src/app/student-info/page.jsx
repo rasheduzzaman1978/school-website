@@ -23,6 +23,7 @@ import {
   isStudentIdTooLong,
   isValidStudentId,
   normalizeDigits,
+  mobileError,
   normalizeMobile,
   sortStudents,
   statusLabel,
@@ -193,11 +194,16 @@ function StudentFields({
       <div>
         <label className={labelCls}>পিতার মোবাইল</label>
         <input
-          className={inputCls}
+          className={`${inputCls} ${mobileError(form.fatherMobile) ? "border-red-500 focus:border-red-500" : ""}`}
           value={form.fatherMobile}
           onChange={set("fatherMobile")}
-          placeholder="যেমন: ০১৭xxxxxxxx"
+          placeholder="যেমন: ০১৭১৬৬৫১৯৪৬"
+          inputMode="tel"
+          maxLength={15}
         />
+        {mobileError(form.fatherMobile) && (
+          <p className="mt-1 text-xs font-semibold text-red-600">{mobileError(form.fatherMobile)}</p>
+        )}
       </div>
       <div>
         <label className={labelCls}>মাতার নাম</label>
@@ -210,11 +216,16 @@ function StudentFields({
       <div>
         <label className={labelCls}>মাতার মোবাইল</label>
         <input
-          className={inputCls}
+          className={`${inputCls} ${mobileError(form.motherMobile) ? "border-red-500 focus:border-red-500" : ""}`}
           value={form.motherMobile}
           onChange={set("motherMobile")}
           placeholder="যেমন: ০১৮xxxxxxxx"
+          inputMode="tel"
+          maxLength={15}
         />
+        {mobileError(form.motherMobile) && (
+          <p className="mt-1 text-xs font-semibold text-red-600">{mobileError(form.motherMobile)}</p>
+        )}
       </div>
       <div>
         <label className={labelCls}>গ্রাম</label>
@@ -500,6 +511,12 @@ export default function StudentInfoPage() {
       setAddError("শিক্ষার্থীর নাম দিন।");
       return;
     }
+    const addMobileErr = mobileError(addForm.fatherMobile) || mobileError(addForm.motherMobile);
+    if (addMobileErr) {
+      setAddError(addMobileErr);
+      toastError(addMobileErr);
+      return;
+    }
     setSaving(true);
     try {
       const { ok, data } = await apiFetch("", {
@@ -555,6 +572,12 @@ export default function StudentInfoPage() {
     setEditError("");
     if (!editForm.name.trim()) {
       setEditError("শিক্ষার্থীর নাম দিন।");
+      return;
+    }
+    const editMobileErr = mobileError(editForm.fatherMobile) || mobileError(editForm.motherMobile);
+    if (editMobileErr) {
+      setEditError(editMobileErr);
+      toastError(editMobileErr);
       return;
     }
     setSaving(true);

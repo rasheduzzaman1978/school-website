@@ -39,9 +39,13 @@ export {
 } from "../../lib/studentId";
 
 
-// মোবাইল নম্বর: বাংলা সংখ্যা → ইংরেজি, স্পেস/হাইফেন বাদ
-export const normalizeMobile = (value) =>
-  normalizeDigits(value).replace(/[\s-]/g, "");
+// মোবাইল নম্বর: ঠিক ১১ ডিজিটের যাচাইসহ (src/lib/mobile.js)
+export {
+  MOBILE_ERROR_MESSAGE,
+  isValidMobile,
+  mobileError,
+  normalizeMobile,
+} from "../../lib/mobile";
 
 // ব্যাকএন্ডের নানা আকারের উত্তরে শিক্ষার্থীর তালিকা বের করা
 export const extractStudents = (data) => {

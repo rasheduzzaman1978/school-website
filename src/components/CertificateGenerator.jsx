@@ -8,6 +8,7 @@ import { PageLoader, Spinner } from "@/components/Loader";
 import { toastInfo } from "@/lib/toast";
 import DpeWatermark from "@/components/DpeWatermark";
 import { SCHOOL_BANNER } from "@/lib/schoolBanner";
+import { GOV_LOGO } from "@/lib/govLogo";
 import {
   dateInWordsBn,
   formatDobBn,
@@ -119,9 +120,9 @@ function GovHeader({ title, showGradeTable = false, withLogo = false, withEmblem
       {withEmblem && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src="https://thumb.wikimedia.org/wikipedia/commons/thumb/8/81/National_emblem_of_Bangladesh.svg/250px-National_emblem_of_Bangladesh.svg.png"
-          alt="বাংলাদেশের জাতীয় প্রতীক"
-          className="mx-auto mb-1 h-[56px] w-[56px] object-contain"
+          src={GOV_LOGO}
+          alt="গণপ্রজাতন্ত্রী বাংলাদেশ সরকার"
+          className="mx-auto mb-1 h-[56px] w-[56px] object-contain bg-white [print-color-adjust:exact]"
         />
       )}
       <p className="text-[15px] font-semibold">গণপ্রজাতন্ত্রী বাংলাদেশ সরকার</p>
@@ -140,6 +141,11 @@ function TransferHeader({ title }) {
   return (
     <div className="text-center">
       {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={GOV_LOGO}
+        alt="গণপ্রজাতন্ত্রী বাংলাদেশ সরকার"
+        className="mx-auto mb-2 h-[52px] w-[52px] object-contain bg-white [print-color-adjust:exact]"
+      />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" className="mx-auto w-full max-w-[720px] object-contain bg-white [print-color-adjust:exact]" />
     </div>

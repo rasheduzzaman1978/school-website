@@ -53,7 +53,7 @@ export default function CustomNavbar() {
   const dropdownLinks = {
     "/": [
       { name: "হোম পেজ", path: "/" },
-      { name: "বিদ্যালয়ের তথ্য সেটিংস", path: "/school-settings" },
+      { name: "বিদ্যালয়ের তথ্য সেটিংস", path: "/school-settings", authOnly: true },
     ],
     "/students": [
       { name: "শিক্ষার্থী সংখ্যা", path: "/students" },
@@ -79,7 +79,7 @@ export default function CustomNavbar() {
     "/admissions": [
       { name: "ভর্তি তথ্য", path: "/admissions" },
       { name: "অনলাইন ভর্তি ফরম", path: "/admissions/apply" },
-      { name: "আবেদনের তালিকা", path: "/admissions/applications" },
+      { name: "আবেদনের তালিকা", path: "/admissions/applications", authOnly: true },
     ],
     "/gallery": [
       { name: "ছবি", path: "/gallery" },
@@ -87,7 +87,7 @@ export default function CustomNavbar() {
     ],
     "/advice": [
       { name: "মতামত দিন", path: "/advice" },
-      { name: "প্রাপ্ত বার্তা", path: "/advice/messages" },
+      { name: "প্রাপ্ত বার্তা", path: "/advice/messages", authOnly: true },
     ],
   };
 
@@ -178,7 +178,9 @@ export default function CustomNavbar() {
               const isActive = pathname === link.path;
 
               if (dropdownLinks[link.path]) {
-                const subLinks = dropdownLinks[link.path];
+                const subLinks = dropdownLinks[link.path].filter(
+                  (sub) => !sub.authOnly || user
+                );
                 const subOpen = openMenu === link.path;
                 const setSubOpen = (value) =>
                   setOpenMenu(
@@ -453,7 +455,9 @@ export default function CustomNavbar() {
               const isActive = pathname === link.path;
 
               if (dropdownLinks[link.path]) {
-                const subLinks = dropdownLinks[link.path];
+                const subLinks = dropdownLinks[link.path].filter(
+                  (sub) => !sub.authOnly || user
+                );
                 const subOpen = mobileOpenMenu === link.path;
                 const setSubOpen = (value) =>
                   setMobileOpenMenu(

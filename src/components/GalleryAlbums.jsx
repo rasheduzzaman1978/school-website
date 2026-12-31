@@ -70,7 +70,7 @@ const bn = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮�
 export default function GalleryAlbums() {
   const [active, setActive] = useState(albums[0].id);
   const [lightbox, setLightbox] = useState(null);
-  const [visibleCount, setVisibleCount] = useState(4);
+  const [visibleCount, setVisibleCount] = useState(6);
   const album = albums.find((a) => a.id === active) || albums[0];
 
   return (
@@ -79,7 +79,7 @@ export default function GalleryAlbums() {
         {albums.map((a) => (
           <button
             key={a.id}
-            onClick={() => { setActive(a.id); setVisibleCount(4); }}
+            onClick={() => { setActive(a.id); setVisibleCount(6); }}
             className={`rounded-full px-4 py-2 text-sm font-semibold transition ${
               a.id === active
                 ? "bg-purple-600 text-white shadow-md"
@@ -117,7 +117,7 @@ export default function GalleryAlbums() {
         ))}
       </div>
 
-      {album.images.length > 4 && (
+      {album.images.length > 6 && (
         <div className="mt-6 text-center">
           {visibleCount < album.images.length ? (
             <button
@@ -130,7 +130,7 @@ export default function GalleryAlbums() {
           ) : (
             <button
               type="button"
-              onClick={() => setVisibleCount(4)}
+              onClick={() => setVisibleCount(6)}
               className="rounded-full bg-white px-6 py-2.5 font-semibold text-purple-700 shadow-md transition hover:bg-purple-50 dark:bg-zinc-900 dark:text-purple-300"
             >
               কম দেখুন

@@ -1,19 +1,9 @@
 import GalleryAlbums from "@/components/GalleryAlbums";
-import ExtraGallery from "@/components/ExtraGallery";
 
 export const metadata = {
   title: "গ্যালারি | গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়",
 };
 
-const galleryImages = [
-  { id: 1, title: "বিদ্যালয় প্রাঙ্গণ", src: "/images/school-1.jpg" },
-  { id: 2, title: "শ্রেণীকক্ষ", src: "/images/school-2.jpg" },
-  { id: 3, title: "ক্রীড়া প্রতিযোগিতা", src: "/images/school-3.jpg" },
-  { id: 4, title: "সাংস্কৃতিক অনুষ্ঠান", src: "/images/school-4.jpg" },
-  { id: 5, title: "কম্পিউটার ল্যাব", src: "/images/school-5.jpg" },
-  { id: 6, title: "পুরস্কার বিতরণী", src: "/images/school-6.jpg" },
-  { id: 7, title: "বিদ্যালয়ের দৃশ্য", src: "/images/school-7.jpg" },
-];
 
 export default function GalleryPage() {
   return (
@@ -29,10 +19,6 @@ export default function GalleryPage() {
 
         <GalleryAlbums />
 
-        <h2 className="mb-6 mt-14 text-2xl font-bold text-slate-800 dark:text-slate-100">
-          আরও ছবি
-        </h2>
-        <ExtraGallery images={galleryImages} />
       </div>
     </main>
   );

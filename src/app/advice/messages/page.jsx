@@ -1,0 +1,147 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { toast } from "react-toastify";
+import { authClient } from "@/lib/auth-client";
+import { toBengaliDigits } from "@/lib/studentId";
+import { formatDobBn } from "@/lib/bengaliDateWords";
+
+const dateLabel = (value) => {
+  if (!value) return "—";
+  const dt = new Date(value);
+  if (Number.isNaN(dt.getTime())) return "—";
+  const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(
+    dt.getDate()
+  ).padStart(2, "0")}`;
+  return formatDobBn(iso);
+};
+
+export default function FeedbackMessagesPage() {
+  const { data: session, isPending } = authClient.useSession();
+  const [messages, setMessages] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch("/api/feedback", { cache: "no-store" });
+      const data = await res.json().catch(() => []);
+      if (!res.ok)
+        throw new Error(data.message || "বার্তার তালিকা আনা যায়নি");
+      setMessages(Array.isArray(data) ? data : []);
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (session?.user) load();
+    else if (!isPending) setLoading(false);
+  }, [session, isPending, load]);
+
+  const remove = async (msg) => {
+    if (!window.confirm(`${msg.name}-এর বার্তাটি মুছে ফেলবেন?`)) return;
+    try {
+      const res = await fetch(`/api/feedback/${msg._id}`, {
+        method: "DELETE",
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || "মুছে ফেলা যায়নি");
+      toast.success("বার্তাটি মুছে ফেলা হয়েছে");
+      setMessages((list) => list.filter((m) => m._id !== msg._id));
+    } catch (e) {
+      toast.error(e.message);
+    }
+  };
+
+  if (isPending || loading) {
+    return (
+      <main className="px-4 py-16 text-center text-slate-600 dark:text-slate-300">
+        তথ্য লোড হচ্ছে…
+      </main>
+    );
+  }
+  if (!session?.user) {
+    return (
+      <main className="px-4 py-16 text-center">
+        <p className="text-lg font-semibold text-slate-800 dark:text-slate-100">
+          প্রাপ্ত বার্তা দেখতে আগে লগইন করুন।
+        </p>
+        <Link
+          href="/login"
+          className="mt-4 inline-block rounded-xl bg-green-700 px-6 py-3 font-bold text-white"
+        >
+          লগইন করুন
+        </Link>
+      </main>
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-slate-50 px-4 py-10 dark:bg-[#020817]">
+      <div className="mx-auto max-w-4xl">
+        <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
+          প্রাপ্ত বার্তা
+        </h1>
+        <p className="mt-1 text-slate-600 dark:text-slate-300">
+          মোট {toBengaliDigits(messages.length)}টি বার্তা। পরামর্শ পেজ থেকে
+          পাঠানো মতামত এখানে জমা থাকে।
+        </p>
+
+        {messages.length === 0 ? (
+          <div className="mt-6 rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-600 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+            এখনো কোনো বার্তা আসেনি।
+          </div>
+        ) : (
+          <div className="mt-6 space-y-4">
+            {messages.map((msg) => (
+              <article
+                key={msg._id}
+                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="font-bold text-slate-900 dark:text-white">
+                      {msg.name}
+                    </h2>
+                    <p className="text-sm text-slate-500 dark:text-slate-400">
+                      {dateLabel(msg.createdAt)}
+                      {msg.mobile && (
+                        <>
+                          {" · "}
+                          <a
+                            href={`tel:+88${msg.mobile}`}
+                            className="font-medium text-green-800 hover:underline dark:text-green-300"
+                          >
+                            {toBengaliDigits(msg.mobile)}
+                          </a>
+                        </>
+                      )}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => remove(msg)}
+                    className="rounded-lg bg-red-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-800"
+                  >
+                    মুছুন
+                  </button>
+                </div>
+                {msg.subject && (
+                  <p className="mt-3 font-semibold text-slate-800 dark:text-slate-100">
+                    বিষয়: {msg.subject}
+                  </p>
+                )}
+                <p className="mt-2 whitespace-pre-wrap text-justify leading-relaxed text-slate-700 dark:text-slate-200">
+                  {msg.message}
+                </p>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
+    </main>
+  );
+}

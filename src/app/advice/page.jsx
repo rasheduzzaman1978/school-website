@@ -1,6 +1,47 @@
-import React from "react";
+"use client";
+
+import React, { useState } from "react";
+import { toast } from "react-toastify";
+import { mobileError } from "@/lib/mobile";
+
+const API_URL = "https://goyhatta-gps-server.onrender.com";
 
 const AdvicePage = () => {
+  const [form, setForm] = useState({
+    name: "",
+    mobile: "",
+    subject: "",
+    message: "",
+  });
+  const [sending, setSending] = useState(false);
+  const set = (key) => (e) =>
+    setForm((f) => ({ ...f, [key]: e.target.value }));
+  const mobileErr = mobileError(form.mobile);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (!form.name.trim()) return toast.error("আপনার নাম দেওয়া আবশ্যক");
+    if (mobileErr) return toast.error(mobileErr);
+    if (!form.message.trim()) return toast.error("বার্তা লেখা আবশ্যক");
+    setSending(true);
+    try {
+      const res = await fetch(`${API_URL}/feedback`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok)
+        throw new Error(data.message || "বার্তা পাঠানো যায়নি, আবার চেষ্টা করুন");
+      toast.success(data.message || "আপনার বার্তা সফলভাবে পাঠানো হয়েছে। ধন্যবাদ!");
+      setForm({ name: "", mobile: "", subject: "", message: "" });
+    } catch (err) {
+      toast.error(err.message);
+    } finally {
+      setSending(false);
+    }
+  };
+
   return (
     <div className="relative overflow-hidden min-h-screen bg-gradient-to-br from-blue-50 via-white to-indigo-100 dark:from-slate-950 dark:via-slate-900 dark:to-[#04122d] py-12 md:py-20 px-4">
 
@@ -25,7 +66,7 @@ const AdvicePage = () => {
             </span>
           </h1>
 
-          <p className="mt-6 text-slate-600 dark:text-slate-300 text-lg leading-relaxed max-w-xl mx-auto lg:mx-0">
+          <p className="mt-6 text-justify text-slate-600 dark:text-slate-300 text-lg leading-relaxed max-w-xl mx-auto lg:mx-0">
             আপনার যেকোনো প্রশ্ন, মতামত কিংবা পরামর্শ আমাদের জন্য
             অত্যন্ত গুরুত্বপূর্ণ। নিচের ফর্মটি পূরণ করে সহজেই
             আপনার বার্তা পাঠাতে পারেন।
@@ -96,15 +137,17 @@ const AdvicePage = () => {
             আমরা যত দ্রুত সম্ভব আপনার সাথে যোগাযোগ করবো।
           </p>
 
-          <form className="space-y-5">
+          <form className="space-y-5" onSubmit={handleSubmit}>
 
             <div>
               <label className="block mb-2 font-medium text-slate-700 dark:text-slate-300">
-                আপনার নামঃ
+                আপনার নামঃ <span className="text-red-600">*</span>
               </label>
 
               <input
                 type="text"
+                value={form.name}
+                onChange={set("name")}
                 placeholder="আপনার নাম লিখুন"
                 className="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-300"
               />
@@ -117,10 +160,16 @@ const AdvicePage = () => {
 
               <input
                 type="tel"
+                value={form.mobile}
+                onChange={set("mobile")}
                 placeholder="আপনার মোবাইল নাম্বার লিখুন"
                 className="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-300"
               />
             </div>
+
+            {mobileErr && (
+              <p className="-mt-3 text-sm font-medium text-red-600">{mobileErr}</p>
+            )}
 
             <div>
               <label className="block mb-2 font-medium text-slate-700 dark:text-slate-300">
@@ -129,6 +178,8 @@ const AdvicePage = () => {
 
               <input
                 type="text"
+                value={form.subject}
+                onChange={set("subject")}
                 placeholder="বিষয় লিখুন"
                 className="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-300"
               />
@@ -136,11 +187,13 @@ const AdvicePage = () => {
 
             <div>
               <label className="block mb-2 font-medium text-slate-700 dark:text-slate-300">
-                বার্তাঃ
+                বার্তাঃ <span className="text-red-600">*</span>
               </label>
 
               <textarea
                 rows={5}
+                value={form.message}
+                onChange={set("message")}
                 placeholder="আপনার বার্তা লিখুন..."
                 className="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none resize-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-300"
               />
@@ -148,9 +201,10 @@ const AdvicePage = () => {
 
             <button
               type="submit"
-              className="w-full py-4 rounded-xl font-semibold text-white bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:shadow-2xl hover:scale-[1.02] transition-all duration-300"
+              disabled={sending}
+              className="w-full py-4 disabled:opacity-60 rounded-xl font-semibold text-white bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:shadow-2xl hover:scale-[1.02] transition-all duration-300"
             >
-              🚀 বার্তা পাঠান
+              {sending ? "পাঠানো হচ্ছে…" : "🚀 বার্তা পাঠান"}
             </button>
 
           </form>

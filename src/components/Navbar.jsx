@@ -26,12 +26,8 @@ export default function CustomNavbar() {
   const router = useRouter();
 
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const [isOthersOpen, setIsOthersOpen] = useState(false);
-  const [isMobileOthersOpen, setIsMobileOthersOpen] = useState(false);
-  const [isStudentsOpen, setIsStudentsOpen] = useState(false);
-  const [isMobileStudentsOpen, setIsMobileStudentsOpen] = useState(false);
-  const [isAdmissionsOpen, setIsAdmissionsOpen] = useState(false);
-  const [isMobileAdmissionsOpen, setIsMobileAdmissionsOpen] = useState(false);
+  const [openMenu, setOpenMenu] = useState(null);
+  const [mobileOpenMenu, setMobileOpenMenu] = useState(null);
 
   // Better Auth Session
   const session = authClient.useSession();
@@ -52,42 +48,53 @@ export default function CustomNavbar() {
     { name: "যোগাযোগ", path: "/contact" },
   ];
 
+  // ড্রপডাউন মেনুসমূহ (মূল পথ -> সাবমেনু)
+  const dropdownLinks = {
+    "/": [
+      { name: "হোম পেজ", path: "/" },
+      { name: "বিদ্যালয়ের তথ্য সেটিংস", path: "/school-settings" },
+    ],
+    "/students": [
+      { name: "শিক্ষার্থী সংখ্যা", path: "/students" },
+      { name: "শিক্ষার্থী তথ্য", path: "/student-info" },
+      { name: "প্রশংসাপত্র", path: "/certificates/testimonial" },
+      { name: "প্রত্যয়নপত্র", path: "/certificates/certificate" },
+      { name: "ছাড়পত্র", path: "/certificates/transfer" },
+      { name: "ছুটির তালিকা ২০২৭", path: "/holidays" },
+      { name: "পরীক্ষার সূচি", path: "/exam-routine" },
+      { name: "শপথ", path: "/oath" },
+      { name: "সমাবেশের নিয়মাবলী", path: "/assembly-rules" },
+      { name: "প্রাথমিকের গান", path: "/songs" },
+    ],
+    "/results": [
+      { name: "ফলাফল", path: "/results" },
+      { name: "ফলাফলের আর্কাইভ", path: "/results/archive" },
+    ],
+    "/admissions": [
+      { name: "ভর্তি তথ্য", path: "/admissions" },
+      { name: "অনলাইন ভর্তি ফরম", path: "/admissions/apply" },
+      { name: "আবেদনের তালিকা", path: "/admissions/applications" },
+    ],
+    "/gallery": [
+      { name: "ছবি", path: "/gallery" },
+      { name: "ভিডিও", path: "/videos" },
+    ],
+    "/advice": [
+      { name: "মতামত দিন", path: "/advice" },
+      { name: "প্রাপ্ত বার্তা", path: "/advice/messages" },
+    ],
+  };
+
   // অন্যান্য মেনুর পেজসমূহ
   const othersLinks = [
     { name: "প্রধান শিক্ষকদের তালিকা", path: "/headteachers" },
     { name: "এসএমসি সভাপতিদের তালিকা", path: "/smc-chairmen" },
     { name: "ক্যাচমেন্ট এলাকার ম্যাপ", path: "/catchment-map" },
-    { name: "ছুটির তালিকা ২০২৬", path: "/holidays" },
-    { name: "পরীক্ষার সময়সূচী ২০২৬", path: "/exam-routine" },
-    { name: "শপথ বাক্য", path: "/oath" },
-    { name: "সমাবেশের নিয়মাবলি", path: "/assembly-rules" },
-    { name: "ফলাফলের PDF আর্কাইভ", path: "/results/archive" },
     { name: "বৃত্তি", path: "/scholarship" },
-    { name: "গান", path: "/songs" },
-    { name: "ভিডিও", path: "/videos" },
-    { name: "বিদ্যালয়ের তথ্য সেটিংস", path: "/school-settings" },
   ];
   const isOthersActive = othersLinks.some((link) => pathname === link.path);
-
-  // শিক্ষার্থী মেনুর সাব-মেনু
-  const studentsLinks = [
-    { name: "শিক্ষার্থী সংখ্যা", path: "/students" },
-    { name: "শিক্ষার্থী তথ্য", path: "/student-info" },
-    { name: "প্রশংসাপত্র", path: "/certificates/testimonial" },
-    { name: "প্রত্যয়নপত্র", path: "/certificates/certificate" },
-    { name: "ছাড়পত্র", path: "/certificates/transfer" },
-  ];
-  const isStudentsActive = studentsLinks.some((link) => pathname === link.path);
-
-  // ভর্তি মেনুর সাব-মেনু
-  const admissionsLinks = [
-    { name: "ভর্তি তথ্য", path: "/admissions" },
-    { name: "অনলাইন ভর্তি ফরম", path: "/admissions/apply" },
-    { name: "আবেদনের তালিকা", path: "/admissions/applications" },
-  ];
-  const isAdmissionsActive = admissionsLinks.some(
-    (link) => pathname === link.path
-  );
+  const isDropdownActive = (links) =>
+    links.some((link) => pathname === link.path);
 
   // Results Menu Authentication
   const handleResultsClick = (e) => {
@@ -160,16 +167,20 @@ export default function CustomNavbar() {
             {navLinks.slice(0, -1).map((link) => {
               const isActive = pathname === link.path;
 
-              if (link.path === "/students" || link.path === "/admissions") {
-                const isAdm = link.path === "/admissions";
-                const subLinks = isAdm ? admissionsLinks : studentsLinks;
-                const subOpen = isAdm ? isAdmissionsOpen : isStudentsOpen;
-                const setSubOpen = isAdm
-                  ? setIsAdmissionsOpen
-                  : setIsStudentsOpen;
-                const subActive = isAdm
-                  ? isAdmissionsActive
-                  : isStudentsActive;
+              if (dropdownLinks[link.path]) {
+                const subLinks = dropdownLinks[link.path];
+                const subOpen = openMenu === link.path;
+                const setSubOpen = (value) =>
+                  setOpenMenu(
+                    typeof value === "function"
+                      ? value(subOpen)
+                        ? link.path
+                        : null
+                      : value
+                        ? link.path
+                        : null
+                  );
+                const subActive = isDropdownActive(subLinks);
                 return (
                   <NavbarItem key={link.path}>
                     <div
@@ -200,7 +211,11 @@ export default function CustomNavbar() {
                               <Link
                                 key={sub.path}
                                 href={sub.path}
-                                onClick={() => setSubOpen(false)}
+                                onClick={(e) => {
+                                  setSubOpen(false);
+                                  if (sub.path === "/results")
+                                    handleResultsClick(e);
+                                }}
                                 className={`block px-5 py-2.5 text-sm transition ${
                                   pathname === sub.path
                                     ? "bg-blue-50 font-bold text-blue-700 dark:bg-slate-800 dark:text-sky-300"
@@ -245,11 +260,11 @@ export default function CustomNavbar() {
             <NavbarItem>
               <div
                 className="relative"
-                onMouseEnter={() => setIsOthersOpen(true)}
-                onMouseLeave={() => setIsOthersOpen(false)}
+                onMouseEnter={() => setOpenMenu("others")}
+                onMouseLeave={() => setOpenMenu(null)}
               >
                 <button
-                  onClick={() => setIsOthersOpen((value) => !value)}
+                  onClick={() => setOpenMenu(openMenu === "others" ? null : "others")}
                   className={`flex items-center gap-1 px-2 xl:px-3 py-2 text-sm font-medium rounded-lg whitespace-nowrap transition-all duration-300 ${
                     isOthersActive
                       ? "bg-blue-600 text-white shadow-md"
@@ -260,19 +275,19 @@ export default function CustomNavbar() {
                   <FaChevronDown
                     size={10}
                     className={`transition-transform duration-300 ${
-                      isOthersOpen ? "rotate-180" : ""
+                      openMenu === "others" ? "rotate-180" : ""
                     }`}
                   />
                 </button>
 
-                {isOthersOpen && (
+                {openMenu === "others" && (
                   <div className="absolute left-0 top-full z-50 w-64 pt-2">
                     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white py-2 shadow-xl dark:border-slate-700 dark:bg-[#04122d]">
                       {othersLinks.map((link) => (
                         <Link
                           key={link.path}
                           href={link.path}
-                          onClick={() => setIsOthersOpen(false)}
+                          onClick={() => setOpenMenu(null)}
                           className={`block px-5 py-2.5 text-sm transition ${
                             pathname === link.path
                               ? "bg-blue-50 font-bold text-blue-700 dark:bg-slate-800 dark:text-sky-300"
@@ -389,18 +404,20 @@ export default function CustomNavbar() {
             {navLinks.slice(0, -1).map((link) => {
               const isActive = pathname === link.path;
 
-              if (link.path === "/students" || link.path === "/admissions") {
-                const isAdm = link.path === "/admissions";
-                const subLinks = isAdm ? admissionsLinks : studentsLinks;
-                const subOpen = isAdm
-                  ? isMobileAdmissionsOpen
-                  : isMobileStudentsOpen;
-                const setSubOpen = isAdm
-                  ? setIsMobileAdmissionsOpen
-                  : setIsMobileStudentsOpen;
-                const subActive = isAdm
-                  ? isAdmissionsActive
-                  : isStudentsActive;
+              if (dropdownLinks[link.path]) {
+                const subLinks = dropdownLinks[link.path];
+                const subOpen = mobileOpenMenu === link.path;
+                const setSubOpen = (value) =>
+                  setMobileOpenMenu(
+                    typeof value === "function"
+                      ? value(subOpen)
+                        ? link.path
+                        : null
+                      : value
+                        ? link.path
+                        : null
+                  );
+                const subActive = isDropdownActive(subLinks);
                 return (
                   <div key={link.path}>
                     <button
@@ -424,9 +441,11 @@ export default function CustomNavbar() {
                         <Link
                           key={sub.path}
                           href={sub.path}
-                          onClick={() => {
+                          onClick={(e) => {
                             setIsMenuOpen(false);
                             setSubOpen(false);
+                            if (sub.path === "/results")
+                              handleResultsClick(e);
                           }}
                           className={`block px-8 py-2 rounded-lg text-sm transition-all ${
                             pathname === sub.path
@@ -468,7 +487,9 @@ export default function CustomNavbar() {
             {/* মোবাইলে অন্যান্য মেনু */}
             <button
               onClick={() =>
-                setIsMobileOthersOpen((value) => !value)
+                setMobileOpenMenu(
+                  mobileOpenMenu === "others" ? null : "others"
+                )
               }
               className={`flex w-full items-center justify-between px-4 py-2 rounded-lg text-sm transition-all ${
                 isOthersActive
@@ -480,19 +501,19 @@ export default function CustomNavbar() {
               <FaChevronDown
                 size={10}
                 className={`transition-transform duration-300 ${
-                  isMobileOthersOpen ? "rotate-180" : ""
+                  mobileOpenMenu === "others" ? "rotate-180" : ""
                 }`}
               />
             </button>
 
-            {isMobileOthersOpen &&
+            {mobileOpenMenu === "others" &&
               othersLinks.map((link) => (
                 <Link
                   key={link.path}
                   href={link.path}
                   onClick={() => {
                     setIsMenuOpen(false);
-                    setIsMobileOthersOpen(false);
+                    setMobileOpenMenu(null);
                   }}
                   className={`block px-8 py-2 rounded-lg text-sm transition-all ${
                     pathname === link.path

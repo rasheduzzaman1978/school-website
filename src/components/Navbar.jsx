@@ -73,7 +73,6 @@ export default function CustomNavbar() {
     { name: "ভর্তি", path: "/admissions" },
     { name: "গ্যালারি", path: "/gallery" },
     { name: "নোটিশ", path: "/notices" },
-    { name: "পরামর্শ", path: "/advice" },
   ];
 
   // ড্রপডাউন মেনুসমূহ (মূল পথ -> সাবমেনু)
@@ -113,10 +112,6 @@ export default function CustomNavbar() {
     "/gallery": [
       { name: "ছবি", path: "/gallery" },
       { name: "ভিডিও", path: "/videos" },
-    ],
-    "/advice": [
-      { name: "মতামত দিন", path: "/advice" },
-      { name: "প্রাপ্ত বার্তা", path: "/advice/messages", roles: ["admin"] },
     ],
   };
 

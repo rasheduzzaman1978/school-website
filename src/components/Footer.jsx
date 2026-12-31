@@ -19,6 +19,8 @@ export default function Footer() {
     { name: "নোটিশ বোর্ড", href: "/notices" },
     { name: "ভর্তি তথ্য", href: "/admissions" },
     { name: "যোগাযোগ", href: "/contact" },
+    { name: "মতামত দিন", href: "/advice" },
+    { name: "প্রাপ্ত বার্তা 🔒", href: "/advice/messages" },
   ];
 
   const portalLinks = [

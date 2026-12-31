@@ -129,14 +129,9 @@ function GovHeader({ title, showGradeTable = false, withLogo = false, withEmblem
       <p className="text-[15px]">প্রাথমিক শিক্ষা অধিদপ্তর</p>
       <div className="mt-2">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" className="mx-auto w-full max-w-[720px] object-contain [print-color-adjust:exact]" />
+        <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" className="mx-auto w-full max-w-[720px] object-contain bg-white [print-color-adjust:exact]" />
       </div>
-      <p className="mt-1 text-[13px]">
-        ওয়েবসাইট লিংক: goyhatta-gps.netlify.app&nbsp;&nbsp;EMIS Code:
-        91115010701
-      </p>
       <div className="mx-auto mt-2 h-[2px] w-full bg-green-800" style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }} />
-      <CertTitle title={title} />
     </div>
   );
 }
@@ -146,8 +141,7 @@ function TransferHeader({ title }) {
     <div className="text-center">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" className="mx-auto w-full max-w-[720px] object-contain [print-color-adjust:exact]" />
-      <CertTitle title={title} />
+      <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" className="mx-auto w-full max-w-[720px] object-contain bg-white [print-color-adjust:exact]" />
     </div>
   );
 }
@@ -824,7 +818,7 @@ export default function CertificateGenerator({ type }) {
                 />
               )}
 
-              <div className="mb-5 mt-6 flex items-start justify-between text-[14px]">
+              <div className="mt-5 flex items-start justify-between text-[14px]">
                 <div>
                   <p>সূত্র: {extra.refNo}</p>
                   <p>শিক্ষার্থীর আইডি: {sid}</p>
@@ -832,6 +826,10 @@ export default function CertificateGenerator({ type }) {
                 {type !== "testimonial" && (
                   <p>তারিখ: {extra.date} খ্রিষ্টাব্দ</p>
                 )}
+              </div>
+
+              <div className="mb-6 mt-2">
+                <CertTitle title={title} />
               </div>
 
               <div className="space-y-4 text-justify text-[16.5px] leading-8">

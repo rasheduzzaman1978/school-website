@@ -673,7 +673,7 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
       <div ref={printRef} className="results-print hidden print:block" style={{ fontFamily: "inherit" }}>
         <div style={{ textAlign: "center", padding: "8mm 10mm 0" }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" style={{ width: "100%", maxWidth: "820px", display: "block", margin: "0 auto", printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }} />
+          <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" style={{ width: "100%", maxWidth: "820px", display: "block", margin: "0 auto", background: "#ffffff", printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }} />
           <div style={{ borderTop: "3px solid #166534", marginTop: "8px" }} />
           <h2 style={{ fontSize: "17px", fontWeight: 700, margin: "10px 0 2px" }}>
             ফলাফলের তালিকা — {printTitle}

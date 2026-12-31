@@ -1173,7 +1173,7 @@ export default function StudentInfoPage() {
       {/* হেডার: মাঝে লোগো, বিদ্যালয়ের নাম ও ঠিকানা */}
       <div className="mb-3 border-b-2 border-[#1a7a4a] pb-3">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" className="mx-auto w-full max-w-[900px] object-contain [print-color-adjust:exact]" />
+        <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" className="mx-auto w-full max-w-[900px] object-contain bg-white [print-color-adjust:exact]" />
       </div>
       <h2 className="mb-3 text-center text-lg font-bold">
         শিক্ষার্থীদের তথ্য — শিক্ষাবর্ষ {toBengaliDigits(effectiveYear)}

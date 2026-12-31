@@ -55,7 +55,7 @@ export default function Footer() {
           <div>
             <div className="rounded-2xl bg-white p-2 shadow-sm">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" className="w-full object-contain" />
+              <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" className="w-full rounded bg-white object-contain" />
             </div>
             <p className="mt-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300 md:text-base">
               শৃঙ্খলা, নৈতিকতা ও মানসম্মত প্রাথমিক শিক্ষার অঙ্গীকারে নিবেদিত

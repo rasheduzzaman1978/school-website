@@ -265,7 +265,7 @@ export default function Marksheet({ current, allResults }) {
         <div className="flex items-start gap-4">
           <div className="min-w-0 flex-1">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" className="w-full object-contain [print-color-adjust:exact]" />
+            <img src={SCHOOL_BANNER} alt="গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" className="w-full object-contain bg-white [print-color-adjust:exact]" />
           </div>
           {isLoggedIn && (
             <div className="ml-auto shrink-0">
@@ -288,8 +288,14 @@ export default function Marksheet({ current, allResults }) {
         <div className="mt-3 border-t-[3px] border-green-800 print:mt-2" />
 
         <div className="mt-16 text-center print:mt-[28mm]">
-          <span className="inline-flex items-center justify-center rounded-md border-2 border-green-700 px-8 py-1.5 text-lg print:py-1 print:text-base font-bold tracking-wide text-green-800 dark:text-green-300">
-            নম্বরপত্র
+          <span className="inline-flex items-center justify-center gap-3">
+            <span className="h-[2px] w-16 bg-gradient-to-l from-green-800 to-transparent print:w-12" />
+            <span className="h-2.5 w-2.5 rotate-45 bg-amber-500 [print-color-adjust:exact]" />
+            <span className="rounded-full border-2 border-green-800 bg-green-50 px-12 py-2.5 text-3xl font-extrabold tracking-wide text-green-900 shadow-sm [print-color-adjust:exact] dark:bg-green-950 dark:text-green-200 print:px-10 print:py-2 print:text-[28px]">
+              নম্বরপত্র
+            </span>
+            <span className="h-2.5 w-2.5 rotate-45 bg-amber-500 [print-color-adjust:exact]" />
+            <span className="h-[2px] w-16 bg-gradient-to-r from-green-800 to-transparent print:w-12" />
           </span>
           <p className="mt-2 font-semibold text-red-600 print:mt-1.5 print:text-sm">
             {view === "single"

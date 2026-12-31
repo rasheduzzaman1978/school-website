@@ -6,6 +6,7 @@ import { toast } from "react-toastify";
 import { authClient } from "@/lib/auth-client";
 import { normalizeMobile, isValidMobile } from "@/lib/mobile";
 import { toBengaliDigits } from "@/lib/studentId";
+import PasswordInput from "@/components/PasswordInput";
 
 const inputCls =
   "h-12 w-full rounded-xl border border-gray-300 bg-white px-4 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-emerald-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-white";
@@ -129,7 +130,7 @@ export default function LoginClient() {
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium">পাসওয়ার্ড <span className="text-red-500">*</span></label>
-              <input required aria-label="পাসওয়ার্ড" type="password" autoComplete="current-password" placeholder="পাসওয়ার্ড লিখুন" value={form.password}
+              <PasswordInput required aria-label="পাসওয়ার্ড" autoComplete="current-password" placeholder="পাসওয়ার্ড লিখুন" value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })} className={inputCls} />
             </div>
             <button disabled={loading} className="h-12 w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 font-bold text-white shadow-lg shadow-emerald-600/30 transition hover:brightness-110 disabled:opacity-50">
@@ -168,7 +169,7 @@ export default function LoginClient() {
             </div>
             <div>
               <label className="mb-1 block text-sm font-medium">৬ ডিজিট পিন <span className="text-red-500">*</span></label>
-              <input required autoFocus aria-label="৬ ডিজিট পিন" type="password" inputMode="numeric" maxLength={6} placeholder="••••••" value={student.pin}
+              <PasswordInput required autoFocus aria-label="৬ ডিজিট পিন" label="পিন" inputMode="numeric" maxLength={6} placeholder="••••••" value={student.pin}
                 onChange={(e) => setStudent({ ...student, pin: e.target.value.replace(/[^0-9০-৯]/g, "") })} className={inputCls} />
             </div>
             <button disabled={loading} className="h-12 w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 font-bold text-white shadow-lg shadow-emerald-600/30 transition hover:brightness-110 disabled:opacity-50">

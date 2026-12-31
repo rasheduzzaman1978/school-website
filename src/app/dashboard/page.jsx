@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import { authClient } from "@/lib/auth-client";
 import { toBengaliDigits, formatStudentId } from "@/lib/studentId";
+import PasswordInput from "@/components/PasswordInput";
 
 const ICONS = {
   "শিক্ষার্থী তথ্য": "🧑‍🎓", "ব্যবহারকারী ব্যবস্থাপনা": "👥", "ভর্তি আবেদন": "📝",
@@ -142,11 +143,11 @@ export default function DashboardPage() {
         >
           <h3 className="font-bold text-amber-900">প্রথম লগইনে নিজের নতুন পাসওয়ার্ড বসান</h3>
           <div className="mt-3 grid gap-3 sm:grid-cols-3">
-            <input required type="password" placeholder="অস্থায়ী পাসওয়ার্ড" value={pwForm.currentPassword}
+            <PasswordInput required placeholder="অস্থায়ী পাসওয়ার্ড" value={pwForm.currentPassword}
               onChange={(e) => setPwForm({ ...pwForm, currentPassword: e.target.value })} className="h-11 rounded-lg border px-3" />
-            <input required type="password" placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)" value={pwForm.newPassword}
+            <PasswordInput required placeholder="নতুন পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর)" value={pwForm.newPassword}
               onChange={(e) => setPwForm({ ...pwForm, newPassword: e.target.value })} className="h-11 rounded-lg border px-3" />
-            <input required type="password" placeholder="নতুন পাসওয়ার্ড আবার" value={pwForm.confirmPassword}
+            <PasswordInput required placeholder="নতুন পাসওয়ার্ড আবার" value={pwForm.confirmPassword}
               onChange={(e) => setPwForm({ ...pwForm, confirmPassword: e.target.value })} className="h-11 rounded-lg border px-3" />
           </div>
           <button className="mt-3 rounded-lg bg-emerald-600 px-5 py-2 font-semibold text-white">পাসওয়ার্ড বদলান</button>
@@ -214,13 +215,13 @@ export default function DashboardPage() {
             <form onSubmit={changePin} className="rounded-2xl border border-amber-300 bg-amber-50 p-5">
               <h3 className="font-bold text-amber-900">প্রথম লগইনে নিজের নতুন পিন বসান</h3>
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
-                <input required inputMode="numeric" maxLength={6} placeholder="বর্তমান পিন" value={pinForm.currentPin}
+                <PasswordInput required inputMode="numeric" maxLength={6} placeholder="বর্তমান পিন" label="পিন" value={pinForm.currentPin}
                   onChange={(e) => setPinForm({ ...pinForm, currentPin: e.target.value.replace(/[^0-9০-৯]/g, "") })}
                   className="h-11 rounded-lg border px-3" />
-                <input required inputMode="numeric" maxLength={6} placeholder="নতুন ৬ ডিজিট পিন" value={pinForm.newPin}
+                <PasswordInput required inputMode="numeric" maxLength={6} placeholder="নতুন ৬ ডিজিট পিন" label="পিন" value={pinForm.newPin}
                   onChange={(e) => setPinForm({ ...pinForm, newPin: e.target.value.replace(/[^0-9০-৯]/g, "") })}
                   className="h-11 rounded-lg border px-3" />
-                <input required inputMode="numeric" maxLength={6} placeholder="নতুন পিন আবার" value={pinForm.confirmPin}
+                <PasswordInput required inputMode="numeric" maxLength={6} placeholder="নতুন পিন আবার" label="পিন" value={pinForm.confirmPin}
                   onChange={(e) => setPinForm({ ...pinForm, confirmPin: e.target.value.replace(/[^0-9০-৯]/g, "") })}
                   className="h-11 rounded-lg border px-3" />
               </div>

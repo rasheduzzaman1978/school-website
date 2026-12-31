@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import { ROLE_LABELS } from "@/lib/roles";
 import { toBengaliDigits, formatStudentId, normalizeStudentId } from "@/lib/studentId";
+import PasswordInput from "@/components/PasswordInput";
 
 const inputCls =
   "h-11 w-full rounded-lg border border-slate-300 px-3 text-slate-900 dark:border-white/10 dark:bg-white/[0.04] dark:text-white";
@@ -17,6 +18,8 @@ export default function UsersPage() {
   const [bulk, setBulk] = useState({ mode: "missing", currentClass: "", currentSection: "" });
   const [generated, setGenerated] = useState([]);
   const [busy, setBusy] = useState(false);
+  const [resetUser, setResetUser] = useState(null);
+  const [resetPw, setResetPw] = useState("");
 
   const load = useCallback(async () => {
     const res = await fetch("/api/users", { cache: "no-store" });
@@ -111,7 +114,7 @@ export default function UsersPage() {
             <input required placeholder="নাম *" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputCls} />
             <input required inputMode="numeric" placeholder="মোবাইল নম্বর (লগইনের জন্য) *" value={form.mobile} onChange={(e) => setForm({ ...form, mobile: e.target.value })} className={inputCls} />
             <input type="email" placeholder="ইমেইল (ঐচ্ছিক)" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={inputCls} />
-            <input required placeholder="অস্থায়ী পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর) *" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className={inputCls} />
+            <PasswordInput required placeholder="অস্থায়ী পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর) *" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className={inputCls} />
             <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className={inputCls}>
               <option value="teacher">সহকারী শিক্ষক</option>
               <option value="admin">Admin (প্রধান শিক্ষক)</option>
@@ -140,10 +143,7 @@ export default function UsersPage() {
                     className="rounded bg-slate-600 px-3 py-1.5 text-sm font-semibold text-white"
                   >মোবাইল বসান</button>
                   <button
-                    onClick={() => {
-                      const pw = window.prompt("নতুন অস্থায়ী পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর):");
-                      if (pw) patchUser(u.id, { password: pw }, "পাসওয়ার্ড রিসেট হয়েছে।");
-                    }}
+                    onClick={() => { setResetUser(u); setResetPw(""); }}
                     className="rounded bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white"
                   >পাসওয়ার্ড রিসেট</button>
                   <button
@@ -190,7 +190,7 @@ export default function UsersPage() {
           <div className="mt-4 space-y-3">
             <input required placeholder="শিক্ষার্থীর আইডি (যেমন: ২৬১) *" value={pinSingle.studentId}
               onChange={(e) => setPinSingle({ ...pinSingle, studentId: e.target.value })} className={inputCls} />
-            <input required inputMode="numeric" maxLength={6} placeholder="৬ ডিজিট পিন *" value={pinSingle.pin}
+            <PasswordInput required inputMode="numeric" maxLength={6} placeholder="৬ ডিজিট পিন *" label="পিন" value={pinSingle.pin}
               onChange={(e) => setPinSingle({ ...pinSingle, pin: e.target.value.replace(/[^0-9০-৯]/g, "") })} className={inputCls} />
             <button className="rounded-lg bg-blue-600 px-5 py-2.5 font-semibold text-white">পিন বসান</button>
           </div>
@@ -229,6 +229,31 @@ export default function UsersPage() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+      {resetUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="পাসওয়ার্ড রিসেট">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (resetPw.length < 8) return toast.error("পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।");
+              await patchUser(resetUser.id, { password: resetPw }, "পাসওয়ার্ড রিসেট হয়েছে।");
+              setResetUser(null); setResetPw("");
+            }}
+            className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-zinc-900"
+          >
+            <h2 className="text-xl font-bold">🔑 পাসওয়ার্ড রিসেট</h2>
+            <p className="mt-1 text-sm text-slate-500">{resetUser.name}-এর জন্য নতুন অস্থায়ী পাসওয়ার্ড বসান।</p>
+            <div className="mt-4">
+              <PasswordInput required autoFocus placeholder="নতুন অস্থায়ী পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর) *" value={resetPw}
+                onChange={(e) => setResetPw(e.target.value)} className={inputCls} />
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => { setResetUser(null); setResetPw(""); }}
+                className="rounded-lg border border-slate-300 px-4 py-2 font-semibold">বাতিল</button>
+              <button className="rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white">রিসেট করুন</button>
+            </div>
+          </form>
         </div>
       )}
     </section>

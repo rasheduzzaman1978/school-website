@@ -45,6 +45,7 @@ const emptyForm = () => ({
   motherName: "",
   motherMobile: "",
   village: "",
+  photo: "",
   remarks: "",
   dateOfBirth: "",
   currentClass: "প্রথম",
@@ -53,6 +54,28 @@ const emptyForm = () => ({
   status: "active",
   academicYear: toBengaliDigits(new Date().getFullYear()),
 });
+
+// ছবি ছোট করে (সর্বোচ্চ 400px, JPEG) base64 বানানো — সার্ভারে হালকা থাকে
+function compressPhoto(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const scale = Math.min(1, 400 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL("image/jpeg", 0.8));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("ছবি পড়া যায়নি"));
+    };
+    img.src = url;
+  });
+}
 
 function StudentFields({
   form,
@@ -231,6 +254,55 @@ function StudentFields({
         <label className={labelCls}>গ্রাম</label>
         <input className={inputCls} value={form.village} onChange={set("village")} />
       </div>
+      <div className="sm:col-span-2">
+        <label className={labelCls}>শিক্ষার্থীর ছবি</label>
+        <div className="flex items-center gap-4">
+          {form.photo ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={form.photo}
+              alt="শিক্ষার্থীর ছবি"
+              className="h-20 w-20 rounded-xl border border-slate-300 object-cover dark:border-slate-600"
+            />
+          ) : (
+            <div className="flex h-20 w-20 items-center justify-center rounded-xl border border-dashed border-slate-300 text-3xl dark:border-slate-600" aria-hidden="true">
+              👤
+            </div>
+          )}
+          <div className="flex flex-col gap-2">
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="text-sm"
+              aria-label="ছবি বেছে নিন"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                try {
+                  const dataUrl = await compressPhoto(file);
+                  setForm((prev) => ({ ...prev, photo: dataUrl }));
+                } catch {
+                  toastError("ছবিটি পড়া যায়নি, অন্য ছবি দিন।");
+                }
+              }}
+            />
+            {form.photo && (
+              <button
+                type="button"
+                onClick={() => setForm((prev) => ({ ...prev, photo: "" }))}
+                className="self-start rounded-lg border border-red-300 px-3 py-1 text-sm font-bold text-red-700 hover:bg-red-50 dark:border-red-700 dark:text-red-300"
+              >
+                ছবি মুছুন
+              </button>
+            )}
+          </div>
+        </div>
+        <p className="mt-1 text-xs text-slate-500">
+          ছবি নিজে নিজে ছোট হয়ে সংরক্ষিত হবে; এই ছবি প্রকাশ্যে দেখা যাবে না,
+          শুধু লগইন অবস্থায় ও প্রিন্টে আসবে। Excel-এ ছবি থাকে না।
+        </p>
+      </div>
       <div>
         <label className={labelCls}>শিক্ষাবর্ষ</label>
         <input
@@ -274,6 +346,8 @@ const formToPayload = (form) => ({
   motherName: form.motherName.trim() || undefined,
   motherMobile: normalizeMobile(form.motherMobile) || undefined,
   village: form.village.trim() || undefined,
+  // "" পাঠালে ছবি মুছে যাবে; ছবি থাকলে data URI যাবে
+  photo: form.photo || "",
   remarks: form.remarks.trim() || undefined,
   dateOfBirth: toIsoDate(form.dateOfBirth) || undefined,
   currentClass: form.currentClass,
@@ -301,6 +375,7 @@ const TABLE_HEADERS = [
   "মাতার নাম",
   "মোবাইল",
   "গ্রাম",
+  "ছবি",
 ];
 
 function MobileLink({ value }) {
@@ -352,6 +427,7 @@ export default function StudentInfoPage() {
   const [editError, setEditError] = useState("");
 
   const [deleting, setDeleting] = useState(null);
+  const [photoView, setPhotoView] = useState(null);
   const studentsRef = useRef([]);
   studentsRef.current = students;
   const addIdInputRef = useRef(null);
@@ -551,6 +627,7 @@ export default function StudentInfoPage() {
       motherName: student.motherName || "",
       motherMobile: toBengaliDigits(student.motherMobile || ""),
       village: student.village || "",
+      photo: student.photo || "",
       remarks: student.remarks || "",
       dateOfBirth: toIsoDate(student.dateOfBirth),
       currentClass: classLabel(student.currentClass) || "প্রথম",
@@ -838,7 +915,7 @@ export default function StudentInfoPage() {
       ) : (
         <>
         <div className="overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
-          <table className="w-full min-w-[1340px] text-left text-sm">
+          <table className="w-full min-w-[1420px] text-left text-sm">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800">
                 {TABLE_HEADERS.map((h, i) => (
@@ -879,6 +956,27 @@ export default function StudentInfoPage() {
                     <MobileLink value={s.motherMobile} />
                   </td>
                   <td className="px-3 py-3">{s.village || "—"}</td>
+                  <td className="px-3 py-2">
+                    {s.photo ? (
+                      <button
+                        type="button"
+                        onClick={() => setPhotoView(s)}
+                        aria-label={`${s.name}-এর ছবি বড় করে দেখুন`}
+                        className="block"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={s.photo}
+                          alt={`${s.name}-এর ছবি`}
+                          className="h-12 w-12 rounded-lg border border-slate-200 object-cover dark:border-slate-700"
+                        />
+                      </button>
+                    ) : (
+                      <span className="flex h-12 w-12 items-center justify-center rounded-lg border border-dashed border-slate-300 text-xl dark:border-slate-600" aria-hidden="true">
+                        👤
+                      </span>
+                    )}
+                  </td>
                   <td className="sticky right-0 whitespace-nowrap bg-white px-3 py-3 shadow-[-8px_0_12px_-8px_rgba(0,0,0,0.25)] dark:bg-slate-900">
                     <div className="flex gap-2">
                       <button
@@ -1004,6 +1102,33 @@ export default function StudentInfoPage() {
         </div>
       )}
 
+      {photoView && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
+          onClick={() => setPhotoView(null)}
+        >
+          <div className="relative max-w-sm rounded-3xl bg-white p-4 shadow-xl dark:bg-slate-900" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              aria-label="বন্ধ করুন"
+              onClick={() => setPhotoView(null)}
+              className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-xl font-bold text-slate-600 shadow hover:bg-white"
+            >
+              ✕
+            </button>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={photoView.photo}
+              alt={`${photoView.name}-এর ছবি`}
+              className="max-h-[70vh] w-full rounded-2xl object-contain"
+            />
+            <p className="mt-3 text-center font-bold">
+              {photoView.name} (আইডি: {formatStudentId(photoView.studentId)})
+            </p>
+          </div>
+        </div>
+      )}
+
       {deleting && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="relative w-full max-w-md rounded-3xl bg-white p-6 shadow-xl dark:bg-slate-900">
@@ -1073,16 +1198,17 @@ export default function StudentInfoPage() {
       </h2>
       <table className="w-full table-fixed border-collapse text-[10.5px]">
         <colgroup>
-          <col style={{ width: "11%" }} />
-          <col style={{ width: "15%" }} />
-          <col style={{ width: "9%" }} />
-          <col style={{ width: "4.5%" }} />
-          <col style={{ width: "4.5%" }} />
-          <col style={{ width: "15.5%" }} />
           <col style={{ width: "10%" }} />
-          <col style={{ width: "15.5%" }} />
-          <col style={{ width: "10%" }} />
-          <col style={{ width: "5%" }} />
+          <col style={{ width: "13.5%" }} />
+          <col style={{ width: "8.5%" }} />
+          <col style={{ width: "4%" }} />
+          <col style={{ width: "4%" }} />
+          <col style={{ width: "14.5%" }} />
+          <col style={{ width: "9.5%" }} />
+          <col style={{ width: "14.5%" }} />
+          <col style={{ width: "9.5%" }} />
+          <col style={{ width: "6%" }} />
+          <col style={{ width: "6%" }} />
         </colgroup>
         <thead>
           <tr>
@@ -1126,6 +1252,19 @@ export default function StudentInfoPage() {
               </td>
               <td className="border border-slate-300 px-1 py-1">
                 {s.village || "—"}
+              </td>
+              <td className="border border-slate-300 px-1 py-1 text-center">
+                {s.photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={s.photo}
+                    alt={`${s.name}-এর ছবি`}
+                    className="mx-auto h-11 w-11 object-cover"
+                    style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}
+                  />
+                ) : (
+                  "—"
+                )}
               </td>
             </tr>
           ))}

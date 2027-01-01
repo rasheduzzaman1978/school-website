@@ -59,6 +59,7 @@ const emptyForm = () => ({
   currentRoll: "",
   status: "active",
   academicYear: toBengaliDigits(new Date().getFullYear()),
+  admissionYear: toBengaliDigits(new Date().getFullYear()),
 });
 
 // ছবি ছোট করে (সর্বোচ্চ 400px, JPEG) base64 বানানো — সার্ভারে হালকা থাকে
@@ -90,6 +91,8 @@ function StudentFields({
   idInputRef = null,
   duplicate = null,
   idTooLong = false,
+  autoId = false,
+  onIdManualEdit = null,
 }) {
   const idLocked = Boolean(duplicate) || idTooLong;
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
@@ -107,7 +110,10 @@ function StudentFields({
           ref={idInputRef}
           className={inputCls}
           value={form.studentId}
-          onChange={set("studentId")}
+          onChange={(e) => {
+            onIdManualEdit?.();
+            setForm({ ...form, studentId: e.target.value });
+          }}
           onBlur={() => {
             // ডুপ্লিকেট আইডি হলে কার্সর এই ঘরেই থাকবে, পরের ঘরে যাবে না
             if (idLocked) setTimeout(() => idInputRef?.current?.focus(), 0);
@@ -123,8 +129,9 @@ function StudentFields({
         />
         {!idReadOnly && !duplicate && !idTooLong && (
           <p className="mt-1 text-xs text-slate-500">
-            বাংলা বা ইংরেজি সংখ্যায় লেখা যাবে; শর্টহ্যান্ড (যেমন: ২৬১) ও
-            পুরনো হাইফেনসহ আইডিও চলবে।
+            {autoId
+              ? "অটো আইডি বসানো হয়েছে (ভর্তির বছর + ক্রমিক)। চাইলে বদলে লেখা যাবে; ফাঁকা রাখলেও সংরক্ষণের সময় অটো আইডি তৈরি হবে।"
+              : "বাংলা বা ইংরেজি সংখ্যায় লেখা যাবে; শর্টহ্যান্ড (যেমন: ২৬১) ও পুরনো হাইফেনসহ আইডিও চলবে।"}
           </p>
         )}
         {duplicate && (
@@ -312,6 +319,21 @@ function StudentFields({
           শুধু লগইন অবস্থায় ও প্রিন্টে আসবে। Excel-এ ছবি থাকে না।
         </p>
       </div>
+      {form.admissionYear !== undefined && !idReadOnly && (
+        <div>
+          <label className={labelCls}>ভর্তির বছর</label>
+          <input
+            className={inputCls}
+            value={form.admissionYear}
+            onChange={set("admissionYear")}
+            placeholder="যেমন: ২০২৭"
+          />
+          <p className="mt-1 text-xs text-slate-500">
+            আইডি হবে ভর্তির বছর + ক্রমিক (শ্রেণি যাই হোক); বছর বদলালে
+            অটো আইডিও বদলে যাবে।
+          </p>
+        </div>
+      )}
       <div>
         <label className={labelCls}>শিক্ষাবর্ষ</label>
         <input
@@ -369,6 +391,11 @@ const formToPayload = (form) => ({
     normalizeDigits(form.academicYear) === ""
       ? undefined
       : Number(normalizeDigits(form.academicYear)),
+  admissionYear:
+    form.admissionYear === undefined ||
+    normalizeDigits(form.admissionYear) === ""
+      ? undefined
+      : Number(normalizeDigits(form.admissionYear)),
 });
 
 
@@ -449,6 +476,8 @@ export default function StudentInfoPage() {
   const studentsRef = useRef([]);
   studentsRef.current = students;
   const addIdInputRef = useRef(null);
+  const addIdManualRef = useRef(false);
+  const [addAutoId, setAddAutoId] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -531,6 +560,33 @@ export default function StudentInfoPage() {
     }
   }, [showAdd, duplicate]);
 
+  // নতুন শিক্ষার্থীর অটো আইডি: ভর্তির বছর অনুযায়ী পরের ক্রমিক বসিয়ে দেওয়া
+  // (হাতে বদলালে আর নিজে থেকে বদলাবে না)
+  useEffect(() => {
+    if (!showAdd || addIdManualRef.current) return undefined;
+    const year = Number(normalizeDigits(addForm.admissionYear || ""));
+    if (!year || year < 2015 || year > 2099) return undefined;
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const { ok, data } = await apiFetch(`/next-id?year=${year}`);
+        if (!cancelled && ok && data?.studentId && !addIdManualRef.current) {
+          setAddForm((prev) => ({
+            ...prev,
+            studentId: toBengaliDigits(data.studentId),
+          }));
+          setAddAutoId(true);
+        }
+      } catch {
+        // অটো আইডি না এলেও সংরক্ষণের সময় সার্ভার বসিয়ে দেবে
+      }
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [showAdd, addForm.admissionYear]);
+
   const addIdTooLong = showAdd && isStudentIdTooLong(addForm.studentId);
 
   useEffect(() => {
@@ -593,8 +649,8 @@ export default function StudentInfoPage() {
   const handleAdd = async (e) => {
     e.preventDefault();
     setAddError("");
-    if (!isValidStudentId(addForm.studentId)) {
-      setAddError("সঠিক আইডি দিন (যেমন: ২০২৬০০০১)।");
+    if (addForm.studentId.trim() && !isValidStudentId(addForm.studentId)) {
+      setAddError("সঠিক আইডি দিন (যেমন: ২০২৬০০০১), অথবা ফাঁকা রাখুন অটো আইডির জন্য।");
       return;
     }
     if (duplicate || addIdTooLong) {
@@ -626,7 +682,14 @@ export default function StudentInfoPage() {
         toastError(data?.message || "শিক্ষার্থী যোগ করা যায়নি।");
         return;
       }
-      toastSuccess(`“${addForm.name.trim()}”-এর তথ্য যোগ করা হয়েছে।`);
+      const assignedId = data?.student?.studentId;
+      toastSuccess(
+        assignedId
+          ? `“${addForm.name.trim()}”-এর তথ্য যোগ করা হয়েছে। আইডি: ${toBengaliDigits(assignedId)}`
+          : `“${addForm.name.trim()}”-এর তথ্য যোগ করা হয়েছে।`
+      );
+      addIdManualRef.current = false;
+      setAddAutoId(false);
       setAddForm(emptyForm());
       setShowAdd(false);
       await load();
@@ -879,6 +942,11 @@ export default function StudentInfoPage() {
           )}
           <button
             onClick={() => {
+              if (!showAdd) {
+                addIdManualRef.current = false;
+                setAddAutoId(false);
+                setAddForm(emptyForm());
+              }
               setShowAdd(!showAdd);
               setAddError("");
             }}
@@ -927,6 +995,11 @@ export default function StudentInfoPage() {
             idInputRef={addIdInputRef}
             duplicate={duplicate}
             idTooLong={addIdTooLong}
+            autoId={addAutoId}
+            onIdManualEdit={() => {
+              addIdManualRef.current = true;
+              setAddAutoId(false);
+            }}
           />
           {checkingId && (
             <p className="mt-3 flex items-center gap-2 text-sm text-slate-500"><Spinner className="h-4 w-4" /> আইডি যাচাই হচ্ছে…</p>

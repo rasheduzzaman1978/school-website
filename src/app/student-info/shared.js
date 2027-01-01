@@ -18,13 +18,29 @@ import { classIndex } from "../../lib/classes";
 export { SECTIONS, SECTION_NA, normalizeSection, isSectionNA, sectionDisplay, sectionLabel } from "../../lib/sections";
 export const STATUSES = [
   { value: "active", label: "অধ্যয়নরত" },
-  { value: "graduated", label: "উত্তীর্ণ" },
-  { value: "left", label: "চলে গেছে" },
+  { value: "promoted", label: "শ্রেণি প্রোমোশন" },
+  { value: "repeat", label: "পুনরাবৃত্তি" },
+  { value: "completed", label: "পঞ্চম শ্রেণি সমাপ্ত" },
+  { value: "left", label: "অন্যত্র চলে গেছে" },
 ];
+const STATUS_ALIASES = {
+  active: "active", "অধ্যয়নরত": "active",
+  promoted: "promoted", "শ্রেণি প্রোমোশন": "promoted",
+  repeat: "repeat", "পুনরাবৃত্তি": "repeat",
+  completed: "completed", graduated: "completed",
+  "পঞ্চম শ্রেণি সমাপ্ত": "completed", "উত্তীর্ণ": "completed",
+  left: "left", "অন্যত্র চলে গেছে": "left", "চলে গেছে": "left",
+  "বিদ্যালয় ত্যাগ": "left",
+};
+export const normalizeStatus = (value) =>
+  STATUS_ALIASES[String(value || "active").trim()] || "active";
+// বর্তমানে অধ্যয়নরত (সংখ্যা/হাজিরা/প্রমোশনে ধরা হবে)
+export const isCurrentStatus = (value) =>
+  ["active", "promoted", "repeat"].includes(normalizeStatus(value));
 export const GENDERS = ["ছেলে", "মেয়ে"];
 
 export const statusLabel = (value) =>
-  STATUSES.find((s) => s.value === value)?.label || value || "—";
+  STATUSES.find((s) => s.value === normalizeStatus(value))?.label || "—";
 
 // আইডি/সংখ্যার অভিন্ন সহায়ক ফাংশন (src/lib/studentId.js থেকে)
 export { normalizeDigits };

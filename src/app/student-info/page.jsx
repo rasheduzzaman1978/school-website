@@ -36,6 +36,8 @@ import {
   normalizeMobile,
   sortStudents,
   statusLabel,
+  normalizeStatus,
+  isCurrentStatus,
   toBengaliDigits,
 } from "./shared";
 import { formatDobBn, toIsoDate } from "@/lib/bengaliDateWords";
@@ -494,6 +496,7 @@ export default function StudentInfoPage() {
   const [search, setSearch] = useState("");
   const [filterClass, setFilterClass] = useState("");
   const [filterSection, setFilterSection] = useState("");
+  const [filterStatus, setFilterStatus] = useState("");
   const [filterYear, setFilterYear] = useState("");
   const [pageSize, setPageSize] = useState("20");
   const [page, setPage] = useState(1);
@@ -668,6 +671,7 @@ export default function StudentInfoPage() {
       if (filterClass && classLabel(s.currentClass) !== filterClass)
         return false;
       if (filterSection && s.currentSection !== filterSection) return false;
+      if (filterStatus && normalizeStatus(s.status) !== filterStatus) return false;
       if (studentYear(s) !== Number(effectiveYear)) return false;
       if (!query) return true;
       if (String(s.name || "").includes(query)) return true;
@@ -675,7 +679,7 @@ export default function StudentInfoPage() {
       const idDigits = normalizeDigits(s.studentId).replace(/[-–—\s]/g, "");
       return queryDigits !== "" && idDigits.includes(queryDigits);
     });
-  }, [students, search, filterClass, filterSection, effectiveYear]);
+  }, [students, search, filterClass, filterSection, filterStatus, effectiveYear]);
 
   const totalPages =
     pageSize === "all"
@@ -692,7 +696,7 @@ export default function StudentInfoPage() {
 
   useEffect(() => {
     setPage(1);
-  }, [search, filterClass, filterSection, filterYear, pageSize]);
+  }, [search, filterClass, filterSection, filterStatus, filterYear, pageSize]);
 
   const handleAdd = async (e) => {
     e.preventDefault();
@@ -769,7 +773,7 @@ export default function StudentInfoPage() {
         student.currentRoll == null
           ? ""
           : toBengaliDigits(student.currentRoll),
-      status: student.status || "active",
+      status: normalizeStatus(student.status),
       academicYear:
         student.academicYear ?? student.year
           ? toBengaliDigits(student.academicYear ?? student.year)
@@ -876,7 +880,7 @@ export default function StudentInfoPage() {
           Number(x.academicYear) === newYear &&
           classLabel(x.currentClass) === newClass &&
           x.currentSection === section &&
-          (x.status || "active") === "active"
+          isCurrentStatus(x.status)
       )
       .map((x) => Number(x.currentRoll) || 0);
     setPromoting(student);
@@ -886,12 +890,12 @@ export default function StudentInfoPage() {
       newSection: section,
       newRoll: isLast ? "" : toBengaliDigits(Math.max(0, ...taken) + 1),
       newYear: toBengaliDigits(newYear),
-      status: isLast ? "graduated" : "active",
+      status: isLast ? "completed" : "promoted",
     });
   };
 
   const promoteDuplicate =
-    promoting && promoteForm && promoteForm.status === "active"
+    promoting && promoteForm && isCurrentStatus(promoteForm.status)
       ? students.find(
           (x) =>
             x.studentId !== promoting.studentId &&
@@ -901,7 +905,7 @@ export default function StudentInfoPage() {
             x.currentSection === promoteForm.newSection &&
             Number(x.currentRoll) ===
               Number(normalizeDigits(promoteForm.newRoll)) &&
-            (x.status || "active") === "active"
+            isCurrentStatus(x.status)
         )
       : null;
 
@@ -914,7 +918,7 @@ export default function StudentInfoPage() {
       return;
     }
     if (
-      promoteForm.status === "active" &&
+      isCurrentStatus(promoteForm.status) &&
       normalizeDigits(promoteForm.newRoll) === ""
     ) {
       setPromoteError("নতুন রোল দিন।");
@@ -1116,6 +1120,10 @@ export default function StudentInfoPage() {
               শাখা {s}
             </option>
           ))}
+        </select>
+        <select className={inputCls} value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
+          <option value="">সব অবস্থা</option>
+          {STATUSES.map((st) => (<option key={st.value} value={st.value}>{st.label}</option>))}
         </select>
         <label className="block">
           <span className={labelCls}>শিক্ষাবর্ষ</span>
@@ -1422,7 +1430,7 @@ export default function StudentInfoPage() {
             <div className="space-y-3">
               <div>
                 <label className={labelCls}>নতুন শ্রেণি <span className="text-red-500">*</span></label>
-                <select className={inputCls} value={promoteForm.newClass} onChange={(e) => setPromoteForm({ ...promoteForm, newClass: e.target.value })}>
+                <select className={inputCls} value={promoteForm.newClass} onChange={(e) => { const nc = e.target.value; const oi = classIndex(promoting.currentClass); const ni = classIndex(nc); setPromoteForm({ ...promoteForm, newClass: nc, status: ni > oi ? "promoted" : ni === oi ? "repeat" : promoteForm.status }); }}>
                   {CLASS_OPTIONS.map((c) => (<option key={c.value} value={c.value}>{c.label}{c.value === classLabel(promoting.currentClass) ? " (একই শ্রেণি)" : ""}</option>))}
                 </select>
               </div>
@@ -1434,7 +1442,7 @@ export default function StudentInfoPage() {
                   </select>
                 </div>
                 <div>
-                  <label className={labelCls}>নতুন রোল {promoteForm.status === "active" && <span className="text-red-500">*</span>}</label>
+                  <label className={labelCls}>নতুন রোল {isCurrentStatus(promoteForm.status) && <span className="text-red-500">*</span>}</label>
                   <input className={inputCls} value={promoteForm.newRoll} inputMode="numeric" onChange={(e) => setPromoteForm({ ...promoteForm, newRoll: sanitizeDigits(e.target.value) })} />
                 </div>
               </div>
@@ -1446,9 +1454,7 @@ export default function StudentInfoPage() {
                 <div>
                   <label className={labelCls}>অবস্থা</label>
                   <select className={inputCls} value={promoteForm.status} onChange={(e) => setPromoteForm({ ...promoteForm, status: e.target.value })}>
-                    <option value="active">অধ্যয়নরত (প্রমোশন)</option>
-                    <option value="graduated">উত্তীর্ণ</option>
-                    <option value="left">বিদ্যালয় ত্যাগ</option>
+                    {STATUSES.map((st) => (<option key={st.value} value={st.value}>{st.label}</option>))}
                   </select>
                 </div>
               </div>

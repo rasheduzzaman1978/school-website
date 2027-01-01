@@ -121,7 +121,7 @@ export default function AttendancePage() {
           const res = await fetch("/api/student-info", { cache: "no-store" });
           const data = await res.json().catch(() => null);
           const list = extractStudents(data).filter(
-            (s) => !s.status || s.status === "active"
+            (s) => !s.status || ["active","promoted","repeat"].includes(s.status)
           );
           setStudents(list);
           fetch("/api/school-settings", { cache: "no-store" })

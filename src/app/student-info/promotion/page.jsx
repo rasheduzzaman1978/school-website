@@ -16,6 +16,8 @@ import {
   SECTION_NA,
   sectionDisplay,
   STATUSES,
+  isCurrentStatus,
+  normalizeStatus,
   apiFetch,
   classDisplayLabel,
   classIndex,
@@ -39,8 +41,8 @@ function buildRows(students, toYearNum) {
   let alreadyCount = 0;
   students.forEach((st) => {
     if (Number(st.academicYear) >= toYearNum) {
-      if ((st.status || "active") === "active") alreadyCount += 1;
-      if ((st.status || "active") === "active" && st.currentRoll != null)
+      if (isCurrentStatus(st.status)) alreadyCount += 1;
+      if (isCurrentStatus(st.status) && st.currentRoll != null)
         occupied.add(
           `${classLabel(st.currentClass)}|${st.currentSection}|${Number(st.currentRoll)}`
         );
@@ -49,7 +51,7 @@ function buildRows(students, toYearNum) {
   const active = sortStudents(
     students.filter(
       (st) =>
-        (st.status || "active") === "active" &&
+        isCurrentStatus(st.status) &&
         !(Number(st.academicYear) >= toYearNum)
     )
   );
@@ -62,7 +64,7 @@ function buildRows(students, toYearNum) {
         newClass: classLabel(student.currentClass) || "পঞ্চম",
         newSection: student.currentSection || SECTION_NA,
         newRoll: "",
-        status: "graduated",
+        status: "completed",
       };
     }
     const newClass = CLASSES[Math.max(idx, 0) + 1] || "প্রথম";
@@ -78,7 +80,7 @@ function buildRows(students, toYearNum) {
       newClass,
       newSection,
       newRoll: toBengaliDigits(roll),
-      status: "active",
+      status: "promoted",
     };
   });
   return { rows, alreadyCount, occupied };
@@ -231,7 +233,7 @@ export default function PromotionPage() {
     const seen = new Map();
     const dup = new Set();
     visibleRows.forEach((row) => {
-      if (row.status !== "active") return;
+      if (!isCurrentStatus(row.status)) return;
       const roll = normalizeDigits(row.newRoll);
       if (!roll) return;
       const key = `${row.newClass}|${row.newSection}|${Number(roll)}`;
@@ -245,7 +247,7 @@ export default function PromotionPage() {
   }, [visibleRows]);
 
   const isDuplicateRow = (row) => {
-    if (row.status !== "active") return false;
+    if (!isCurrentStatus(row.status)) return false;
     const roll = normalizeDigits(row.newRoll);
     if (!roll) return false;
     const key = `${row.newClass}|${row.newSection}|${Number(roll)}`;
@@ -253,7 +255,7 @@ export default function PromotionPage() {
   };
 
   const missingRoll = visibleRows.some(
-    (row) => row.status === "active" && normalizeDigits(row.newRoll) === ""
+    (row) => isCurrentStatus(row.status) && normalizeDigits(row.newRoll) === ""
   );
   const hasDuplicates = duplicateKeys.size > 0;
   const yearsValid =
@@ -269,7 +271,7 @@ export default function PromotionPage() {
     let left = 0;
     let repeaters = 0;
     visibleRows.forEach((row) => {
-      if (row.status === "graduated") graduated += 1;
+      if (row.status === "completed") graduated += 1;
       else if (row.status === "left") left += 1;
       else {
         byClass[row.newClass] = (byClass[row.newClass] || 0) + 1;
@@ -301,7 +303,7 @@ export default function PromotionPage() {
         currentClass: row.newClass,
         currentSection: row.newSection,
         currentRoll:
-          row.status === "active"
+          isCurrentStatus(row.status)
             ? Number(normalizeDigits(row.newRoll))
             : normalizeDigits(row.newRoll) === ""
               ? null
@@ -462,7 +464,7 @@ export default function PromotionPage() {
           </p>
           <p className="mt-2 text-slate-600 dark:text-slate-300">
             শিক্ষার্থীর তথ্য আমদানি (import) এখনো করা হয়নি, অথবা সবাই
-            ইতিমধ্যে উত্তীর্ণ/চলে গেছে।
+            ইতিমধ্যে পঞ্চম শ্রেণি সমাপ্ত/অন্যত্র চলে গেছে।
           </p>
         </div>
       ) : (
@@ -575,7 +577,7 @@ export default function PromotionPage() {
                   <tbody>
                     {groupRows.map((row) => {
                       const dup = isDuplicateRow(row);
-                      const inactive = row.status !== "active";
+                      const inactive = !isCurrentStatus(row.status);
                       return (
                         <tr
                           key={row.student.studentId}
@@ -602,11 +604,15 @@ export default function PromotionPage() {
                               className={inputCls}
                               value={row.newClass}
                               disabled={inactive}
-                              onChange={(e) =>
+                              onChange={(e) => {
+                                const nc = e.target.value;
+                                const oi = classIndex(row.student.currentClass);
+                                const ni = classIndex(nc);
                                 updateRow(row.student.studentId, {
-                                  newClass: e.target.value,
-                                })
-                              }
+                                  newClass: nc,
+                                  status: ni > oi ? "promoted" : ni === oi ? "repeat" : row.status,
+                                });
+                              }}
                             >
                               {CLASS_OPTIONS.map((c) => (
                                 <option key={c.value} value={c.value}>
@@ -693,7 +699,7 @@ export default function PromotionPage() {
                               <button
                                 onClick={() =>
                                   updateRow(row.student.studentId, {
-                                    status: "active",
+                                    status: row.newClass === classLabel(row.student.currentClass) ? "repeat" : "promoted",
                                   })
                                 }
                                 className="rounded-lg border border-green-300 px-3 py-1.5 text-sm font-bold text-green-700 hover:bg-green-50 dark:text-green-400"
@@ -778,12 +784,12 @@ export default function PromotionPage() {
               ))}
               {summary.repeaters > 0 && (
                 <li>
-                  • একই শ্রেণিতে থাকবে (রিপিটার):{" "}
+                  • পুনরাবৃত্তি (একই শ্রেণিতে থাকবে):{" "}
                   {toBengaliDigits(summary.repeaters)} জন
                 </li>
               )}
-              <li>• উত্তীর্ণ (graduated): {toBengaliDigits(summary.graduated)} জন</li>
-              <li>• চলে গেছে (left): {toBengaliDigits(summary.left)} জন</li>
+              <li>• পঞ্চম শ্রেণি সমাপ্ত: {toBengaliDigits(summary.graduated)} জন</li>
+              <li>• অন্যত্র চলে গেছে: {toBengaliDigits(summary.left)} জন</li>
             </ul>
             <p className="text-sm text-slate-500">
               ভুল হলে পরে “সর্বশেষ প্রমোশন বাতিল করুন” দিয়ে ফিরিয়ে আনা

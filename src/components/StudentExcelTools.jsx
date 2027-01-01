@@ -52,8 +52,10 @@ const HEADERS = {
 const statusValue = (raw) => {
   const value = String(raw || "").trim();
   if (["active", "অধ্যয়নরত"].includes(value)) return "active";
-  if (["graduated", "উত্তীর্ণ"].includes(value)) return "graduated";
-  if (["left", "চলে গেছে"].includes(value)) return "left";
+  if (["promoted", "শ্রেণি প্রোমোশন", "প্রমোশন"].includes(value)) return "promoted";
+  if (["repeat", "repeater", "পুনরাবৃত্তি"].includes(value)) return "repeat";
+  if (["completed", "graduated", "পঞ্চম শ্রেণি সমাপ্ত", "উত্তীর্ণ"].includes(value)) return "completed";
+  if (["left", "অন্যত্র চলে গেছে", "চলে গেছে", "বিদ্যালয় ত্যাগ"].includes(value)) return "left";
   return "active";
 };
 

@@ -363,7 +363,7 @@ export default function AttendancePage() {
           @page { size: A4 landscape; margin: 0; }
         }
       `}</style>
-      <h1 className="text-2xl font-bold">হাজিরা</h1>
+      <h1 className="text-2xl font-bold">শিক্ষার্থী হাজিরা</h1>
 
       <div className="mt-4 flex flex-wrap gap-2 print:hidden">
         {tabs.map(([key, label]) => (

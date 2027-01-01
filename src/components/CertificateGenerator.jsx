@@ -10,6 +10,7 @@ import { toastInfo } from "@/lib/toast";
 import DpeWatermark from "@/components/DpeWatermark";
 import DateInput from "@/components/DateInput";
 import { sanitizeDigits } from "@/lib/marks";
+import { DEFAULT_ACADEMIC_YEAR } from "@/lib/current-academic-year";
 import { SCHOOL_BANNER } from "@/lib/schoolBanner";
 import { GOV_LOGO } from "@/lib/govLogo";
 import { SCHOOL_LOGO } from "@/lib/schoolLogo";
@@ -242,7 +243,7 @@ export default function CertificateGenerator({ type }) {
     currentClass: "পঞ্চম",
     currentSection: "ক",
     currentRoll: "",
-    academicYear: toBengaliDigits(new Date().getFullYear()),
+    academicYear: toBengaliDigits(DEFAULT_ACADEMIC_YEAR),
     admissionYear: "",
   });
 
@@ -338,7 +339,7 @@ export default function CertificateGenerator({ type }) {
       currentSection: s.currentSection || "ক",
       currentRoll: toBengaliDigits(s.currentRoll ?? ""),
       academicYear: toBengaliDigits(
-        s.academicYear || new Date().getFullYear()
+        s.academicYear || DEFAULT_ACADEMIC_YEAR
       ),
       admissionYear: toBengaliDigits(s.admissionYear || ""),
     });

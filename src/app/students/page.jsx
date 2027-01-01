@@ -1,5 +1,6 @@
 import StudentsExplorer from "@/components/StudentsExplorer";
 import { classLabel, normalizeGender } from "@/lib/classes";
+import { getCurrentAcademicYear } from "@/lib/current-academic-year";
 
 export const metadata = {
   title: "শিক্ষার্থীবৃন্দ | গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়",
@@ -23,7 +24,7 @@ const fallbackClassStats = [
 
 const classOrder = ["প্রথম", "দ্বিতীয়", "তৃতীয়", "চতুর্থ", "পঞ্চম"];
 
-async function getClassStats() {
+async function getClassStats(currentYear) {
   try {
     const apiUrl =
       process.env.SERVER_API_URL ||
@@ -43,7 +44,7 @@ async function getClassStats() {
         (s) =>
           classLabel(s.currentClass) === cls &&
           (s.status === "active" || !s.status) &&
-          Number(s.academicYear || 2026) === 2026
+          Number(s.academicYear || currentYear) === currentYear
       );
       const boys = inClass.filter(
         (s) => normalizeGender(s.gender) === "ছেলে"
@@ -63,6 +64,12 @@ async function getClassStats() {
 }
 
 export default async function StudentsPage() {
-  const classStats = await getClassStats();
-  return <StudentsExplorer stats={[...prePrimaryStats, ...classStats]} />;
+  const currentYear = await getCurrentAcademicYear();
+  const classStats = await getClassStats(currentYear);
+  return (
+    <StudentsExplorer
+      stats={[...prePrimaryStats, ...classStats]}
+      currentYear={currentYear}
+    />
+  );
 }

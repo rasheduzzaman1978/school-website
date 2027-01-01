@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { toastSuccess, toastError } from "@/lib/toast";
+import { DEFAULT_ACADEMIC_YEAR } from "@/lib/current-academic-year";
 import { ButtonSpinner } from "@/components/Loader";
 
 import {
@@ -117,7 +118,7 @@ export default function StudentExcelTools({ students, exportStudents, onImported
               currentRoll: 1,
               gender: "ছেলে",
               status: "active",
-              academicYear: new Date().getFullYear(),
+              academicYear: DEFAULT_ACADEMIC_YEAR,
               fatherName: "মোঃ আব্দুল করিম",
               fatherMobile: "01712345678",
               motherName: "মোছাঃ রুমা বেগম",

@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DateInput from "@/components/DateInput";
 import { PageLoader, ButtonSpinner } from "@/components/Loader";
 import { toastSuccess, toastError } from "@/lib/toast";
+import { useCurrentAcademicYear } from "@/lib/useCurrentAcademicYear";
 import { CLASS_OPTIONS, classDisplayLabel, classLabel } from "@/lib/classes";
 import { toBengaliDigits, normalizeDigits } from "@/lib/studentId";
 import { formatDobBn } from "@/lib/bengaliDateWords";
@@ -38,6 +39,7 @@ const guardianMobile = (s) =>
   normalizeDigits(s?.motherMobile || s?.fatherMobile || "").replace(/\D/g, "");
 
 export default function AttendancePage() {
+  const currentYear = useCurrentAcademicYear();
   const [role, setRole] = useState(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState("take"); // take | summary | monthly
@@ -46,6 +48,7 @@ export default function AttendancePage() {
   const [className, setClassName] = useState("প্রথম");
   const [section, setSection] = useState("ক");
   const [year, setYear] = useState(null);
+  const effectiveYear = year ?? currentYear;
   const [statuses, setStatuses] = useState({}); // studentId -> present/absent
   const [savedRecord, setSavedRecord] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -68,8 +71,8 @@ export default function AttendancePage() {
             (s) => !s.status || s.status === "active"
           );
           setStudents(list);
-          const years = list.map(studentYear).filter(Boolean);
-          setYear(years.length ? Math.max(...years) : new Date().getFullYear());
+          // হাজিরা বর্তমান শিক্ষাবর্ষের (ডিফল্ট ২০২৬) শিক্ষার্থীদের
+          setYear(null);
         } else if (r === "student") {
           const res = await fetch("/api/attendance", { cache: "no-store" });
           setMySummary(await res.json().catch(() => null));
@@ -86,10 +89,10 @@ export default function AttendancePage() {
           (s) =>
             classLabel(s.currentClass) === className &&
             String(s.currentSection || "ক") === section &&
-            (year === null || studentYear(s) === year)
+            studentYear(s) === effectiveYear
         )
         .sort((a, b) => Number(a.currentRoll || 0) - Number(b.currentRoll || 0)),
-    [students, className, section, year]
+    [students, className, section, effectiveYear]
   );
 
   const loadDay = useCallback(async () => {
@@ -150,7 +153,7 @@ export default function AttendancePage() {
           date,
           className,
           section,
-          academicYear: year,
+          academicYear: effectiveYear,
           records: classStudents.map((s) => ({
             studentId: String(s.studentId),
             name: s.name,
@@ -349,7 +352,7 @@ export default function AttendancePage() {
           <label className={labelCls}>শিক্ষাবর্ষ</label>
           <select
             className={`${inputCls} w-full`}
-            value={year ?? ""}
+            value={effectiveYear}
             onChange={(e) => setYear(Number(e.target.value))}
           >
             {[2026, 2027, 2028, 2029, 2030].map((y) => (
@@ -560,7 +563,7 @@ export default function AttendancePage() {
               মাসিক হাজিরা শীট — {MONTHS_BN[Number(mmo) - 1]} {bn(my)}
             </h2>
             <p className="text-center text-sm">
-              {classDisplayLabel(className)}, শাখা {section} · শিক্ষাবর্ষ {bn(year)} · কর্মদিবস {bn(monthlyDates.length)} দিন (শুক্র-শনি ও ছুটির তালিকার ছুটি বাদে)
+              {classDisplayLabel(className)}, শাখা {section} · শিক্ষাবর্ষ {bn(effectiveYear)} · কর্মদিবস {bn(monthlyDates.length)} দিন (শুক্র-শনি ও ছুটির তালিকার ছুটি বাদে)
             </p>
             {!monthly.length ? (
               <p className="mt-6 text-center text-slate-600">

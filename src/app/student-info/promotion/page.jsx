@@ -7,6 +7,8 @@ import { authClient } from "@/lib/auth-client";
 import { PageLoader, ButtonSpinner } from "@/components/Loader";
 import { toastSuccess, toastError } from "@/lib/toast";
 import { sanitizeDigits } from "@/lib/marks";
+import { DEFAULT_ACADEMIC_YEAR } from "@/lib/current-academic-year";
+import { useCurrentAcademicYear } from "@/lib/useCurrentAcademicYear";
 import {
   CLASS_OPTIONS,
   CLASSES,
@@ -93,6 +95,7 @@ const MODE_LABELS = {
 };
 
 export default function PromotionPage() {
+  const currentYear = useCurrentAcademicYear();
   const { data: session, isPending } = authClient.useSession();
   const user = session?.user;
 
@@ -107,12 +110,17 @@ export default function PromotionPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [notice, setNotice] = useState("");
+  // প্রমোশন বর্তমান শিক্ষাবর্ষ (ডিফল্ট ২০২৬) থেকে পরের শিক্ষাবর্ষে
   const [fromYear, setFromYear] = useState(
-    toBengaliDigits(new Date().getFullYear())
+    toBengaliDigits(DEFAULT_ACADEMIC_YEAR)
   );
   const [toYear, setToYear] = useState(
-    toBengaliDigits(new Date().getFullYear() + 1)
+    toBengaliDigits(DEFAULT_ACADEMIC_YEAR + 1)
   );
+  useEffect(() => {
+    setFromYear(toBengaliDigits(currentYear));
+    setToYear(toBengaliDigits(currentYear + 1));
+  }, [currentYear]);
   const [showSummary, setShowSummary] = useState(false);
   const [showUndo, setShowUndo] = useState(false);
   const [submitting, setSubmitting] = useState(false);

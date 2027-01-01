@@ -11,6 +11,7 @@ import {
   isDefaultSchoolSettings,
 } from "@/lib/schoolSettings";
 import { SCHOOL_LOGO } from "@/lib/schoolLogo";
+import { DEFAULT_ACADEMIC_YEAR } from "@/lib/current-academic-year";
 
 const inputCls =
   "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-green-600 dark:border-slate-600 dark:bg-slate-800 dark:text-white";
@@ -59,7 +60,39 @@ export default function SchoolSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [academicYear, setAcademicYear] = useState(
+    String(DEFAULT_ACADEMIC_YEAR)
+  );
+  const [yearSaving, setYearSaving] = useState(false);
   const fileRef = useRef(null);
+
+  useEffect(() => {
+    fetch("/api/academic-year", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.year) setAcademicYear(String(d.year));
+      })
+      .catch(() => {});
+  }, []);
+
+  const saveAcademicYear = async () => {
+    setYearSaving(true);
+    try {
+      const res = await fetch("/api/academic-year", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ year: academicYear }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.message || "সংরক্ষণ করা যায়নি");
+      setAcademicYear(String(data.year));
+      toastSuccess("বর্তমান শিক্ষাবর্ষ সংরক্ষণ হয়েছে");
+    } catch (err) {
+      toastError(err.message);
+    } finally {
+      setYearSaving(false);
+    }
+  };
 
   useEffect(() => {
     if (!session?.user) return;
@@ -302,6 +335,37 @@ export default function SchoolSettingsPage() {
             “ডিফল্ট তথ্যে ফিরুন” চাপার পর সংরক্ষণ করলে আগের ব্যানারসহ
             গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়ের তথ্যে ফিরে যাবে।
           </p>
+
+          <div className="border-t border-slate-200 pt-5 dark:border-slate-700">
+            <label className={labelCls}>বর্তমান শিক্ষাবর্ষ</label>
+            <div className="flex flex-wrap items-center gap-3">
+              <select
+                className={`${inputCls} w-40`}
+                value={academicYear}
+                onChange={(e) => setAcademicYear(e.target.value)}
+              >
+                {[2025, 2026, 2027, 2028, 2029, 2030, 2031].map((y) => (
+                  <option key={y} value={y}>
+                    {String(y).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d])}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={saveAcademicYear}
+                disabled={yearSaving}
+                className="inline-flex items-center gap-2 rounded-xl bg-green-700 px-5 py-2.5 font-bold text-white hover:bg-green-800 disabled:opacity-60"
+              >
+                {yearSaving && <Spinner />}
+                শিক্ষাবর্ষ সংরক্ষণ করুন
+              </button>
+            </div>
+            <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+              শিক্ষার্থী তথ্য, হাজিরা, ফলাফল ও শিক্ষার্থী সংখ্যা এই শিক্ষাবর্ষ
+              ধরে দেখাবে। প্রমোশন না হওয়া পর্যন্ত ২০২৬-ই রাখুন; প্রমোশন শেষ
+              হলে এখান থেকে পরের শিক্ষাবর্ষ করে দিন।
+            </p>
+          </div>
         </div>
       )}
     </main>

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
+import { DEFAULT_ACADEMIC_YEAR } from "@/lib/current-academic-year";
 import { toastSuccess, toastError } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/Loader";
 import {
@@ -95,7 +96,7 @@ export default function ResultsExcelTools({ results = [] }) {
             section: "ক",
             roll: 1,
             examName: "১ম প্রান্তিক মূল্যায়ন",
-            academicYear: new Date().getFullYear(),
+            academicYear: DEFAULT_ACADEMIC_YEAR,
             subjects: {
               bangla: 80,
               english: 75,

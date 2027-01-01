@@ -14,6 +14,8 @@ import { addResult, deleteResult } from "../lib/action";
 import AddResultModal from "@/components/AddResultModal";
 import ResultsTable from "@/components/ResultsTable";
 import ResultsExcelTools from "@/components/ResultsExcelTools";
+import { getViewerRole, canSeeUnpublishedResults } from "@/lib/viewer-role";
+import { getResultPublishEntries } from "@/lib/result-publish";
 
 export const dynamic = "force-dynamic";
 
@@ -30,8 +32,11 @@ export default async function ResultsPage() {
   let results = [];
   let loadError = false;
 
+  const role = await getViewerRole();
+  const canSeeUnpublished = canSeeUnpublishedResults(role);
+  const publishEntries = await getResultPublishEntries();
   try {
-    results = await getResults();
+    results = await getResults(canSeeUnpublished);
   } catch (error) {
     console.error("Results Load Error:", error);
     loadError = true;
@@ -197,6 +202,8 @@ export default async function ResultsPage() {
             <ResultsTable
               results={results}
               deleteResultAction={deleteResult}
+              publishEntries={publishEntries}
+              canSeeUnpublished={canSeeUnpublished}
             />
           )}
         </div>

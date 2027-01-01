@@ -1,5 +1,7 @@
 import { getResults } from "@/app/lib/data";
 import ResultsCheck from "./ResultsCheck";
+import { getViewerRole, canSeeUnpublishedResults } from "@/lib/viewer-role";
+import { getResultPublishEntries } from "@/lib/result-publish";
 
 export const dynamic = "force-dynamic";
 
@@ -12,10 +14,20 @@ export const metadata = {
 export default async function ResultsCheckPage() {
   let results = [];
   let loadError = false;
+  const role = await getViewerRole();
+  const canSeeUnpublished = canSeeUnpublishedResults(role);
+  const publishEntries = await getResultPublishEntries();
   try {
-    results = await getResults();
+    results = await getResults(canSeeUnpublished);
   } catch {
     loadError = true;
   }
-  return <ResultsCheck results={results} loadError={loadError} />;
+  return (
+    <ResultsCheck
+      results={results}
+      loadError={loadError}
+      publishEntries={publishEntries}
+      canSeeUnpublished={canSeeUnpublished}
+    />
+  );
 }

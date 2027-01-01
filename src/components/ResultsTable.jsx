@@ -29,6 +29,11 @@ import { toastSuccess, toastError } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/Loader";
 import { hasFailSubject, sanitizeDigits } from "@/lib/marks";
 import { useCurrentAcademicYear } from "@/lib/useCurrentAcademicYear";
+import {
+  RESULT_EXAMS,
+  isResultPublished,
+  resultPublishMessage,
+} from "@/lib/result-exams";
 
 const toBengaliNumber = (value) => {
   if (value === null || value === undefined || value === "") return "—";
@@ -72,7 +77,12 @@ const positionBadge = (position) => {
   return null;
 };
 
-export default function ResultsTable({ results = [], deleteResultAction }) {
+export default function ResultsTable({
+  results = [],
+  deleteResultAction,
+  publishEntries = {},
+  canSeeUnpublished = false,
+}) {
   const [search, setSearch] = useState("");
   const [rollSearch, setRollSearch] = useState("");
   const [selectedClass, setSelectedClass] = useState("সব শ্রেণি");
@@ -91,7 +101,22 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
   // শ্রেণির ড্রপডাউনে সব শ্রেণি (প্রাক-প্রাথমিকসহ) থাকবে
   const classes = CLASS_OPTIONS;
   const sections = useMemo(() => uniqueValues(results, "section"), [results]);
-  const exams = useMemo(() => uniqueValues(results, "examName"), [results]);
+  const exams = useMemo(
+    () => [
+      ...new Set([
+        ...RESULT_EXAMS.map((e) => e.value),
+        ...uniqueValues(results, "examName"),
+      ]),
+    ],
+    [results]
+  );
+  // বাছা শিক্ষাবর্ষে অপ্রকাশিত পরীক্ষা (শিক্ষক/Admin ছাড়া সবার জন্য বার্তা)
+  const unpublishedExams =
+    !canSeeUnpublished && effectiveYear !== "সব শিক্ষাবর্ষ"
+      ? RESULT_EXAMS.filter(
+          (e) => !isResultPublished(effectiveYear, e.value, publishEntries)
+        )
+      : [];
   // শিক্ষাবর্ষের অপশন নির্দিষ্ট: ২০২৬–২০৩০ (তথ্যে অন্য বছর থাকলে তাও যোগ হবে)
   const years = useMemo(() => {
     const fixed = [2026, 2027, 2028, 2029, 2030];
@@ -465,6 +490,20 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
         </div>
       </div>
 
+      {unpublishedExams.length > 0 && (
+        <div className="mt-6 grid gap-2 print:hidden">
+          {unpublishedExams.map((exam) => (
+            <p
+              key={exam.value}
+              className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3.5 text-center font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100"
+            >
+              {exam.label} ({toBengaliNumber(effectiveYear)}):{" "}
+              {resultPublishMessage(effectiveYear, exam.value, publishEntries)}
+            </p>
+          ))}
+        </div>
+      )}
+
       {/* Empty state */}
       {filteredResults.length === 0 ? (
         <div className="mt-6 rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center dark:border-slate-600 dark:bg-[#04122d]">
@@ -525,6 +564,11 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
                     <p className="text-sm text-slate-500 dark:text-slate-400">
                       {result.examName || "—"} ·{" "}
                       {toBengaliNumber(result.academicYear)}
+                      {result.published === false && (
+                        <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700 dark:bg-red-900/40 dark:text-red-200">
+                          🔒 অপ্রকাশিত
+                        </span>
+                      )}
                     </p>
                   </div>
                 </div>
@@ -625,6 +669,11 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
 
                       <td className="px-4 py-4 text-slate-700 dark:text-slate-200">
                         {result.examName || "—"}
+                        {result.published === false && (
+                          <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs font-bold text-red-700 dark:bg-red-900/40 dark:text-red-200">
+                            🔒 অপ্রকাশিত
+                          </span>
+                        )}
                         <span className="block text-sm text-slate-500 dark:text-slate-400">
                           শিক্ষাবর্ষ: {toBengaliNumber(result.academicYear)}
                         </span>

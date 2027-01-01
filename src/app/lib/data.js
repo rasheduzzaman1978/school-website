@@ -3,10 +3,16 @@ const API_URL =
   process.env.SERVER_API_URL ||
   "https://goyhatta-gps-server.onrender.com";
 
-export const getResults = async () => {
+// includeUnpublished=true শুধু শিক্ষক/Admin-এর জন্য (সার্ভার-সাইডে admin key
+// দিয়ে); সাধারণ দর্শনার্থী/শিক্ষার্থী শুধু প্রকাশিত ফলাফল পাবেন।
+export const getResults = async (includeUnpublished = false) => {
   const res = await fetch(`${API_URL}/results`, {
     cache: "no-store",
     signal: AbortSignal.timeout(25000),
+    headers:
+      includeUnpublished && process.env.ADMIN_API_KEY
+        ? { "x-admin-key": process.env.ADMIN_API_KEY }
+        : {},
   });
 
   if (!res.ok) {
@@ -17,17 +23,23 @@ export const getResults = async () => {
   return Array.isArray(data) ? data : [];
 };
 
-export const getResultById = async (resultId) => {
+export const getResultById = async (resultId, includeUnpublished = false) => {
   const res = await fetch(`${API_URL}/results/${resultId}`, {
     cache: "no-store",
     signal: AbortSignal.timeout(25000),
+    headers:
+      includeUnpublished && process.env.ADMIN_API_KEY
+        ? { "x-admin-key": process.env.ADMIN_API_KEY }
+        : {},
   });
 
+  const data = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new Error("ফলাফলের তথ্য আনা যায়নি।");
+    // অপ্রকাশিত হলে backend প্রকাশের বার্তা পাঠায়
+    return data || { message: "ফলাফলের তথ্য আনা যায়নি।" };
   }
 
-  return res.json();
+  return data;
 };
 
 // বিল্ড পুনরায় চেষ্টা

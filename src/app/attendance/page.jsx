@@ -1,0 +1,602 @@
+"use client";
+
+// হাজিরা: শিক্ষক/Admin শ্রেণি-শাখাভিত্তিক উপস্থিত/অনুপস্থিত দেবেন,
+// অনুপস্থিতদের অভিভাবককে ফোন/SMS করা যাবে, মাসিক হাজিরা শীট
+// প্রিন্ট/PDF হবে। শিক্ষার্থী নিজের মাসিক সারসংক্ষেপ দেখবে।
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import DateInput from "@/components/DateInput";
+import { PageLoader, ButtonSpinner } from "@/components/Loader";
+import { toastSuccess, toastError } from "@/lib/toast";
+import { CLASS_OPTIONS, classDisplayLabel, classLabel } from "@/lib/classes";
+import { toBengaliDigits, normalizeDigits } from "@/lib/studentId";
+import { formatDobBn } from "@/lib/bengaliDateWords";
+import { SCHOOL_BANNER } from "@/lib/schoolBanner";
+import { downloadElementAsPdf } from "@/lib/downloadPdf";
+
+const SECTIONS = ["ক", "খ"];
+const MONTHS_BN = [
+  "জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন",
+  "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর",
+];
+const bn = (v) => toBengaliDigits(v ?? "");
+const todayDhaka = () =>
+  new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
+const inputCls =
+  "rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-green-600 dark:border-slate-600 dark:bg-slate-800 dark:text-white";
+const labelCls = "mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-200";
+
+const extractStudents = (data) => {
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.students)) return data.students;
+  if (Array.isArray(data?.data)) return data.data;
+  return [];
+};
+const studentYear = (s) => Number(s.academicYear ?? s.year ?? 2026);
+const guardianMobile = (s) =>
+  normalizeDigits(s?.motherMobile || s?.fatherMobile || "").replace(/\D/g, "");
+
+export default function AttendancePage() {
+  const [role, setRole] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState("take"); // take | summary | monthly
+  const [students, setStudents] = useState([]);
+  const [date, setDate] = useState(todayDhaka());
+  const [className, setClassName] = useState("প্রথম");
+  const [section, setSection] = useState("ক");
+  const [year, setYear] = useState(null);
+  const [statuses, setStatuses] = useState({}); // studentId -> present/absent
+  const [savedRecord, setSavedRecord] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [summary, setSummary] = useState([]);
+  const [month, setMonth] = useState(todayDhaka().slice(0, 7));
+  const [monthly, setMonthly] = useState([]);
+  const [mySummary, setMySummary] = useState(null);
+  const sheetRef = useRef(null);
+
+  useEffect(() => {
+    fetch("/api/me", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then(async (me) => {
+        const r = me?.role || null;
+        setRole(r);
+        if (r === "admin" || r === "teacher") {
+          const res = await fetch("/api/student-info", { cache: "no-store" });
+          const data = await res.json().catch(() => null);
+          const list = extractStudents(data).filter(
+            (s) => !s.status || s.status === "active"
+          );
+          setStudents(list);
+          const years = list.map(studentYear).filter(Boolean);
+          setYear(years.length ? Math.max(...years) : new Date().getFullYear());
+        } else if (r === "student") {
+          const res = await fetch("/api/attendance", { cache: "no-store" });
+          setMySummary(await res.json().catch(() => null));
+        }
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
+  const classStudents = useMemo(
+    () =>
+      students
+        .filter(
+          (s) =>
+            classLabel(s.currentClass) === className &&
+            String(s.currentSection || "ক") === section &&
+            (year === null || studentYear(s) === year)
+        )
+        .sort((a, b) => Number(a.currentRoll || 0) - Number(b.currentRoll || 0)),
+    [students, className, section, year]
+  );
+
+  const loadDay = useCallback(async () => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    const res = await fetch(
+      `/api/attendance?date=${date}&class=${encodeURIComponent(className)}&section=${encodeURIComponent(section)}`,
+      { cache: "no-store" }
+    );
+    const data = await res.json().catch(() => null);
+    const rec = data?.record || null;
+    setSavedRecord(rec);
+    const map = {};
+    (rec?.records || []).forEach((r) => {
+      map[String(r.studentId)] = r.status;
+    });
+    setStatuses(map);
+  }, [date, className, section]);
+
+  useEffect(() => {
+    if (role === "admin" || role === "teacher") loadDay();
+  }, [role, loadDay]);
+
+  const loadSummary = useCallback(async () => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    const res = await fetch(`/api/attendance?date=${date}`, { cache: "no-store" });
+    const data = await res.json().catch(() => null);
+    setSummary(data?.records || []);
+  }, [date]);
+
+  useEffect(() => {
+    if (tab === "summary") loadSummary();
+  }, [tab, loadSummary]);
+
+  const loadMonthly = useCallback(async () => {
+    const res = await fetch(
+      `/api/attendance?month=${month}&class=${encodeURIComponent(className)}&section=${encodeURIComponent(section)}`,
+      { cache: "no-store" }
+    );
+    const data = await res.json().catch(() => null);
+    setMonthly(data?.records || []);
+  }, [month, className, section]);
+
+  useEffect(() => {
+    if (tab === "monthly") loadMonthly();
+  }, [tab, loadMonthly]);
+
+  const statusOf = (s) => statuses[String(s.studentId)] || "present";
+  const absentStudents = classStudents.filter((s) => statusOf(s) === "absent");
+
+  const save = async () => {
+    if (!classStudents.length) return toastError("এই শ্রেণি-শাখায় শিক্ষার্থী পাওয়া যায়নি।");
+    setSaving(true);
+    try {
+      const res = await fetch("/api/attendance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          date,
+          className,
+          section,
+          academicYear: year,
+          records: classStudents.map((s) => ({
+            studentId: String(s.studentId),
+            name: s.name,
+            roll: s.currentRoll ?? "",
+            status: statusOf(s),
+          })),
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) throw new Error(data?.message || "সংরক্ষণ করা যায়নি।");
+      setSavedRecord(data.record);
+      toastSuccess(
+        `${classDisplayLabel(className)} (শাখা ${section}) হাজিরা সংরক্ষিত হয়েছে — উপস্থিত ${bn(data.record.presentCount)} জন, অনুপস্থিত ${bn(data.record.absentCount)} জন।`
+      );
+    } catch (e) {
+      toastError(e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) return <PageLoader />;
+
+  if (!role) {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-16 text-center">
+        <p className="text-lg font-semibold">এটা দেখতে লগইন করতে হবে</p>
+        <a href="/login" className="mt-4 inline-block rounded-xl bg-green-700 px-5 py-2 font-semibold text-white">
+          লগইন করুন
+        </a>
+      </div>
+    );
+  }
+
+  if (role === "student") {
+    const m = mySummary;
+    const [y, mo] = (m?.month || todayDhaka().slice(0, 7)).split("-");
+    return (
+      <div className="mx-auto max-w-2xl px-4 py-8">
+        <h1 className="text-2xl font-bold">আমার হাজিরা</h1>
+        <p className="mt-1 text-slate-600 dark:text-slate-300">
+          {MONTHS_BN[Number(mo) - 1]} {bn(y)}
+        </p>
+        <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {[
+            ["কর্মদিবস", m?.workingDays ?? 0],
+            ["উপস্থিত", m?.present ?? 0],
+            ["অনুপস্থিত", m?.absent ?? 0],
+            ["উপস্থিতির হার", m?.percent === null || m?.percent === undefined ? "—" : `${bn(m.percent)}%`],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded-2xl bg-white p-4 text-center shadow ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+              <div className="text-2xl font-bold text-green-700 dark:text-green-400">{typeof value === "number" ? bn(value) : value}</div>
+              <div className="mt-1 text-sm text-slate-600 dark:text-slate-300">{label}</div>
+            </div>
+          ))}
+        </div>
+        {!m?.workingDays && (
+          <p className="mt-6 text-slate-600 dark:text-slate-300">এই মাসে এখনো আপনার হাজিরা নেওয়া হয়নি।</p>
+        )}
+      </div>
+    );
+  }
+
+  if (role !== "admin" && role !== "teacher") {
+    return (
+      <div className="mx-auto max-w-xl px-4 py-16 text-center">
+        <p className="text-lg font-semibold">এটি Admin ও শিক্ষকবৃন্দের জন্য</p>
+      </div>
+    );
+  }
+
+  const summaryTotals = summary.reduce(
+    (acc, r) => ({
+      present: acc.present + (r.presentCount || 0),
+      absent: acc.absent + (r.absentCount || 0),
+    }),
+    { present: 0, absent: 0 }
+  );
+  const summaryTotal = summaryTotals.present + summaryTotals.absent;
+
+  // মাসিক শীটের হিসাব
+  const monthlyDates = [...new Set(monthly.map((r) => r.date))].sort();
+  const monthlyRows = classStudents.map((s) => {
+    const marks = monthlyDates.map((d) => {
+      const rec = monthly.find((r) => r.date === d);
+      const entry = (rec?.records || []).find(
+        (x) => String(x.studentId) === String(s.studentId)
+      );
+      return entry ? (entry.status === "present" ? "উ" : "অ") : "—";
+    });
+    const present = marks.filter((x) => x === "উ").length;
+    const absent = marks.filter((x) => x === "অ").length;
+    const total = present + absent;
+    return { student: s, marks, present, absent, percent: total ? Math.round((present / total) * 100) : null };
+  });
+  const [my, mmo] = month.split("-");
+
+  const downloadSheet = async () => {
+    try {
+      await downloadElementAsPdf(sheetRef.current, {
+        filename: `hajira-${month}-${className}-${section}.pdf`,
+        orientation: "landscape",
+        width: 1123,
+      });
+    } catch {
+      toastError("PDF তৈরি করা যায়নি। প্রিন্ট করে দেখুন।");
+    }
+  };
+
+  const tabs = [
+    ["take", "হাজিরা নিন"],
+    ["summary", "দিনের সারসংক্ষেপ"],
+    ["monthly", "মাসিক হাজিরা শীট"],
+  ];
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-8">
+      <style>{`
+        @media print {
+          body * { visibility: hidden !important; }
+          .attendance-print-area, .attendance-print-area * { visibility: visible !important; }
+          .attendance-print-area { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; box-shadow: none !important; }
+          @page { size: A4 landscape; margin: 0; }
+        }
+      `}</style>
+      <h1 className="text-2xl font-bold">হাজিরা</h1>
+
+      <div className="mt-4 flex flex-wrap gap-2 print:hidden">
+        {tabs.map(([key, label]) => (
+          <button
+            key={key}
+            onClick={() => setTab(key)}
+            className={`rounded-xl px-4 py-2 font-semibold ${
+              tab === key
+                ? "bg-green-700 text-white"
+                : "bg-white text-slate-700 ring-1 ring-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-600"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-5 grid grid-cols-2 gap-3 print:hidden sm:grid-cols-5">
+        {tab !== "monthly" ? (
+          <div>
+            <label className={labelCls}>তারিখ</label>
+            <DateInput value={date} onChange={(e) => setDate(e.target.value)} className={`${inputCls} w-full`} />
+          </div>
+        ) : (
+          <>
+            <div>
+              <label className={labelCls}>মাস</label>
+              <select
+                className={`${inputCls} w-full`}
+                value={mmo}
+                onChange={(e) => setMonth(`${my}-${e.target.value}`)}
+              >
+                {MONTHS_BN.map((name, i) => (
+                  <option key={name} value={String(i + 1).padStart(2, "0")}>{name}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className={labelCls}>বছর</label>
+              <select
+                className={`${inputCls} w-full`}
+                value={my}
+                onChange={(e) => setMonth(`${e.target.value}-${mmo}`)}
+              >
+                {[2026, 2027, 2028, 2029, 2030].map((y) => (
+                  <option key={y} value={y}>{bn(y)}</option>
+                ))}
+              </select>
+            </div>
+          </>
+        )}
+        <div>
+          <label className={labelCls}>শ্রেণি</label>
+          <select className={`${inputCls} w-full`} value={className} onChange={(e) => setClassName(e.target.value)}>
+            {CLASS_OPTIONS.map((c) => (
+              <option key={c.value} value={c.value}>{c.label}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className={labelCls}>শাখা</label>
+          <select className={`${inputCls} w-full`} value={section} onChange={(e) => setSection(e.target.value)}>
+            {SECTIONS.map((s) => (
+              <option key={s} value={s}>শাখা {s}</option>
+            ))}
+          </select>
+        </div>
+        <div>
+          <label className={labelCls}>শিক্ষাবর্ষ</label>
+          <select
+            className={`${inputCls} w-full`}
+            value={year ?? ""}
+            onChange={(e) => setYear(Number(e.target.value))}
+          >
+            {[2026, 2027, 2028, 2029, 2030].map((y) => (
+              <option key={y} value={y}>{bn(y)}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {tab === "take" && (
+        <div className="mt-6">
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="font-semibold">
+              {classDisplayLabel(className)}, শাখা {section} — মোট {bn(classStudents.length)} জন,
+              উপস্থিত {bn(classStudents.length - absentStudents.length)} জন,
+              অনুপস্থিত {bn(absentStudents.length)} জন
+            </p>
+            <button
+              onClick={() => setStatuses({})}
+              className="rounded-xl bg-white px-3 py-1.5 text-sm font-semibold ring-1 ring-slate-300 dark:bg-slate-800 dark:ring-slate-600"
+            >
+              সবাই উপস্থিত
+            </button>
+          </div>
+          {savedRecord && (
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+              এই দিনের হাজিরা আগে নেওয়া হয়েছে
+              {savedRecord.takenByName ? ` (${savedRecord.takenByName})` : ""} — বদলে আবার সংরক্ষণ করা যাবে।
+            </p>
+          )}
+          {!classStudents.length ? (
+            <p className="mt-6 text-slate-600 dark:text-slate-300">
+              এই শ্রেণি-শাখা ও শিক্ষাবর্ষে শিক্ষার্থী পাওয়া যায়নি।
+            </p>
+          ) : (
+            <>
+              <div className="mt-4 overflow-x-auto rounded-2xl bg-white shadow ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="border-b border-slate-200 dark:border-slate-700">
+                      <th className="px-4 py-3">রোল</th>
+                      <th className="px-4 py-3">নাম</th>
+                      <th className="px-4 py-3">আইডি</th>
+                      <th className="px-4 py-3">উপস্থিত / অনুপস্থিত</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {classStudents.map((s) => {
+                      const st = statusOf(s);
+                      return (
+                        <tr key={s.studentId} className={`border-b border-slate-100 dark:border-slate-700 ${st === "absent" ? "bg-red-50 dark:bg-red-950/40" : ""}`}>
+                          <td className="px-4 py-2.5">{bn(s.currentRoll)}</td>
+                          <td className="px-4 py-2.5 font-medium">{s.name}</td>
+                          <td className="px-4 py-2.5">{bn(s.studentId)}</td>
+                          <td className="px-4 py-2.5">
+                            <div className="flex gap-2">
+                              <button
+                                onClick={() => setStatuses((p) => ({ ...p, [String(s.studentId)]: "present" }))}
+                                className={`rounded-lg px-3 py-1 text-sm font-semibold ${st === "present" ? "bg-green-700 text-white" : "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300"}`}
+                              >
+                                উপস্থিত
+                              </button>
+                              <button
+                                onClick={() => setStatuses((p) => ({ ...p, [String(s.studentId)]: "absent" }))}
+                                className={`rounded-lg px-3 py-1 text-sm font-semibold ${st === "absent" ? "bg-red-600 text-white" : "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300"}`}
+                              >
+                                অনুপস্থিত
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <button
+                onClick={save}
+                disabled={saving}
+                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-green-700 px-6 py-2.5 font-semibold text-white disabled:opacity-60"
+              >
+                {saving && <ButtonSpinner />}
+                হাজিরা সংরক্ষণ করুন
+              </button>
+
+              {absentStudents.length > 0 && (
+                <div className="mt-8">
+                  <h2 className="text-lg font-bold">
+                    অনুপস্থিত শিক্ষার্থী ({bn(absentStudents.length)} জন) — অভিভাবককে জানান
+                  </h2>
+                  <div className="mt-3 space-y-2">
+                    {absentStudents.map((s) => {
+                      const mobile = guardianMobile(s);
+                      const msg = `আসসালামু আলাইকুম। গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয় থেকে জানানো যাচ্ছে, আপনার সন্তান ${s.name} (${classDisplayLabel(className)}, শাখা ${section}, রোল ${bn(s.currentRoll)}) আজ ${formatDobBn(date)} তারিখে বিদ্যালয়ে অনুপস্থিত। অনুগ্রহ করে কারণ জানাবেন।`;
+                      return (
+                        <div key={s.studentId} className="flex flex-wrap items-center gap-3 rounded-2xl bg-white p-3 shadow ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+                          <div className="min-w-40 flex-1">
+                            <div className="font-semibold">{s.name}</div>
+                            <div className="text-sm text-slate-600 dark:text-slate-300">
+                              রোল {bn(s.currentRoll)} · {mobile ? bn(mobile) : "মোবাইল নম্বর দেওয়া হয়নি"}
+                            </div>
+                          </div>
+                          {mobile && (
+                            <>
+                              <a href={`tel:+88${mobile}`} className="rounded-xl bg-green-700 px-4 py-2 font-semibold text-white">
+                                📞 ফোন করুন
+                              </a>
+                              <a
+                                href={`sms:+88${mobile}?&body=${encodeURIComponent(msg)}`}
+                                className="rounded-xl bg-amber-500 px-4 py-2 font-semibold text-white"
+                              >
+                                ✉️ SMS পাঠান
+                              </a>
+                            </>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                    SMS বাটনে চাপলে আপনার মোবাইলের মেসেজ অ্যাপে লেখা তৈরি হয়ে যাবে, সেখান থেকে পাঠিয়ে দিলেই হবে।
+                  </p>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {tab === "summary" && (
+        <div className="mt-6">
+          <h2 className="text-lg font-bold">{formatDobBn(date)} তারিখের হাজিরা</h2>
+          {!summary.length ? (
+            <p className="mt-4 text-slate-600 dark:text-slate-300">এই তারিখে এখনো কোনো শ্রেণির হাজিরা নেওয়া হয়নি।</p>
+          ) : (
+            <>
+              <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                {[
+                  ["মোট শিক্ষার্থী", summaryTotal],
+                  ["উপস্থিত", summaryTotals.present],
+                  ["অনুপস্থিত", summaryTotals.absent],
+                  ["উপস্থিতির হার", summaryTotal ? `${bn(Math.round((summaryTotals.present / summaryTotal) * 100))}%` : "—"],
+                ].map(([label, value]) => (
+                  <div key={label} className="rounded-2xl bg-white p-4 text-center shadow ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+                    <div className="text-2xl font-bold text-green-700 dark:text-green-400">{typeof value === "number" ? bn(value) : value}</div>
+                    <div className="mt-1 text-sm text-slate-600 dark:text-slate-300">{label}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-5 overflow-x-auto rounded-2xl bg-white shadow ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="border-b border-slate-200 dark:border-slate-700">
+                      <th className="px-4 py-3">শ্রেণি</th>
+                      <th className="px-4 py-3">শাখা</th>
+                      <th className="px-4 py-3">মোট</th>
+                      <th className="px-4 py-3">উপস্থিত</th>
+                      <th className="px-4 py-3">অনুপস্থিত</th>
+                      <th className="px-4 py-3">হার</th>
+                      <th className="px-4 py-3">হাজিরা নিয়েছেন</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {summary
+                      .slice()
+                      .sort((a, b) => String(a.className).localeCompare(String(b.className), "bn"))
+                      .map((r) => {
+                        const total = (r.presentCount || 0) + (r.absentCount || 0);
+                        return (
+                          <tr key={r._id} className="border-b border-slate-100 dark:border-slate-700">
+                            <td className="px-4 py-2.5">{classDisplayLabel(r.className)}</td>
+                            <td className="px-4 py-2.5">{r.section}</td>
+                            <td className="px-4 py-2.5">{bn(total)}</td>
+                            <td className="px-4 py-2.5">{bn(r.presentCount)}</td>
+                            <td className="px-4 py-2.5 font-semibold text-red-600">{bn(r.absentCount)}</td>
+                            <td className="px-4 py-2.5">{total ? `${bn(Math.round(((r.presentCount || 0) / total) * 100))}%` : "—"}</td>
+                            <td className="px-4 py-2.5">{r.takenByName || "—"}</td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {tab === "monthly" && (
+        <div className="mt-6">
+          <div className="flex flex-wrap gap-3 print:hidden">
+            <button onClick={() => window.print()} className="rounded-xl bg-green-700 px-5 py-2 font-semibold text-white">
+              🖨️ প্রিন্ট করুন
+            </button>
+            <button onClick={downloadSheet} className="rounded-xl bg-amber-500 px-5 py-2 font-semibold text-white">
+              ⬇️ PDF ডাউনলোড
+            </button>
+          </div>
+          <div ref={sheetRef} className="attendance-print-area mt-4 rounded-2xl bg-white p-4 text-slate-900 shadow ring-1 ring-slate-200">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={SCHOOL_BANNER} alt="বিদ্যালয়ের ব্যানার" className="mx-auto w-full max-w-3xl bg-white" />
+            <h2 className="mt-3 text-center text-lg font-bold">
+              মাসিক হাজিরা শীট — {MONTHS_BN[Number(mmo) - 1]} {bn(my)}
+            </h2>
+            <p className="text-center text-sm">
+              {classDisplayLabel(className)}, শাখা {section} · শিক্ষাবর্ষ {bn(year)} · কর্মদিবস {bn(monthlyDates.length)} দিন
+            </p>
+            {!monthlyDates.length ? (
+              <p className="mt-6 text-center text-slate-600">
+                এই মাসে এই শ্রেণি-শাখার হাজিরা এখনো নেওয়া হয়নি।
+              </p>
+            ) : (
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full border-collapse text-center text-sm">
+                  <thead>
+                    <tr>
+                      <th className="border border-slate-400 px-2 py-1.5">রোল</th>
+                      <th className="border border-slate-400 px-2 py-1.5 text-left">নাম</th>
+                      {monthlyDates.map((d) => (
+                        <th key={d} className="border border-slate-400 px-1 py-1.5">{bn(Number(d.slice(8, 10)))}</th>
+                      ))}
+                      <th className="border border-slate-400 px-2 py-1.5">উপস্থিত</th>
+                      <th className="border border-slate-400 px-2 py-1.5">অনুপস্থিত</th>
+                      <th className="border border-slate-400 px-2 py-1.5">শতকরা</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {monthlyRows.map(({ student: s, marks, present, absent, percent }) => (
+                      <tr key={s.studentId}>
+                        <td className="border border-slate-400 px-2 py-1">{bn(s.currentRoll)}</td>
+                        <td className="whitespace-nowrap border border-slate-400 px-2 py-1 text-left">{s.name}</td>
+                        {marks.map((mark, i) => (
+                          <td key={i} className={`border border-slate-400 px-1 py-1 ${mark === "অ" ? "font-bold text-red-600" : ""}`}>
+                            {mark}
+                          </td>
+                        ))}
+                        <td className="border border-slate-400 px-2 py-1 font-semibold">{bn(present)}</td>
+                        <td className="border border-slate-400 px-2 py-1 font-semibold text-red-600">{bn(absent)}</td>
+                        <td className="border border-slate-400 px-2 py-1">{percent === null ? "—" : `${bn(percent)}%`}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="mt-2 text-xs text-slate-600">উ = উপস্থিত, অ = অনুপস্থিত। কর্মদিবস ধরা হয়েছে যেসব দিন হাজিরা নেওয়া হয়েছে।</p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

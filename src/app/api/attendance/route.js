@@ -1,0 +1,186 @@
+import { NextResponse } from "next/server";
+import { getSessionUser } from "@/lib/session-role";
+import { resolveRole } from "@/lib/roles";
+import { verifyStudentToken, STUDENT_COOKIE } from "@/lib/student-pin-token";
+import { CLASSES, classLabel } from "@/lib/classes";
+
+export const dynamic = "force-dynamic";
+
+// হাজিরা frontend-এর ডেটাবেসে থাকে (ছুটির দরখাস্তের মতো), যাতে
+// শিক্ষক/Admin/শিক্ষার্থীর পরিচয় সার্ভারে যাচাই করা যায়।
+// অভিভাবকের মোবাইল এখানে সংরক্ষিত হয় না — শুধু শিক্ষার্থীর আইডি ও অবস্থা।
+async function getCollection() {
+  const { authDb } = await import("@/lib/auth");
+  return authDb.collection("attendance");
+}
+
+const unauthorized = () =>
+  NextResponse.json(
+    { success: false, message: "আগে লগইন করুন।" },
+    { status: 401 }
+  );
+const forbidden = () =>
+  NextResponse.json(
+    { success: false, message: "এই কাজের অনুমতি আপনার নেই।" },
+    { status: 403 }
+  );
+
+async function identify(request) {
+  const user = await getSessionUser(request);
+  if (user) return { kind: resolveRole(user), user };
+  const student = verifyStudentToken(request.cookies.get(STUDENT_COOKIE)?.value);
+  if (student) return { kind: "student", studentId: student.sub };
+  return null;
+}
+
+const isIsoDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ""));
+const clean = (doc) => (doc ? { ...doc, _id: String(doc._id) } : null);
+
+export async function GET(request) {
+  const who = await identify(request);
+  if (!who) return unauthorized();
+  const url = new URL(request.url);
+  const date = url.searchParams.get("date") || "";
+  const month = url.searchParams.get("month") || "";
+  const className = classLabel(url.searchParams.get("class") || "");
+  const section = (url.searchParams.get("section") || "").trim();
+  const col = await getCollection();
+
+  // শিক্ষার্থী: শুধু নিজের হাজিরার সারসংক্ষেপ (চলতি মাস বা নির্দিষ্ট মাস)
+  if (who.kind === "student") {
+    const m = /^\d{4}-\d{2}$/.test(month)
+      ? month
+      : new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" }).slice(0, 7);
+    const docs = await col
+      .find({ date: { $regex: `^${m}-` }, "records.studentId": String(who.studentId) })
+      .sort({ date: 1 })
+      .toArray();
+    let present = 0;
+    let absent = 0;
+    const days = docs.map((d) => {
+      const rec = (d.records || []).find(
+        (r) => String(r.studentId) === String(who.studentId)
+      );
+      if (rec?.status === "present") present += 1;
+      else if (rec?.status === "absent") absent += 1;
+      return { date: d.date, status: rec?.status || "" };
+    });
+    const total = present + absent;
+    return NextResponse.json({
+      success: true,
+      month: m,
+      present,
+      absent,
+      workingDays: total,
+      percent: total ? Math.round((present / total) * 100) : null,
+      days,
+    });
+  }
+
+  if (!["admin", "teacher"].includes(who.kind)) return forbidden();
+
+  // মাসিক শীট: নির্দিষ্ট মাস + শ্রেণি + শাখার সব দিনের রেকর্ড
+  if (/^\d{4}-\d{2}$/.test(month)) {
+    const query = { date: { $regex: `^${month}-` } };
+    if (className) query.className = className;
+    if (section) query.section = section;
+    const docs = await col.find(query).sort({ date: 1 }).toArray();
+    return NextResponse.json({ success: true, records: docs.map(clean) });
+  }
+
+  if (!isIsoDate(date)) {
+    return NextResponse.json(
+      { success: false, message: "সঠিক তারিখ দিন।" },
+      { status: 400 }
+    );
+  }
+
+  // নির্দিষ্ট শ্রেণি-শাখার এক দিনের হাজিরা (সম্পাদনার জন্য)
+  if (className && section) {
+    const doc = await col.findOne({ date, className, section });
+    return NextResponse.json({ success: true, record: clean(doc) });
+  }
+
+  // দিনের সারসংক্ষেপ: সব শ্রেণি-শাখা
+  const docs = await col.find({ date }).toArray();
+  return NextResponse.json({ success: true, records: docs.map(clean) });
+}
+
+export async function POST(request) {
+  const who = await identify(request);
+  if (!who) return unauthorized();
+  if (!["admin", "teacher"].includes(who.kind)) return forbidden();
+
+  const body = await request.json().catch(() => null);
+  const date = String(body?.date || "");
+  const className = classLabel(body?.className || "");
+  const section = String(body?.section || "").trim();
+  const academicYear = Number(body?.academicYear) || null;
+  const records = Array.isArray(body?.records) ? body.records : [];
+
+  if (!isIsoDate(date)) {
+    return NextResponse.json(
+      { success: false, message: "সঠিক তারিখ দিন।" },
+      { status: 400 }
+    );
+  }
+  if (!CLASSES.includes(className) || !section) {
+    return NextResponse.json(
+      { success: false, message: "শ্রেণি ও শাখা বেছে নিন।" },
+      { status: 400 }
+    );
+  }
+  if (!records.length || records.length > 300) {
+    return NextResponse.json(
+      { success: false, message: "শিক্ষার্থীর তালিকা পাওয়া যায়নি।" },
+      { status: 400 }
+    );
+  }
+  const cleanRecords = [];
+  for (const r of records) {
+    const studentId = String(r?.studentId || "").trim();
+    const status = r?.status === "absent" ? "absent" : "present";
+    if (!studentId) continue;
+    cleanRecords.push({
+      studentId,
+      name: String(r?.name || "").slice(0, 120),
+      roll: r?.roll ?? "",
+      status,
+    });
+  }
+  if (!cleanRecords.length) {
+    return NextResponse.json(
+      { success: false, message: "শিক্ষার্থীর তালিকা পাওয়া যায়নি।" },
+      { status: 400 }
+    );
+  }
+
+  const col = await getCollection();
+  const now = new Date();
+  const existing = await col.findOne({ date, className, section });
+  const doc = {
+    date,
+    className,
+    section,
+    academicYear,
+    records: cleanRecords,
+    presentCount: cleanRecords.filter((r) => r.status === "present").length,
+    absentCount: cleanRecords.filter((r) => r.status === "absent").length,
+    takenById: who.user.id,
+    takenByName: who.user.name || "",
+    takenByRole: who.kind,
+    createdAt: existing?.createdAt || now,
+    updatedAt: now,
+  };
+  await col.updateOne(
+    { date, className, section },
+    { $set: doc },
+    { upsert: true }
+  );
+  const saved = await col.findOne({ date, className, section });
+  return NextResponse.json({
+    success: true,
+    message: existing ? "হাজিরা হালনাগাদ হয়েছে।" : "হাজিরা সংরক্ষিত হয়েছে।",
+    record: clean(saved),
+  });
+}

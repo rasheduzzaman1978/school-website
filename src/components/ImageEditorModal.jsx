@@ -22,6 +22,7 @@ export default function ImageEditorModal({ src, kind = "photo", onApply, onClose
   const [preset, setPreset] = useState(PRESETS[kind][0].key);
   const [crop, setCrop] = useState({ x: 0.1, y: 0.1, w: 0.8, h: 0.8 });
   const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
   const boxRef = useRef(null);
   const dragRef = useRef(null);
   const aspect = PRESETS[kind].find((p) => p.key === preset)?.aspect ?? null;
@@ -52,37 +53,40 @@ export default function ImageEditorModal({ src, kind = "photo", onApply, onClose
 
   const choosePreset = (key) => {
     setPreset(key);
-    setZoom(1);
+    setZoom(1); setPan({ x: 0, y: 0 });
     setCrop(fitCrop(PRESETS[kind].find((p) => p.key === key)?.aspect, natural));
   };
   const changeZoom = (z) => {
     setZoom(z);
-    setCrop((c) => {
-      const base = fitCrop(aspect, natural, z);
-      const cx = clamp(c.x + c.w / 2, base.w / 2, 1 - base.w / 2);
-      const cy = clamp(c.y + c.h / 2, base.h / 2, 1 - base.h / 2);
-      return { x: cx - base.w / 2, y: cy - base.h / 2, w: base.w, h: base.h };
-    });
+    if (z <= 1) setPan({ x: 0, y: 0 });
   };
 
   const pointer = (e, mode) => {
     e.preventDefault();
-    dragRef.current = { mode, sx: e.clientX, sy: e.clientY, crop: { ...crop } };
+    dragRef.current = { mode, sx: e.clientX, sy: e.clientY, crop: { ...crop }, pan: { ...pan } };
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
   const move = (e) => {
     const d = dragRef.current, box = boxRef.current;
     if (!d || !box) return;
     const r = box.getBoundingClientRect();
-    const dx = (e.clientX - d.sx) / r.width, dy = (e.clientY - d.sy) / r.height;
-    if (d.mode === "move") {
+    const dx = (e.clientX - d.sx) / r.width / zoom, dy = (e.clientY - d.sy) / r.height / zoom;
+    if (d.mode === "pan") {
+      const lim = Math.max(0, (zoom - 1) / 2);
+      setPan({ x: clamp(d.pan.x + dx * zoom, -lim, lim), y: clamp(d.pan.y + dy * zoom, -lim, lim) });
+    } else if (d.mode === "move") {
       setCrop({ ...d.crop, x: clamp(d.crop.x + dx, 0, 1 - d.crop.w), y: clamp(d.crop.y + dy, 0, 1 - d.crop.h) });
     } else {
       let w = clamp(d.crop.w + dx, 0.08, 1 - d.crop.x);
       let h = clamp(d.crop.h + dy, 0.08, 1 - d.crop.y);
       if (aspect && natural) {
-        h = (w * (natural.w / natural.h)) / aspect;
-        if (d.crop.y + h > 1) { h = 1 - d.crop.y; w = (h * aspect) / (natural.w / natural.h); }
+        const imgAspect = natural.w / natural.h;
+        const wFromY = (d.crop.h + dy) * aspect / imgAspect;
+        if (Math.abs(wFromY - d.crop.w) > Math.abs(w - d.crop.w)) w = wFromY;
+        const minW = Math.max(0.05, 0.05 * aspect / imgAspect);
+        const maxW = Math.min(1 - d.crop.x, (1 - d.crop.y) * aspect / imgAspect);
+        w = clamp(w, Math.min(minW, maxW), maxW);
+        h = (w * imgAspect) / aspect;
       }
       setCrop({ ...d.crop, w, h });
     }
@@ -97,7 +101,7 @@ export default function ImageEditorModal({ src, kind = "photo", onApply, onClose
       ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
       ctx.translate(c.width / 2, c.height / 2); ctx.rotate(Math.PI / 2);
       ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
-      setZoom(1); setImgSrc(c.toDataURL("image/png"));
+      setZoom(1); setPan({ x: 0, y: 0 }); setImgSrc(c.toDataURL("image/png"));
     };
     img.src = imgSrc;
   };
@@ -122,7 +126,7 @@ export default function ImageEditorModal({ src, kind = "photo", onApply, onClose
       const pad = 8;
       minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
       maxX = Math.min(c.width - 1, maxX + pad); maxY = Math.min(c.height - 1, maxY + pad);
-      setPreset("free"); setZoom(1);
+      setPreset("free"); setZoom(1); setPan({ x: 0, y: 0 });
       setCrop({ x: minX / c.width, y: minY / c.height, w: (maxX - minX) / c.width, h: (maxY - minY) / c.height });
     };
     img.src = imgSrc;
@@ -164,19 +168,22 @@ export default function ImageEditorModal({ src, kind = "photo", onApply, onClose
             <button type="button" onClick={trimWhite} className="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold">সাদা কিনারা কাটুন</button>
           )}
         </div>
-        <div ref={boxRef} className="relative mx-auto w-full max-w-[520px] touch-none select-none overflow-hidden rounded-xl bg-slate-100"
-          style={{ aspectRatio: natural ? `${natural.w}/${natural.h}` : "4/3", maxHeight: "52vh" }}
-          onPointerMove={move} onPointerUp={() => (dragRef.current = null)}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={imgSrc} alt="" draggable={false} className="absolute inset-0 h-full w-full object-fill" />
-          <div className="absolute cursor-move border-2 border-emerald-500 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]"
-            style={{ left: `${crop.x * 100}%`, top: `${crop.y * 100}%`, width: `${crop.w * 100}%`, height: `${crop.h * 100}%` }}
-            onPointerDown={(e) => pointer(e, "move")}>
-            <div className="absolute -bottom-2 -right-2 h-6 w-6 cursor-nwse-resize rounded-full border-2 border-white bg-emerald-600"
-              onPointerDown={(e) => { e.stopPropagation(); pointer(e, "resize"); }} />
+        <div ref={boxRef} className="relative mx-auto touch-none select-none overflow-hidden rounded-xl bg-slate-100"
+          style={{ aspectRatio: natural ? `${natural.w}/${natural.h}` : "4/3", width: natural ? `min(520px, 100%, calc(52vh * ${natural.w / natural.h}))` : "min(520px, 100%)" }}
+          onPointerMove={move} onPointerUp={() => (dragRef.current = null)} onPointerCancel={() => (dragRef.current = null)}>
+          <div className="absolute inset-0" style={{ transform: `translate(${pan.x * 100}%, ${pan.y * 100}%) scale(${zoom})`, transformOrigin: "center" }}
+            onPointerDown={(e) => { if (zoom > 1) pointer(e, "pan"); }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={imgSrc} alt="" draggable={false} className="absolute inset-0 h-full w-full object-contain" />
+            <div className="absolute touch-none cursor-move border-2 border-emerald-500 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]"
+              style={{ left: `${crop.x * 100}%`, top: `${crop.y * 100}%`, width: `${crop.w * 100}%`, height: `${crop.h * 100}%` }}
+              onPointerDown={(e) => { e.stopPropagation(); pointer(e, "move"); }}>
+              <div className="absolute -bottom-3 -right-3 h-7 w-7 touch-none cursor-nwse-resize rounded-full border-2 border-white bg-emerald-600"
+                onPointerDown={(e) => { e.stopPropagation(); pointer(e, "resize"); }} />
+            </div>
           </div>
         </div>
-        <p className="mt-2 text-xs text-slate-500">সবুজ বক্সটি টেনে সরান, কোণের গোল বাটন টেনে ছোট-বড় করুন।</p>
+        <p className="mt-2 text-xs text-slate-500">সবুজ বক্সটি টেনে সরান, কোণের গোল বাটন টেনে ছোট-বড় করুন। জুম বাড়ালে ছবি টেনে সরানো যাবে।</p>
         <div className="mt-3 flex items-center gap-3">
           <label className="text-sm font-semibold">জুম</label>
           <input type="range" min="1" max="3" step="0.05" value={zoom} onChange={(e) => changeZoom(Number(e.target.value))} className="flex-1" />
@@ -185,7 +192,7 @@ export default function ImageEditorModal({ src, kind = "photo", onApply, onClose
         <div className="mt-3 flex items-end gap-4">
           <div>
             <p className="mb-1 text-sm font-semibold">প্রিভিউ</p>
-            <div className="relative overflow-hidden rounded-lg border border-slate-300 bg-white" style={{ width: 120, aspectRatio: `${previewAspect}` }}>
+            <div className="relative overflow-hidden rounded-lg border border-slate-300 bg-white" style={{ width: Math.min(120, 160 * previewAspect), aspectRatio: `${previewAspect}` }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={imgSrc} alt="" className="absolute max-w-none"
                 style={{ width: `${100 / crop.w}%`, height: `${100 / crop.h}%`, left: `${(-crop.x / crop.w) * 100}%`, top: `${(-crop.y / crop.h) * 100}%` }} />

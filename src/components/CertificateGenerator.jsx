@@ -10,7 +10,7 @@ import { toastInfo } from "@/lib/toast";
 import DpeWatermark from "@/components/DpeWatermark";
 import DateInput from "@/components/DateInput";
 import { sanitizeDigits } from "@/lib/marks";
-import { DEFAULT_ACADEMIC_YEAR } from "@/lib/current-academic-year";
+import { DEFAULT_ACADEMIC_YEAR } from "@/lib/academic-year-default";
 import { SCHOOL_BANNER } from "@/lib/schoolBanner";
 import { GOV_LOGO } from "@/lib/govLogo";
 import { SCHOOL_LOGO } from "@/lib/schoolLogo";

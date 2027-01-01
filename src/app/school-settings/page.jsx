@@ -11,7 +11,7 @@ import {
   isDefaultSchoolSettings,
 } from "@/lib/schoolSettings";
 import { SCHOOL_LOGO } from "@/lib/schoolLogo";
-import { DEFAULT_ACADEMIC_YEAR } from "@/lib/current-academic-year";
+import { DEFAULT_ACADEMIC_YEAR } from "@/lib/academic-year-default";
 
 const inputCls =
   "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-green-600 dark:border-slate-600 dark:bg-slate-800 dark:text-white";

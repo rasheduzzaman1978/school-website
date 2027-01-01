@@ -36,7 +36,7 @@ import {
 import { formatDobBn, toIsoDate } from "@/lib/bengaliDateWords";
 import DateInput from "@/components/DateInput";
 import { sanitizeDigits } from "@/lib/marks";
-import { DEFAULT_ACADEMIC_YEAR } from "@/lib/current-academic-year";
+import { DEFAULT_ACADEMIC_YEAR } from "@/lib/academic-year-default";
 import { useCurrentAcademicYear } from "@/lib/useCurrentAcademicYear";
 
 const inputCls =

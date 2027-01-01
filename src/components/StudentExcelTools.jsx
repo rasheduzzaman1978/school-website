@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { toastSuccess, toastError } from "@/lib/toast";
-import { DEFAULT_ACADEMIC_YEAR } from "@/lib/current-academic-year";
+import { DEFAULT_ACADEMIC_YEAR } from "@/lib/academic-year-default";
 import { ButtonSpinner } from "@/components/Loader";
 
 import {

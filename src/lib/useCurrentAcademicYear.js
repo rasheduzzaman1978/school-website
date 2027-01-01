@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { DEFAULT_ACADEMIC_YEAR } from "@/lib/current-academic-year";
+import { DEFAULT_ACADEMIC_YEAR } from "@/lib/academic-year-default";
 
 // Admin-এর সেট করা বর্তমান শিক্ষাবর্ষ (ডিফল্ট ২০২৬)।
 // লোড হওয়ার আগ পর্যন্ত ২০২৬ দেখাবে, ক্যালেন্ডারের বছর নয়।

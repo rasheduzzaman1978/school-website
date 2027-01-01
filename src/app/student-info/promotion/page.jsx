@@ -7,7 +7,7 @@ import { authClient } from "@/lib/auth-client";
 import { PageLoader, ButtonSpinner } from "@/components/Loader";
 import { toastSuccess, toastError } from "@/lib/toast";
 import { sanitizeDigits } from "@/lib/marks";
-import { DEFAULT_ACADEMIC_YEAR } from "@/lib/current-academic-year";
+import { DEFAULT_ACADEMIC_YEAR } from "@/lib/academic-year-default";
 import { useCurrentAcademicYear } from "@/lib/useCurrentAcademicYear";
 import {
   CLASS_OPTIONS,

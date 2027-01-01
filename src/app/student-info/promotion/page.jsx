@@ -141,11 +141,6 @@ export default function PromotionPage() {
         if (h.ok) setHistory(h.data?.history || []);
       } catch {}
     } catch {
-        // preview না পেলেও ডিফল্ট প্রস্তাবনা দিয়ে কাজ চলবে
-      }
-
-      setRows(nextRows);
-    } catch {
       setLoadError(
         "সার্ভারের সঙ্গে যোগাযোগ করা যায়নি। একটু পরে আবার চেষ্টা করুন।"
       );

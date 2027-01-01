@@ -24,7 +24,7 @@ const MENUS = {
     { name: "ভর্তি আবেদন", path: "/admissions/applications", icon: "📝" },
     { name: "প্রাপ্ত পরামর্শ বার্তা", path: "/advice/messages", icon: "💬" },
     { name: "ছুটির দরখাস্ত", path: "/leave", icon: "📝" },
-    { name: "হাজিরা", path: "/attendance", icon: "✅" },
+    { name: "শিক্ষার্থী হাজিরা", path: "/attendance", icon: "✅" },
     { name: "প্রমোশন", path: "/student-info/promotion", icon: "⬆️" },
     { name: "বিদ্যালয় সেটিংস", path: "/school-settings", icon: "🏫" },
     { name: "প্রোফাইল", path: "/profile", icon: "👤" },
@@ -34,7 +34,7 @@ const MENUS = {
     { name: "ফলাফল এন্ট্রি", path: "/results", icon: "✏️" },
     { name: "শিক্ষার্থী তথ্য", path: "/student-info", icon: "🧑‍🎓" },
     { name: "ছুটির দরখাস্ত", path: "/leave", icon: "📝" },
-    { name: "হাজিরা", path: "/attendance", icon: "✅" },
+    { name: "শিক্ষার্থী হাজিরা", path: "/attendance", icon: "✅" },
     { name: "প্রোফাইল", path: "/profile", icon: "👤" },
   ],
   student: [

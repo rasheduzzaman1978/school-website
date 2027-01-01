@@ -1,8 +1,8 @@
 "use client";
 
 // লগইন করা ব্যবহারকারীদের জন্য বাম পাশে খাড়া ড্যাশবোর্ড মেনু।
-// শুধু ভেতরের (ড্যাশবোর্ড এলাকার) পেজে দেখা যায়; সাধারণ পেজে আগের
-// উপরের মেনুই থাকে। প্রিন্টে কখনো আসে না।
+// লগইন অবস্থায় সব পেজেই বামে ফিক্সড (sticky) থাকে; সাধারণ
+// দর্শনার্থীর ক্ষেত্রে আসে না। প্রিন্টে কখনো আসে না।
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -48,27 +48,10 @@ const MENUS = {
   pending: [{ name: "ড্যাশবোর্ড", path: "/dashboard", icon: "🏠" }],
 };
 
-// যেসব পেজে sidebar দেখা যাবে (ড্যাশবোর্ড এলাকা)
-const INTERNAL_PREFIXES = [
-  "/dashboard",
-  "/profile",
-  "/users",
-  "/student-info",
-  "/certificates",
-  "/admissions/applications",
-  "/advice/messages",
-  "/school-settings",
-  "/results",
-  "/exam-routine",
-  "/holidays",
-  "/leave",
-  "/attendance",
-];
-
+// লগইন/পাসওয়ার্ড পেজ ছাড়া সব পেজেই sidebar থাকবে
+const AUTH_PREFIXES = ["/login", "/signup", "/forgot-password", "/reset-password"];
 const isInternalPath = (pathname) =>
-  INTERNAL_PREFIXES.some(
-    (p) => pathname === p || pathname.startsWith(p + "/")
-  );
+  !AUTH_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + "/"));
 
 export default function DashboardShell({ children }) {
   const pathname = usePathname();

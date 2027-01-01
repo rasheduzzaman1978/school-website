@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import DateInput from "@/components/DateInput";
+import PaginationControls, { paginate } from "@/components/PaginationControls";
 import { PageLoader, ButtonSpinner } from "@/components/Loader";
 import { toastSuccess, toastError } from "@/lib/toast";
 import { CLASS_OPTIONS, classDisplayLabel, classLabel } from "@/lib/classes";
@@ -53,6 +54,10 @@ export default function AttendancePage() {
   const [month, setMonth] = useState(todayDhaka().slice(0, 7));
   const [monthly, setMonthly] = useState([]);
   const [mySummary, setMySummary] = useState(null);
+  const [absentPage, setAbsentPage] = useState(1);
+  const [absentPageSize, setAbsentPageSize] = useState("10");
+  const [summaryPage, setSummaryPage] = useState(1);
+  const [summaryPageSize, setSummaryPageSize] = useState("10");
   const sheetRef = useRef(null);
 
   useEffect(() => {
@@ -446,7 +451,7 @@ export default function AttendancePage() {
                     অনুপস্থিত শিক্ষার্থী ({bn(absentStudents.length)} জন) — অভিভাবককে জানান
                   </h2>
                   <div className="mt-3 space-y-2">
-                    {absentStudents.map((s) => {
+                    {paginate(absentStudents, absentPage, absentPageSize).paged.map((s) => {
                       const mobile = guardianMobile(s);
                       const msg = `আসসালামু আলাইকুম। গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয় থেকে জানানো যাচ্ছে, আপনার সন্তান ${s.name} (${classDisplayLabel(className)}, শাখা ${section}, রোল ${bn(s.currentRoll)}) আজ ${formatDobBn(date)} তারিখে বিদ্যালয়ে অনুপস্থিত। অনুগ্রহ করে কারণ জানাবেন।`;
                       return (
@@ -474,6 +479,7 @@ export default function AttendancePage() {
                       );
                     })}
                   </div>
+                  <PaginationControls total={absentStudents.length} shown={paginate(absentStudents, absentPage, absentPageSize).paged.length} page={absentPage} pageSize={absentPageSize} onPageChange={setAbsentPage} onPageSizeChange={setAbsentPageSize} unit="জন" />
                   <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
                     SMS বাটনে চাপলে আপনার মোবাইলের মেসেজ অ্যাপে লেখা তৈরি হয়ে যাবে, সেখান থেকে পাঠিয়ে দিলেই হবে।
                   </p>
@@ -518,9 +524,7 @@ export default function AttendancePage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {summary
-                      .slice()
-                      .sort((a, b) => String(a.className).localeCompare(String(b.className), "bn"))
+                    {paginate(summary.slice().sort((a, b) => String(a.className).localeCompare(String(b.className), "bn")), summaryPage, summaryPageSize).paged
                       .map((r) => {
                         const total = (r.presentCount || 0) + (r.absentCount || 0);
                         return (
@@ -538,6 +542,7 @@ export default function AttendancePage() {
                   </tbody>
                 </table>
               </div>
+              <PaginationControls total={summary.length} shown={paginate(summary, summaryPage, summaryPageSize).paged.length} page={summaryPage} pageSize={summaryPageSize} onPageChange={setSummaryPage} onPageSizeChange={setSummaryPageSize} />
             </>
           )}
         </div>

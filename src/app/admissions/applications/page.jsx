@@ -8,6 +8,7 @@ import AdmissionFormPrint from "@/components/AdmissionFormPrint";
 import { classDisplayLabel } from "@/lib/classes";
 import { toBengaliDigits } from "@/lib/studentId";
 import { formatDobBn } from "@/lib/bengaliDateWords";
+import PaginationControls, { paginate } from "@/components/PaginationControls";
 
 const STATUS = {
   pending: { label: "অপেক্ষমাণ", cls: "bg-amber-100 text-amber-800" },
@@ -21,6 +22,8 @@ export default function AdmissionApplicationsPage() {
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("");
   const [selected, setSelected] = useState(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState("10");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -84,6 +87,7 @@ export default function AdmissionApplicationsPage() {
   }
 
   const shown = filter ? apps.filter((a) => a.status === filter) : apps;
+  const { paged: pagedApps } = paginate(shown, page, pageSize);
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-10 dark:bg-[#020817]">
@@ -93,7 +97,7 @@ export default function AdmissionApplicationsPage() {
           <p className="mt-1 text-slate-600 dark:text-slate-300">মোট {toBengaliDigits(apps.length)}টি আবেদন। অনুমোদন করলে শিক্ষার্থীর তথ্যে অটো আইডিসহ এন্ট্রি তৈরি হবে। আবেদনে ক্লিক করলে বিস্তারিত ফরম দেখা ও প্রিন্ট করা যাবে।</p>
           <div className="mt-4 flex flex-wrap gap-2">
             {[["", "সবগুলো"], ["pending", "অপেক্ষমাণ"], ["approved", "অনুমোদিত"], ["rejected", "বাতিল"]].map(([v, l]) => (
-              <button key={v} onClick={() => setFilter(v)}
+              <button key={v} onClick={() => { setFilter(v); setPage(1); }}
                 className={`rounded-full px-4 py-2 text-sm font-bold ${filter === v ? "bg-green-700 text-white" : "bg-white text-slate-700 border border-slate-300 dark:bg-slate-900 dark:text-slate-200"}`}>{l}</button>
             ))}
           </div>
@@ -105,7 +109,7 @@ export default function AdmissionApplicationsPage() {
                   <th key={h} className="px-3 py-2.5 font-bold text-slate-700 dark:text-slate-200">{h}</th>))}</tr>
               </thead>
               <tbody>
-                {shown.map((a) => (
+                {pagedApps.map((a) => (
                   <tr key={a._id} className="border-t border-slate-100 hover:bg-green-50 dark:border-slate-800 dark:hover:bg-slate-800">
                     <td className="px-3 py-2.5">{toBengaliDigits(a.referenceNo || "—")}</td>
                     <td className="px-3 py-2.5 font-semibold">
@@ -132,6 +136,7 @@ export default function AdmissionApplicationsPage() {
               </tbody>
             </table>
           </div>
+          <PaginationControls total={shown.length} shown={pagedApps.length} page={page} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />
         </div>
 
         {selected && (

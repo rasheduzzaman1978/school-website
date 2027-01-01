@@ -437,11 +437,11 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
               onChange={(e) => setPageSize(e.target.value === "all" ? "all" : Number(e.target.value))}
               className={selectClassName}
             >
-              <option value="all">সবগুলো</option>
               <option value={10}>১০</option>
               <option value={20}>২০</option>
               <option value={50}>৫০</option>
               <option value={100}>১০০</option>
+              <option value="all">সব</option>
             </select>
           </label>
           <button

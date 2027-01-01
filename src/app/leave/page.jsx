@@ -9,6 +9,7 @@ import Link from "next/link";
 import { toast } from "react-toastify";
 import DateInput from "@/components/DateInput";
 import LeaveApplicationLetter from "@/components/LeaveApplicationLetter";
+import PaginationControls, { paginate } from "@/components/PaginationControls";
 import { downloadElementAsPdf } from "@/lib/downloadPdf";
 import { toBengaliDigits } from "@/lib/studentId";
 import {
@@ -43,6 +44,10 @@ export default function LeavePage() {
   const [typeFilter, setTypeFilter] = useState("all");
   const [submitting, setSubmitting] = useState(false);
   const [busyId, setBusyId] = useState(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState("10");
+  const [consentPage, setConsentPage] = useState(1);
+  const [consentPageSize, setConsentPageSize] = useState("10");
   const letterRef = useRef(null);
   const previewRef = useRef(null);
 
@@ -593,7 +598,10 @@ export default function LeavePage() {
               সম্মতির অপেক্ষায় কোনো দরখাস্ত নেই।
             </p>
           ) : (
-            consentPending.map(renderAppCard)
+            <>
+              <div className="space-y-3">{paginate(consentPending, consentPage, consentPageSize).paged.map(renderAppCard)}</div>
+              <PaginationControls total={consentPending.length} shown={paginate(consentPending, consentPage, consentPageSize).paged.length} page={consentPage} pageSize={consentPageSize} onPageChange={setConsentPage} onPageSizeChange={setConsentPageSize} />
+            </>
           )}
         </section>
       )}
@@ -604,7 +612,7 @@ export default function LeavePage() {
             <div className="mb-4 flex flex-wrap gap-3">
               <select
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
+                onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
                 className="rounded-xl border border-gray-300 bg-white px-3 py-2.5 font-semibold"
                 aria-label="অবস্থা অনুযায়ী বাছাই"
               >
@@ -617,7 +625,7 @@ export default function LeavePage() {
               </select>
               <select
                 value={typeFilter}
-                onChange={(e) => setTypeFilter(e.target.value)}
+                onChange={(e) => { setTypeFilter(e.target.value); setPage(1); }}
                 className="rounded-xl border border-gray-300 bg-white px-3 py-2.5 font-semibold"
                 aria-label="ধরন অনুযায়ী বাছাই"
               >
@@ -636,9 +644,10 @@ export default function LeavePage() {
                 কোনো দরখাস্ত নেই।
               </p>
             ) : (
-              visibleApps.map(renderAppCard)
+              paginate(visibleApps, page, pageSize).paged.map(renderAppCard)
             )}
           </div>
+          <PaginationControls total={visibleApps.length} shown={paginate(visibleApps, page, pageSize).paged.length} page={page} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />
         </section>
       )}
     </main>

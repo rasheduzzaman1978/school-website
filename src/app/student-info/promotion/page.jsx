@@ -719,7 +719,7 @@ export default function PromotionPage() {
             </section>
           ))}
 
-          <div className="sticky bottom-4 flex justify-end">
+          <div className="sticky bottom-6 z-40 flex justify-start pl-2">
             <button
               onClick={() => {
                 setSubmitError("");

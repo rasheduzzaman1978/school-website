@@ -335,6 +335,14 @@ export default function AttendancePage() {
             </div>
           ))}
         </div>
+        {m?.perfectAttendance && (
+          <div className="mt-6 rounded-2xl bg-gradient-to-r from-green-700 to-emerald-600 p-5 text-center text-white shadow">
+            <div className="text-3xl">🏆</div>
+            <p className="mt-2 text-lg font-bold">
+              অভিনন্দন! তুমি {MONTHS_BN[Number(mo) - 1]} মাসের সব কর্মদিবসে বিদ্যালয়ে উপস্থিত ছিলে।
+            </p>
+          </div>
+        )}
         {(!m || m.present + m.absent === 0) && (
           <p className="mt-6 text-slate-600 dark:text-slate-300">এই মাসে এখনো আপনার হাজিরা নেওয়া হয়নি।</p>
         )}
@@ -1079,7 +1087,12 @@ export default function AttendancePage() {
                         className={`cursor-pointer border-b border-slate-100 dark:border-slate-700 ${selectedAbsence && String(selectedAbsence.student.studentId) === String(r.student.studentId) ? "bg-green-50 dark:bg-green-950/40" : ""}`}
                       >
                         <td className="px-4 py-2.5">{bn(r.student.currentRoll)}</td>
-                        <td className="px-4 py-2.5 font-medium">{r.student.name}</td>
+                        <td className="px-4 py-2.5 font-medium">
+                          {r.student.name}
+                          {r.absent === 0 && effectiveWorkingDays > 0 && r.present >= effectiveWorkingDays && (
+                            <span className="ml-2 rounded-full bg-green-100 px-2 py-0.5 text-xs font-bold text-green-800 dark:bg-green-950 dark:text-green-300">🏆 সব দিন উপস্থিত</span>
+                          )}
+                        </td>
                         <td className="px-4 py-2.5">{bn(r.present)}</td>
                         <td className="px-4 py-2.5 font-semibold text-red-600">{bn(r.absent)}</td>
                         <td className="px-4 py-2.5">{r.percent === null ? "—" : `${bn(r.percent)}%`}</td>
@@ -1099,6 +1112,11 @@ export default function AttendancePage() {
                   <p className="mt-1 text-slate-700 dark:text-slate-200">
                     উপস্থিত {bn(selectedAbsence.present)} দিন · অনুপস্থিত {bn(selectedAbsence.absent)} দিন · কর্মদিবস {bn(effectiveWorkingDays)} দিন · উপস্থিতির হার {selectedAbsence.percent === null ? "—" : `${bn(selectedAbsence.percent)}%`}
                   </p>
+                  {selectedAbsence.absent === 0 && effectiveWorkingDays > 0 && selectedAbsence.present >= effectiveWorkingDays && (
+                    <p className="mt-3 rounded-xl bg-green-50 px-4 py-3 font-bold text-green-800 ring-1 ring-green-200 dark:bg-green-950/40 dark:text-green-300 dark:ring-green-800">
+                      🏆 অভিনন্দন! {selectedAbsence.student.name} {absenceMode === "month" ? `${MONTHS_BN[Number(mmo) - 1]} মাসের` : "এই সময়ের"} সব কর্মদিবসে বিদ্যালয়ে উপস্থিত ছিল।
+                    </p>
+                  )}
                   {selectedAbsence.absentDates.length ? (
                     <div className="mt-3 flex flex-wrap gap-2">
                       {selectedAbsence.absentDates.map((d) => (

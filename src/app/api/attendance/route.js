@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getSessionUser, getStudentIdentity } from "@/lib/session-role";
 import { resolveRole } from "@/lib/roles";
 import { CLASSES, classLabel } from "@/lib/classes";
-import { monthWorkingDays, todayIsoDhaka } from "@/lib/holidays";
+import { monthWorkingDays, monthBreakdown, todayIsoDhaka } from "@/lib/holidays";
 
 export const dynamic = "force-dynamic";
 
@@ -75,12 +75,28 @@ export async function GET(request) {
     });
     const [yy, mm] = m.split("-").map(Number);
     const { totalWorkingDays } = monthWorkingDays(yy, mm, todayIsoDhaka());
+    const fullWorkingDays = monthBreakdown(yy, mm).workingDays.length;
+    const { authDb } = await import("@/lib/auth");
+    const overrideDoc = await authDb
+      .collection("app-settings")
+      .findOne({ _id: `attendance-working-days-${m}` });
+    const overrideValue = Number(overrideDoc?.workingDays);
+    const effectiveFullWorkingDays =
+      Number.isInteger(overrideValue) && overrideValue >= 0 && overrideValue <= 31
+        ? overrideValue
+        : fullWorkingDays;
+    const perfectAttendance =
+      absent === 0 &&
+      effectiveFullWorkingDays > 0 &&
+      present >= effectiveFullWorkingDays;
     return NextResponse.json({
       success: true,
       month: m,
       present,
       absent,
       workingDays: totalWorkingDays,
+      fullWorkingDays: effectiveFullWorkingDays,
+      perfectAttendance,
       percent: totalWorkingDays
         ? Math.round((present / totalWorkingDays) * 100)
         : null,

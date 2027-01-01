@@ -17,7 +17,8 @@ import { SCHOOL_BANNER } from "@/lib/schoolBanner";
 import { downloadElementAsPdf } from "@/lib/downloadPdf";
 import { monthWorkingDays, dayOffName } from "@/lib/holidays";
 
-const SECTIONS = ["ক", "খ"];
+const SECTIONS = ["ক", "খ", "প্রযোজ্য নয়"];
+const sectionDisplay = (v) => (!v || v === "প্রযোজ্য নয়" ? "—" : v);
 const MONTHS_BN = [
   "জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন",
   "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর",
@@ -120,7 +121,7 @@ export default function AttendancePage() {
         .filter(
           (s) =>
             classLabel(s.currentClass) === className &&
-            String(s.currentSection || "ক") === section &&
+            String(s.currentSection || "প্রযোজ্য নয়") === section &&
             studentYear(s) === effectiveYear
         )
         .sort((a, b) => Number(a.currentRoll || 0) - Number(b.currentRoll || 0)),
@@ -201,7 +202,7 @@ export default function AttendancePage() {
       if (!res.ok || !data?.success) throw new Error(data?.message || "সংরক্ষণ করা যায়নি।");
       setSavedRecord(data.record);
       toastSuccess(
-        `${classDisplayLabel(className)} (শাখা ${section}) হাজিরা সংরক্ষিত হয়েছে — উপস্থিত ${bn(data.record.presentCount)} জন, অনুপস্থিত ${bn(data.record.absentCount)} জন।`
+        `${classDisplayLabel(className)} (শাখা ${sectionDisplay(section)}) হাজিরা সংরক্ষিত হয়েছে — উপস্থিত ${bn(data.record.presentCount)} জন, অনুপস্থিত ${bn(data.record.absentCount)} জন।`
       );
     } catch (e) {
       toastError(e.message);
@@ -439,7 +440,7 @@ export default function AttendancePage() {
               >
                 <option value="all">সব শাখা</option>
                 {SECTIONS.map((s) => (
-                  <option key={s} value={s}>শাখা {s}</option>
+                  <option key={s} value={s}>{s === "প্রযোজ্য নয়" ? s : `শাখা ${s}`}</option>
                 ))}
               </select>
             </div>
@@ -448,7 +449,7 @@ export default function AttendancePage() {
           <>
             <div>
               <label className={labelCls}>শ্রেণি</label>
-              <select className={`${inputCls} w-full`} value={className} onChange={(e) => setClassName(e.target.value)}>
+              <select className={`${inputCls} w-full`} value={className} onChange={(e) => { setClassName(e.target.value); if (e.target.value.startsWith("প্রাক-প্রাথমিক")) setSection("প্রযোজ্য নয়"); }}>
                 {CLASS_OPTIONS.map((c) => (
                   <option key={c.value} value={c.value}>{c.label}</option>
                 ))}
@@ -458,7 +459,7 @@ export default function AttendancePage() {
               <label className={labelCls}>শাখা</label>
               <select className={`${inputCls} w-full`} value={section} onChange={(e) => setSection(e.target.value)}>
                 {SECTIONS.map((s) => (
-                  <option key={s} value={s}>শাখা {s}</option>
+                  <option key={s} value={s}>{s === "প্রযোজ্য নয়" ? s : `শাখা ${s}`}</option>
                 ))}
               </select>
             </div>
@@ -482,7 +483,7 @@ export default function AttendancePage() {
         <div className="mt-6">
           <div className="flex flex-wrap items-center gap-3">
             <p className="font-semibold">
-              {classDisplayLabel(className)}, শাখা {section} — মোট {bn(classStudents.length)} জন,
+              {classDisplayLabel(className)}, শাখা {sectionDisplay(section)} — মোট {bn(classStudents.length)} জন,
               উপস্থিত {bn(classStudents.length - absentStudents.length)} জন,
               অনুপস্থিত {bn(absentStudents.length)} জন
             </p>
@@ -567,7 +568,7 @@ export default function AttendancePage() {
                   <div className="mt-3 space-y-2">
                     {paginate(absentStudents, absentPage, absentPageSize).paged.map((s) => {
                       const mobile = guardianMobile(s);
-                      const msg = `আসসালামু আলাইকুম। গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয় থেকে জানানো যাচ্ছে, আপনার সন্তান ${s.name} (${classDisplayLabel(className)}, শাখা ${section}, রোল ${bn(s.currentRoll)}) আজ ${formatDobBn(date)} তারিখে বিদ্যালয়ে অনুপস্থিত। অনুগ্রহ করে কারণ জানাবেন।`;
+                      const msg = `আসসালামু আলাইকুম। গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয় থেকে জানানো যাচ্ছে, আপনার সন্তান ${s.name} (${classDisplayLabel(className)}, শাখা ${sectionDisplay(section)}, রোল ${bn(s.currentRoll)}) আজ ${formatDobBn(date)} তারিখে বিদ্যালয়ে অনুপস্থিত। অনুগ্রহ করে কারণ জানাবেন।`;
                       return (
                         <div key={s.studentId} className="flex flex-wrap items-center gap-3 rounded-2xl bg-white p-3 shadow ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
                           <div className="min-w-40 flex-1">
@@ -609,7 +610,7 @@ export default function AttendancePage() {
           <h2 className="text-lg font-bold">
             {formatDobBn(date)} তারিখের হাজিরা —{" "}
             {summaryClass === "all" ? "সব শ্রেণি" : classDisplayLabel(summaryClass)}
-            {summarySection === "all" ? ", সব শাখা" : `, শাখা ${summarySection}`}
+            {summarySection === "all" ? ", সব শাখা" : `, শাখা ${sectionDisplay(summarySection)}`}
           </h2>
           {!summaryFiltered.length ? (
             <p className="mt-4 text-slate-600 dark:text-slate-300">
@@ -654,7 +655,7 @@ export default function AttendancePage() {
                         return (
                           <tr key={r._id} className="border-b border-slate-100 dark:border-slate-700">
                             <td className="px-4 py-2.5">{classDisplayLabel(r.className)}</td>
-                            <td className="px-4 py-2.5">{r.section}</td>
+                            <td className="px-4 py-2.5">{sectionDisplay(r.section)}</td>
                             <td className="px-4 py-2.5">{bn(total)}</td>
                             <td className="px-4 py-2.5">{splitText(split.present)}</td>
                             <td className="px-4 py-2.5 font-semibold text-red-600">{splitText(split.absent)}</td>
@@ -690,7 +691,7 @@ export default function AttendancePage() {
                 : classDisplayLabel(monthlySummaryClass)}
               {monthlySummarySection === "all"
                 ? ", সব শাখা"
-                : `, শাখা ${monthlySummarySection}`}
+                : `, শাখা ${sectionDisplay(monthlySummarySection)}`}
               )
             </h2>
             <div className="mt-3 grid max-w-md grid-cols-2 gap-3">
@@ -716,7 +717,7 @@ export default function AttendancePage() {
                 >
                   <option value="all">সব শাখা</option>
                   {SECTIONS.map((s) => (
-                    <option key={s} value={s}>শাখা {s}</option>
+                    <option key={s} value={s}>{s === "প্রযোজ্য নয়" ? s : `শাখা ${s}`}</option>
                   ))}
                 </select>
               </div>
@@ -769,7 +770,7 @@ export default function AttendancePage() {
                         return (
                           <tr key={`${g.className}-${g.section}`} className="border-b border-slate-100 dark:border-slate-700">
                             <td className="px-4 py-2.5">{classDisplayLabel(g.className)}</td>
-                            <td className="px-4 py-2.5">{g.section}</td>
+                            <td className="px-4 py-2.5">{sectionDisplay(g.section)}</td>
                             <td className="px-4 py-2.5">{bn(g.days)} দিন</td>
                             <td className="px-4 py-2.5">{splitText(g.split.present)}</td>
                             <td className="px-4 py-2.5 font-semibold text-red-600">{splitText(g.split.absent)}</td>
@@ -790,7 +791,7 @@ export default function AttendancePage() {
               মাসিক হাজিরা শীট — {MONTHS_BN[Number(mmo) - 1]} {bn(my)}
             </h2>
             <p className="text-center text-sm">
-              {classDisplayLabel(className)}, শাখা {section} · শিক্ষাবর্ষ {bn(effectiveYear)} · কর্মদিবস {bn(monthlyDates.length)} দিন (শুক্র-শনি ও ছুটির তালিকার ছুটি বাদে)
+              {classDisplayLabel(className)}, শাখা {sectionDisplay(section)} · শিক্ষাবর্ষ {bn(effectiveYear)} · কর্মদিবস {bn(monthlyDates.length)} দিন (শুক্র-শনি ও ছুটির তালিকার ছুটি বাদে)
             </p>
             {monthly.length > 0 && (
               <p className="text-center text-sm">

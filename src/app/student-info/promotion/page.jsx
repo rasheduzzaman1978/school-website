@@ -13,6 +13,8 @@ import {
   CLASS_OPTIONS,
   CLASSES,
   SECTIONS,
+  SECTION_NA,
+  sectionDisplay,
   STATUSES,
   apiFetch,
   classDisplayLabel,
@@ -58,7 +60,7 @@ function buildRows(students, toYearNum) {
       return {
         student,
         newClass: classLabel(student.currentClass) || "পঞ্চম",
-        newSection: student.currentSection || "ক",
+        newSection: student.currentSection || SECTION_NA,
         newRoll: "",
         status: "graduated",
       };
@@ -66,7 +68,7 @@ function buildRows(students, toYearNum) {
     const newClass = CLASSES[Math.max(idx, 0) + 1] || "প্রথম";
     const newSection = SECTIONS.includes(student.currentSection)
       ? student.currentSection
-      : "ক";
+      : SECTION_NA;
     const key = `${newClass}|${newSection}`;
     let roll = (counters[key] || 0) + 1;
     while (occupied.has(`${key}|${roll}`)) roll += 1;
@@ -590,7 +592,7 @@ export default function PromotionPage() {
                           </td>
                           <td className="px-3 py-2">{row.student.name}</td>
                           <td className="px-3 py-2">
-                            {row.student.currentSection || "—"} /{" "}
+                            {sectionDisplay(row.student.currentSection)} /{" "}
                             {row.student.currentRoll == null
                               ? "—"
                               : toBengaliDigits(row.student.currentRoll)}

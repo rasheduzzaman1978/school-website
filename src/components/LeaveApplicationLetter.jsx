@@ -90,7 +90,7 @@ export default function LeaveApplicationLetter({ app }) {
       <p className="text-justify leading-8">
         সবিনয় নিবেদন এই যে, আমি নিম্নস্বাক্ষরকারী আপনার বিদ্যালয়ের{" "}
         {s.currentClass} শ্রেণির{""}
-        {s.currentSection ? ` ${s.currentSection} শাখার` : ""} একজন
+        {s.currentSection && s.currentSection !== "প্রযোজ্য নয়" ? ` ${s.currentSection} শাখার` : ""} একজন
         শিক্ষার্থী (রোল নং {toBengaliDigits(s.currentRoll ?? "")}, আইডি{" "}
         {toBengaliDigits(s.studentId || "")})। {app.reason} কারণে {dateRange}{" "}
         {daysLabelBn(days)} দিন ছুটির বিশেষ প্রয়োজন।
@@ -98,7 +98,7 @@ export default function LeaveApplicationLetter({ app }) {
     );
     applicantLines = [
       app.applicantName,
-      `${s.currentClass || ""} শ্রেণি${s.currentSection ? `, শাখা ${s.currentSection}` : ""}, রোল ${toBengaliDigits(s.currentRoll ?? "")}`,
+      `${s.currentClass || ""} শ্রেণি${s.currentSection && s.currentSection !== "প্রযোজ্য নয়" ? `, শাখা ${s.currentSection}` : ""}, রোল ${toBengaliDigits(s.currentRoll ?? "")}`,
       `আইডি: ${toBengaliDigits(s.studentId || "")}`,
       SCHOOL,
     ];

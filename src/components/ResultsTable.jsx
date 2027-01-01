@@ -208,7 +208,7 @@ export default function ResultsTable({
   const printTitle = [
     selectedExam !== "সব পরীক্ষা" ? selectedExam : "সব পরীক্ষা",
     selectedClass !== "সব শ্রেণি" ? classDisplayLabel(selectedClass) : "সব শ্রেণি",
-    selectedSection !== "সব শাখা" ? `শাখা ${selectedSection}` : "সব শাখা",
+    selectedSection !== "সব শাখা" ? (selectedSection === "প্রযোজ্য নয়" ? selectedSection : `শাখা ${selectedSection}`) : "সব শাখা",
     effectiveYear !== "সব শিক্ষাবর্ষ" ? `শিক্ষাবর্ষ ${toBengaliNumber(effectiveYear)}` : "সব শিক্ষাবর্ষ",
   ].join(" • ");
 
@@ -388,7 +388,7 @@ export default function ResultsTable({
               <option>সব শাখা</option>
               {sections.map((section) => (
                 <option key={section} value={section}>
-                  শাখা {section}
+                  {section === "প্রযোজ্য নয়" ? section : `শাখা ${section}`}
                 </option>
               ))}
             </select>
@@ -559,7 +559,7 @@ export default function ResultsTable({
                     <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                       আইডি: {formatStudentId(result.studentId) || "—"} · রোল:{" "}
                       {toBengaliNumber(result.roll)} ·{" "}
-                      {classDisplayLabel(result.className) || "—"} · শাখা {result.section || "—"}
+                      {classDisplayLabel(result.className) || "—"} · শাখা {result.section && result.section !== "প্রযোজ্য নয়" ? result.section : "—"}
                     </p>
                     <p className="text-sm text-slate-500 dark:text-slate-400">
                       {result.examName || "—"} ·{" "}
@@ -663,7 +663,7 @@ export default function ResultsTable({
                       <td className="px-4 py-4 text-slate-700 dark:text-slate-200">
                         {classDisplayLabel(result.className) || "—"}
                         <span className="block text-sm text-slate-500 dark:text-slate-400">
-                          শাখা: {result.section || "—"}
+                          শাখা: {result.section && result.section !== "প্রযোজ্য নয়" ? result.section : "—"}
                         </span>
                       </td>
 
@@ -776,7 +776,7 @@ export default function ResultsTable({
                   <td style={{ border: "1px solid #94a3b8", padding: "3px 6px", textAlign: "center" }}>{formatStudentId(result.studentId) || "—"}</td>
                   <td style={{ border: "1px solid #94a3b8", padding: "3px 6px" }}>{result.name || "—"}</td>
                   <td style={{ border: "1px solid #94a3b8", padding: "3px 6px", textAlign: "center" }}>{classDisplayLabel(result.className) || "—"}</td>
-                  <td style={{ border: "1px solid #94a3b8", padding: "3px 6px", textAlign: "center" }}>{result.section || "—"}</td>
+                  <td style={{ border: "1px solid #94a3b8", padding: "3px 6px", textAlign: "center" }}>{result.section && result.section !== "প্রযোজ্য নয়" ? result.section : "—"}</td>
                   <td style={{ border: "1px solid #94a3b8", padding: "3px 6px", textAlign: "center" }}>{toBengaliNumber(result.roll)}</td>
                   <td style={{ border: "1px solid #94a3b8", padding: "3px 6px", textAlign: "center" }}>{result.examName || "—"}</td>
                   <td style={{ border: "1px solid #94a3b8", padding: "3px 6px", textAlign: "center" }}>{toBengaliNumber(result.academicYear)}</td>

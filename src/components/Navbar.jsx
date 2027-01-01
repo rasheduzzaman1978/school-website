@@ -184,7 +184,7 @@ export default function CustomNavbar() {
   const profileSubtitle =
     effectiveRole === "student"
       ? studentProfile
-        ? `${studentProfile.currentClass || ""} শ্রেণি, শাখা ${studentProfile.currentSection || ""}, রোল ${toBengaliDigits(studentProfile.currentRoll ?? "")}`
+        ? `${studentProfile.currentClass || ""} শ্রেণি, শাখা ${studentProfile.currentSection && studentProfile.currentSection !== "প্রযোজ্য নয়" ? studentProfile.currentSection : "—"}, রোল ${toBengaliDigits(studentProfile.currentRoll ?? "")}`
         : "শিক্ষার্থী"
       : ROLE_LABELS[effectiveRole] || "";
   const profileLinks =

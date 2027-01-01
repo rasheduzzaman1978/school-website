@@ -336,7 +336,7 @@ export default function Marksheet({
               <td className={labelCell}>রোল</td>
               <td className={cell}>{toBn(Number(roll) || roll)}</td>
               <td className={labelCell}>শাখা</td>
-              <td className={cell}>{current.section}</td>
+              <td className={cell}>{current.section && current.section !== "প্রযোজ্য নয়" ? current.section : "—"}</td>
             </tr>
             <tr>
               <td className={labelCell}>আইডি</td>

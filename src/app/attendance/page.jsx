@@ -82,6 +82,10 @@ export default function AttendancePage() {
   const [mySummary, setMySummary] = useState(null);
   const [absentPage, setAbsentPage] = useState(1);
   const [absentPageSize, setAbsentPageSize] = useState("10");
+  const [summaryClass, setSummaryClass] = useState("all"); // all = সব শ্রেণি
+  const [summarySection, setSummarySection] = useState("all"); // all = সব শাখা
+  const [monthlySummaryClass, setMonthlySummaryClass] = useState("all");
+  const [monthlySummarySection, setMonthlySummarySection] = useState("all");
   const [summaryPage, setSummaryPage] = useState(1);
   const [summaryPageSize, setSummaryPageSize] = useState("10");
   const sheetRef = useRef(null);
@@ -276,8 +280,13 @@ export default function AttendancePage() {
     );
   }
 
+  const summaryFiltered = summary.filter(
+    (r) =>
+      (summaryClass === "all" || classLabel(r.className) === summaryClass) &&
+      (summarySection === "all" || String(r.section) === summarySection)
+  );
   const summarySplit = genderSplit(
-    summary.flatMap((r) => r.records || []),
+    summaryFiltered.flatMap((r) => r.records || []),
     genderById
   );
   const summaryTotals = {
@@ -304,8 +313,22 @@ export default function AttendancePage() {
     const workingDays = monthlyDates.length;
     return { student: s, marks, present, absent, percent: workingDays ? Math.round((present / workingDays) * 100) : null };
   });
+  const monthlySummaryFiltered = monthlyAll.filter(
+    (r) =>
+      (monthlySummaryClass === "all" ||
+        classLabel(r.className) === monthlySummaryClass) &&
+      (monthlySummarySection === "all" ||
+        String(r.section) === monthlySummarySection)
+  );
+  const monthlyByClassFiltered = monthlyByClass.filter(
+    (g) =>
+      (monthlySummaryClass === "all" ||
+        classLabel(g.className) === monthlySummaryClass) &&
+      (monthlySummarySection === "all" ||
+        String(g.section) === monthlySummarySection)
+  );
   const monthlyAllSplit = genderSplit(
-    monthlyAll.flatMap((r) => r.records || []),
+    monthlySummaryFiltered.flatMap((r) => r.records || []),
     genderById
   );
   const monthlyClassSplit = genderSplit(
@@ -392,22 +415,55 @@ export default function AttendancePage() {
             </div>
           </>
         )}
-        <div>
-          <label className={labelCls}>শ্রেণি</label>
-          <select className={`${inputCls} w-full`} value={className} onChange={(e) => setClassName(e.target.value)}>
-            {CLASS_OPTIONS.map((c) => (
-              <option key={c.value} value={c.value}>{c.label}</option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label className={labelCls}>শাখা</label>
-          <select className={`${inputCls} w-full`} value={section} onChange={(e) => setSection(e.target.value)}>
-            {SECTIONS.map((s) => (
-              <option key={s} value={s}>শাখা {s}</option>
-            ))}
-          </select>
-        </div>
+        {tab === "summary" ? (
+          <>
+            <div>
+              <label className={labelCls}>শ্রেণি</label>
+              <select
+                className={`${inputCls} w-full`}
+                value={summaryClass}
+                onChange={(e) => { setSummaryClass(e.target.value); setSummaryPage(1); }}
+              >
+                <option value="all">সব শ্রেণি</option>
+                {CLASS_OPTIONS.map((c) => (
+                  <option key={c.value} value={c.value}>{c.label}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className={labelCls}>শাখা</label>
+              <select
+                className={`${inputCls} w-full`}
+                value={summarySection}
+                onChange={(e) => { setSummarySection(e.target.value); setSummaryPage(1); }}
+              >
+                <option value="all">সব শাখা</option>
+                {SECTIONS.map((s) => (
+                  <option key={s} value={s}>শাখা {s}</option>
+                ))}
+              </select>
+            </div>
+          </>
+        ) : (
+          <>
+            <div>
+              <label className={labelCls}>শ্রেণি</label>
+              <select className={`${inputCls} w-full`} value={className} onChange={(e) => setClassName(e.target.value)}>
+                {CLASS_OPTIONS.map((c) => (
+                  <option key={c.value} value={c.value}>{c.label}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className={labelCls}>শাখা</label>
+              <select className={`${inputCls} w-full`} value={section} onChange={(e) => setSection(e.target.value)}>
+                {SECTIONS.map((s) => (
+                  <option key={s} value={s}>শাখা {s}</option>
+                ))}
+              </select>
+            </div>
+          </>
+        )}
         <div>
           <label className={labelCls}>শিক্ষাবর্ষ</label>
           <select
@@ -550,9 +606,17 @@ export default function AttendancePage() {
 
       {tab === "summary" && (
         <div className="mt-6">
-          <h2 className="text-lg font-bold">{formatDobBn(date)} তারিখের হাজিরা</h2>
-          {!summary.length ? (
-            <p className="mt-4 text-slate-600 dark:text-slate-300">এই তারিখে এখনো কোনো শ্রেণির হাজিরা নেওয়া হয়নি।</p>
+          <h2 className="text-lg font-bold">
+            {formatDobBn(date)} তারিখের হাজিরা —{" "}
+            {summaryClass === "all" ? "সব শ্রেণি" : classDisplayLabel(summaryClass)}
+            {summarySection === "all" ? ", সব শাখা" : `, শাখা ${summarySection}`}
+          </h2>
+          {!summaryFiltered.length ? (
+            <p className="mt-4 text-slate-600 dark:text-slate-300">
+              {summary.length
+                ? "বেছে নেওয়া শ্রেণি-শাখার হাজিরা এই তারিখে নেওয়া হয়নি।"
+                : "এই তারিখে এখনো কোনো শ্রেণির হাজিরা নেওয়া হয়নি।"}
+            </p>
           ) : (
             <>
               <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -583,7 +647,7 @@ export default function AttendancePage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {paginate(summary.slice().sort((a, b) => String(a.className).localeCompare(String(b.className), "bn")), summaryPage, summaryPageSize).paged
+                    {paginate(summaryFiltered.slice().sort((a, b) => String(a.className).localeCompare(String(b.className), "bn")), summaryPage, summaryPageSize).paged
                       .map((r) => {
                         const split = genderSplit(r.records || [], genderById);
                         const total = split.present.total + split.absent.total;
@@ -602,7 +666,7 @@ export default function AttendancePage() {
                   </tbody>
                 </table>
               </div>
-              <PaginationControls total={summary.length} shown={paginate(summary, summaryPage, summaryPageSize).paged.length} page={summaryPage} pageSize={summaryPageSize} onPageChange={setSummaryPage} onPageSizeChange={setSummaryPageSize} />
+              <PaginationControls total={summaryFiltered.length} shown={paginate(summaryFiltered, summaryPage, summaryPageSize).paged.length} page={summaryPage} pageSize={summaryPageSize} onPageChange={setSummaryPage} onPageSizeChange={setSummaryPageSize} />
             </>
           )}
         </div>
@@ -620,10 +684,49 @@ export default function AttendancePage() {
           </div>
           <div className="mt-5 print:hidden">
             <h2 className="text-lg font-bold">
-              {MONTHS_BN[Number(mmo) - 1]} {bn(my)} মাসের সারসংক্ষেপ (সব শ্রেণি)
+              {MONTHS_BN[Number(mmo) - 1]} {bn(my)} মাসের সারসংক্ষেপ (
+              {monthlySummaryClass === "all"
+                ? "সব শ্রেণি"
+                : classDisplayLabel(monthlySummaryClass)}
+              {monthlySummarySection === "all"
+                ? ", সব শাখা"
+                : `, শাখা ${monthlySummarySection}`}
+              )
             </h2>
-            {!monthlyAll.length ? (
-              <p className="mt-3 text-slate-600 dark:text-slate-300">এই মাসে এখনো কোনো শ্রেণির হাজিরা নেওয়া হয়নি।</p>
+            <div className="mt-3 grid max-w-md grid-cols-2 gap-3">
+              <div>
+                <label className={labelCls}>সারসংক্ষেপের শ্রেণি</label>
+                <select
+                  className={`${inputCls} w-full`}
+                  value={monthlySummaryClass}
+                  onChange={(e) => setMonthlySummaryClass(e.target.value)}
+                >
+                  <option value="all">সব শ্রেণি</option>
+                  {CLASS_OPTIONS.map((c) => (
+                    <option key={c.value} value={c.value}>{c.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>সারসংক্ষেপের শাখা</label>
+                <select
+                  className={`${inputCls} w-full`}
+                  value={monthlySummarySection}
+                  onChange={(e) => setMonthlySummarySection(e.target.value)}
+                >
+                  <option value="all">সব শাখা</option>
+                  {SECTIONS.map((s) => (
+                    <option key={s} value={s}>শাখা {s}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            {!monthlySummaryFiltered.length ? (
+              <p className="mt-3 text-slate-600 dark:text-slate-300">
+                {monthlyAll.length
+                  ? "বেছে নেওয়া শ্রেণি-শাখার হাজিরা এই মাসে নেওয়া হয়নি।"
+                  : "এই মাসে এখনো কোনো শ্রেণির হাজিরা নেওয়া হয়নি।"}
+              </p>
             ) : (
               <>
                 <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -643,7 +746,9 @@ export default function AttendancePage() {
                         ? `${bn(Math.round((monthlyAllSplit.present.total / (monthlyAllSplit.present.total + monthlyAllSplit.absent.total)) * 100))}%`
                         : "—"}
                     </div>
-                    <div className="mt-1 text-sm text-slate-600 dark:text-slate-300">সব শ্রেণির উপস্থিতির হার</div>
+                    <div className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                      {monthlySummaryClass === "all" ? "সব শ্রেণির" : classDisplayLabel(monthlySummaryClass)} উপস্থিতির হার
+                    </div>
                   </div>
                 </div>
                 <div className="mt-5 overflow-x-auto rounded-2xl bg-white shadow ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
@@ -659,7 +764,7 @@ export default function AttendancePage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {monthlyByClass.map((g) => {
+                      {monthlyByClassFiltered.map((g) => {
                         const total = g.split.present.total + g.split.absent.total;
                         return (
                           <tr key={`${g.className}-${g.section}`} className="border-b border-slate-100 dark:border-slate-700">

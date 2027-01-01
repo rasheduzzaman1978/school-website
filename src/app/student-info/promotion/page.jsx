@@ -415,7 +415,9 @@ export default function PromotionPage() {
               setSubmitError("");
               setShowUndo(true);
             }}
-            className="rounded-xl border border-red-600 px-4 py-2.5 font-bold text-red-700 hover:bg-red-50 dark:text-red-400"
+            disabled={!history.some((log) => !log.undone)}
+            title={history.some((log) => !log.undone) ? "সর্বশেষ প্রমোশন বাতিল করুন" : "ফিরিয়ে আনার মতো কোনো প্রমোশন নেই"}
+            className="rounded-xl border border-red-600 px-4 py-2.5 font-bold text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40 dark:text-red-400"
           >
             সর্বশেষ প্রমোশন বাতিল করুন
           </button>

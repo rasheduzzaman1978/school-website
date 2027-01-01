@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
@@ -114,6 +116,9 @@ export default function ProfilePage() {
           {profile.name} · {ROLE_LABELS[profile.role] || profile.role}
           {profile.email ? ` · ${profile.email}` : ""}
         </p>
+        <Link href="/teacher-profile" className="mt-4 inline-block rounded-xl bg-amber-400 px-4 py-2 font-bold text-emerald-950 hover:bg-amber-300">
+          🧑‍🏫 {profile.role === "admin" ? "শিক্ষক তথ্য ব্যবস্থাপনা" : "আমার তথ্য ও রুটিন"}
+        </Link>
       </div>
 
       <form onSubmit={save} className="mt-8 rounded-2xl border-t-4 border-amber-400 bg-white p-5 shadow-md dark:bg-white/[0.04]">

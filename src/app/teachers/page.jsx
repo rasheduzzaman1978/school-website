@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Envelope } from "@gravity-ui/icons";
 import {
-  teachers,
+  teachers as seedTeachers,
   schoolInfo,
   buildPhoneLink,
   isValidEmail,
@@ -17,6 +17,14 @@ const normalizeName = (name) =>
 export default function TeachersPage() {
   // প্রোফাইলে আপলোড করা ছবি (নাম মিললে সেটাই দেখাবে)
   const [uploadedPhotos, setUploadedPhotos] = useState({});
+  // ডাটাবেজের হালনাগাদ তথ্য; না পেলে seed তালিকাই থাকবে
+  const [teachers, setTeachers] = useState(seedTeachers);
+  useEffect(() => {
+    fetch("/api/teachers", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((data) => { if (data?.teachers?.length) setTeachers(data.teachers); })
+      .catch(() => {});
+  }, []);
   useEffect(() => {
     fetch("/api/teacher-photos", { cache: "no-store" })
       .then((r) => r.json())

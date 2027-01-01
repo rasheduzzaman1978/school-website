@@ -15,7 +15,7 @@ import { toBengaliDigits, normalizeDigits } from "@/lib/studentId";
 import { formatDobBn } from "@/lib/bengaliDateWords";
 import { SCHOOL_BANNER } from "@/lib/schoolBanner";
 import { downloadElementAsPdf } from "@/lib/downloadPdf";
-import { monthWorkingDays, dayOffName } from "@/lib/holidays";
+import { monthWorkingDays, dayOffName, monthBreakdown, rangeBreakdown } from "@/lib/holidays";
 
 const SECTIONS = ["ক", "খ", "প্রযোজ্য নয়"];
 const sectionDisplay = (v) => (!v || v === "প্রযোজ্য নয়" ? "—" : v);
@@ -59,6 +59,9 @@ const genderSplit = (records, genderById) => {
   });
   return out;
 };
+const WEEKDAYS_BN = ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"];
+const weekdayBn = (iso) =>
+  WEEKDAYS_BN[new Date(`${iso}T00:00:00Z`).getUTCDay()] || "";
 const splitText = (b) =>
   `${bn(b.total)} জন (ছেলে ${bn(b.boy)}, মেয়ে ${bn(b.girl)}${b.unknown ? `, অন্যান্য ${bn(b.unknown)}` : ""})`;
 
@@ -66,7 +69,7 @@ export default function AttendancePage() {
   const currentYear = useCurrentAcademicYear();
   const [role, setRole] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [tab, setTab] = useState("take"); // take | summary | monthly
+  const [tab, setTab] = useState("take"); // take | summary | monthly | absence
   const [students, setStudents] = useState([]);
   const [date, setDate] = useState(todayDhaka());
   const [className, setClassName] = useState("প্রথম");
@@ -90,6 +93,17 @@ export default function AttendancePage() {
   const [summaryPage, setSummaryPage] = useState(1);
   const [summaryPageSize, setSummaryPageSize] = useState("10");
   const sheetRef = useRef(null);
+  const [schoolName, setSchoolName] = useState("গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়");
+  // শিক্ষার্থীর অনুপস্থিতি ট্যাব
+  const [absenceMode, setAbsenceMode] = useState("month"); // month | range
+  const [absenceFrom, setAbsenceFrom] = useState(todayDhaka().slice(0, 8) + "01");
+  const [absenceTo, setAbsenceTo] = useState(todayDhaka());
+  const [absenceRecords, setAbsenceRecords] = useState([]);
+  const [absenceStudentId, setAbsenceStudentId] = useState("");
+  const [absenceSearch, setAbsenceSearch] = useState("");
+  const [workingOverride, setWorkingOverride] = useState(null);
+  const [workingInput, setWorkingInput] = useState("");
+  const [workingSaving, setWorkingSaving] = useState(false);
 
   useEffect(() => {
     fetch("/api/me", { cache: "no-store" })
@@ -104,6 +118,13 @@ export default function AttendancePage() {
             (s) => !s.status || s.status === "active"
           );
           setStudents(list);
+          fetch("/api/school-settings", { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d) => {
+              const name = d?.settings?.name || d?.name || d?.data?.name;
+              if (name) setSchoolName(name);
+            })
+            .catch(() => {});
           // হাজিরা বর্তমান শিক্ষাবর্ষের (ডিফল্ট ২০২৬) শিক্ষার্থীদের
           setYear(null);
         } else if (r === "student") {
@@ -174,6 +195,54 @@ export default function AttendancePage() {
   useEffect(() => {
     if (tab === "monthly") loadMonthly();
   }, [tab, loadMonthly]);
+
+  const loadAbsence = useCallback(async () => {
+    const base = `class=${encodeURIComponent(className)}&section=${encodeURIComponent(section)}`;
+    const url =
+      absenceMode === "month"
+        ? `/api/attendance?month=${month}&${base}`
+        : `/api/attendance?from=${absenceFrom}&to=${absenceTo}&${base}`;
+    const res = await fetch(url, { cache: "no-store" });
+    const data = await res.json().catch(() => null);
+    setAbsenceRecords(data?.records || []);
+    if (absenceMode === "month") {
+      const r2 = await fetch(`/api/attendance?workingDaysMonth=${month}`, { cache: "no-store" });
+      const d2 = await r2.json().catch(() => null);
+      setWorkingOverride(d2?.workingDaysOverride ?? null);
+      setWorkingInput(
+        d2?.workingDaysOverride === null || d2?.workingDaysOverride === undefined
+          ? ""
+          : String(d2.workingDaysOverride)
+      );
+    }
+  }, [absenceMode, month, absenceFrom, absenceTo, className, section]);
+
+  useEffect(() => {
+    if (tab === "absence") loadAbsence();
+  }, [tab, loadAbsence]);
+
+  const saveWorkingOverride = async (clear = false) => {
+    setWorkingSaving(true);
+    try {
+      const res = await fetch("/api/attendance", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          month,
+          workingDays: clear ? null : normalizeDigits(workingInput).replace(/\D/g, ""),
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) throw new Error(data?.message || "সংরক্ষণ করা যায়নি।");
+      setWorkingOverride(data.workingDaysOverride ?? null);
+      if (clear) setWorkingInput("");
+      toastSuccess(data.message || "সংরক্ষিত হয়েছে।");
+    } catch (e) {
+      toastError(e.message);
+    } finally {
+      setWorkingSaving(false);
+    }
+  };
 
   const statusOf = (s) => statuses[String(s.studentId)] || "present";
   const absentStudents = classStudents.filter((s) => statusOf(s) === "absent");
@@ -266,6 +335,14 @@ export default function AttendancePage() {
             </div>
           ))}
         </div>
+        {m?.perfectAttendance && (
+          <div className="mt-6 rounded-2xl bg-gradient-to-r from-green-700 to-emerald-600 p-5 text-center text-white shadow">
+            <div className="text-3xl">🏆</div>
+            <p className="mt-2 text-lg font-bold">
+              অভিনন্দন! তুমি {MONTHS_BN[Number(mo) - 1]} মাসের সব কর্মদিবসে বিদ্যালয়ে উপস্থিত ছিলে।
+            </p>
+          </div>
+        )}
         {(!m || m.present + m.absent === 0) && (
           <p className="mt-6 text-slate-600 dark:text-slate-300">এই মাসে এখনো আপনার হাজিরা নেওয়া হয়নি।</p>
         )}
@@ -348,10 +425,60 @@ export default function AttendancePage() {
     }
   };
 
+  // শিক্ষার্থীর অনুপস্থিতি: মাস বা তারিখের পরিসর
+  const absenceBreakdown =
+    absenceMode === "month"
+      ? monthBreakdown(Number(my), Number(mmo))
+      : rangeBreakdown(absenceFrom, absenceTo);
+  const autoWorkingDays = absenceBreakdown.workingDays.length;
+  const elapsedWorkingDays = absenceBreakdown.workingDays.filter(
+    (d) => d <= todayDhaka()
+  ).length;
+  const effectiveWorkingDays =
+    absenceMode === "month" && workingOverride !== null
+      ? workingOverride
+      : Math.min(autoWorkingDays, elapsedWorkingDays || autoWorkingDays);
+  const absenceRows = classStudents.map((st) => {
+    let present = 0;
+    const absentDates = [];
+    absenceRecords.forEach((r) => {
+      const entry = (r.records || []).find(
+        (x) => String(x.studentId) === String(st.studentId)
+      );
+      if (!entry) return;
+      if (entry.status === "present") present += 1;
+      else absentDates.push(r.date);
+    });
+    absentDates.sort();
+    return {
+      student: st,
+      present,
+      absent: absentDates.length,
+      absentDates,
+      percent: effectiveWorkingDays
+        ? Math.round((present / effectiveWorkingDays) * 100)
+        : null,
+    };
+  });
+  const absenceFiltered = absenceRows.filter((r) => {
+    const q = absenceSearch.trim();
+    if (!q) return true;
+    return (
+      r.student.name.includes(q) ||
+      String(r.student.studentId).includes(normalizeDigits(q).replace(/\D/g, "")) ||
+      String(r.student.currentRoll) === normalizeDigits(q).replace(/\D/g, "")
+    );
+  });
+  const selectedAbsence =
+    absenceRows.find((r) => String(r.student.studentId) === absenceStudentId) ||
+    absenceFiltered[0] ||
+    null;
+
   const tabs = [
     ["take", "হাজিরা নিন"],
     ["summary", "দিনের সারসংক্ষেপ"],
     ["monthly", "মাসিক হাজিরা শীট"],
+    ["absence", "শিক্ষার্থীর অনুপস্থিতি"],
   ];
 
   return (
@@ -383,7 +510,7 @@ export default function AttendancePage() {
       </div>
 
       <div className="mt-5 grid grid-cols-2 gap-3 print:hidden sm:grid-cols-5">
-        {tab !== "monthly" ? (
+        {tab !== "monthly" && !(tab === "absence" && absenceMode === "month") ? (
           <div>
             <label className={labelCls}>তারিখ</label>
             <DateInput value={date} onChange={(e) => setDate(e.target.value)} className={`${inputCls} w-full`} />
@@ -568,7 +695,8 @@ export default function AttendancePage() {
                   <div className="mt-3 space-y-2">
                     {paginate(absentStudents, absentPage, absentPageSize).paged.map((s) => {
                       const mobile = guardianMobile(s);
-                      const msg = `আসসালামু আলাইকুম। গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয় থেকে জানানো যাচ্ছে, আপনার সন্তান ${s.name} (${classDisplayLabel(className)}, শাখা ${sectionDisplay(section)}, রোল ${bn(s.currentRoll)}) আজ ${formatDobBn(date)} তারিখে বিদ্যালয়ে অনুপস্থিত। অনুগ্রহ করে কারণ জানাবেন।`;
+                      const childWord = genderKey(s.gender) === "boy" ? "ছেলে" : genderKey(s.gender) === "girl" ? "মেয়ে" : "সন্তান";
+                      const msg = `সম্মানিত অভিভাবক, আপনার ${childWord} ${s.name} আজ ${formatDobBn(date)} তারিখ ${weekdayBn(date)} বিদ্যালয়ে আসেনি। নিয়মিত বিদ্যালয়ে আসা একজন শিক্ষার্থীর জন্য অপরিহার্য। ধন্যবাদান্তে- প্রধান শিক্ষক, ${schoolName}।`;
                       return (
                         <div key={s.studentId} className="flex flex-wrap items-center gap-3 rounded-2xl bg-white p-3 shadow ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
                           <div className="min-w-40 flex-1">
@@ -838,6 +966,172 @@ export default function AttendancePage() {
               </div>
             )}
           </div>
+        </div>
+      )}
+      {tab === "absence" && (
+        <div className="mt-6">
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            {[["month", "মাস অনুযায়ী"], ["range", "তারিখ থেকে তারিখ"]].map(([key, label]) => (
+              <button
+                key={key}
+                onClick={() => setAbsenceMode(key)}
+                className={`rounded-xl px-4 py-2 font-semibold ${absenceMode === key ? "bg-green-700 text-white" : "bg-white text-slate-700 ring-1 ring-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-600"}`}
+              >
+                {label}
+              </button>
+            ))}
+            {absenceMode === "range" && (
+              <>
+                <div>
+                  <label className={labelCls}>শুরুর তারিখ</label>
+                  <DateInput value={absenceFrom} onChange={(e) => setAbsenceFrom(e.target.value)} className={inputCls} />
+                </div>
+                <div>
+                  <label className={labelCls}>শেষ তারিখ</label>
+                  <DateInput value={absenceTo} onChange={(e) => setAbsenceTo(e.target.value)} className={inputCls} />
+                </div>
+              </>
+            )}
+            <div className="min-w-52 flex-1">
+              <label className={labelCls}>শিক্ষার্থী খুঁজুন (নাম / আইডি / রোল)</label>
+              <input
+                className={`${inputCls} w-full`}
+                value={absenceSearch}
+                onChange={(e) => setAbsenceSearch(e.target.value)}
+                placeholder="যেমন: নাম বা ২৬১"
+              />
+            </div>
+          </div>
+
+          <h2 className="mt-5 text-lg font-bold">
+            {absenceMode === "month"
+              ? `${MONTHS_BN[Number(mmo) - 1]} ${bn(my)}`
+              : `${formatDobBn(absenceFrom)} থেকে ${formatDobBn(absenceTo)}`}
+            {" "}— {classDisplayLabel(className)}, শাখা {sectionDisplay(section)}
+          </h2>
+
+          <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-5">
+            {[
+              ["মোট দিন", absenceBreakdown.totalDays],
+              ["শুক্র ও শনিবার", absenceBreakdown.weeklyHolidays.length],
+              ["ছুটির তালিকার ছুটি", absenceBreakdown.listHolidays.length],
+              ["কর্মদিবস (অটো)", autoWorkingDays],
+              ["কর্মদিবস (হিসাবে ধরা)", effectiveWorkingDays],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-2xl bg-white p-4 text-center shadow ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+                <div className="text-2xl font-bold text-green-700 dark:text-green-400">{bn(value)} দিন</div>
+                <div className="mt-1 text-sm text-slate-600 dark:text-slate-300">{label}</div>
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+            কর্মদিবস = মোট দিন − শুক্র ও শনিবার − ছুটির তালিকার ছুটি (শুক্র-শনিতে ছুটি পড়লে দ্বৈত গণনা হয় না)।
+            {elapsedWorkingDays < autoWorkingDays
+              ? ` চলতি সময়ে আজ পর্যন্ত কর্মদিবস ${bn(elapsedWorkingDays)} দিন, শতকরা হার সেই অনুযায়ী।`
+              : ""}
+          </p>
+          {absenceBreakdown.listHolidays.length > 0 && (
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+              ছুটির তালিকার ছুটি: {absenceBreakdown.listHolidays.map((h) => `${formatDobBn(h.date)} (${h.name})`).join(", ")}
+            </p>
+          )}
+
+          {absenceMode === "month" && (
+            <div className="mt-4 flex flex-wrap items-end gap-3 rounded-2xl bg-white p-4 shadow ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700 print:hidden">
+              <div>
+                <label className={labelCls}>কর্মদিবসের সংখ্যা নিজে বসান (ঐচ্ছিক)</label>
+                <input
+                  className={`${inputCls} w-40`}
+                  value={workingInput}
+                  onChange={(e) => setWorkingInput(normalizeDigits(e.target.value).replace(/\D/g, "").slice(0, 2))}
+                  placeholder={`অটো: ${bn(autoWorkingDays)}`}
+                  inputMode="numeric"
+                />
+              </div>
+              <button onClick={() => saveWorkingOverride(false)} disabled={workingSaving || !workingInput} className="inline-flex items-center gap-2 rounded-xl bg-green-700 px-5 py-2 font-semibold text-white disabled:opacity-60">
+                {workingSaving && <ButtonSpinner />} সংরক্ষণ করুন
+              </button>
+              {workingOverride !== null && (
+                <button onClick={() => saveWorkingOverride(true)} disabled={workingSaving} className="rounded-xl bg-white px-4 py-2 font-semibold ring-1 ring-slate-300 dark:bg-slate-800 dark:ring-slate-600">
+                  অটো হিসাবে ফিরুন
+                </button>
+              )}
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                {workingOverride !== null
+                  ? `এই মাসে কর্মদিবস ${bn(workingOverride)} দিন বসানো আছে।`
+                  : "খালি রাখলে অটো হিসাব চলবে। বসালে এই মাসের জন্য সংরক্ষিত থাকবে।"}
+              </p>
+            </div>
+          )}
+
+          {!classStudents.length ? (
+            <p className="mt-6 text-slate-600 dark:text-slate-300">এই শ্রেণি-শাখা ও শিক্ষাবর্ষে শিক্ষার্থী পাওয়া যায়নি।</p>
+          ) : (
+            <>
+              <div className="mt-5 overflow-x-auto rounded-2xl bg-white shadow ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="border-b border-slate-200 dark:border-slate-700">
+                      <th className="px-4 py-3">রোল</th>
+                      <th className="px-4 py-3">নাম</th>
+                      <th className="px-4 py-3">উপস্থিত (দিন)</th>
+                      <th className="px-4 py-3">অনুপস্থিত (দিন)</th>
+                      <th className="px-4 py-3">উপস্থিতির হার</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {absenceFiltered.map((r) => (
+                      <tr
+                        key={r.student.studentId}
+                        onClick={() => setAbsenceStudentId(String(r.student.studentId))}
+                        className={`cursor-pointer border-b border-slate-100 dark:border-slate-700 ${selectedAbsence && String(selectedAbsence.student.studentId) === String(r.student.studentId) ? "bg-green-50 dark:bg-green-950/40" : ""}`}
+                      >
+                        <td className="px-4 py-2.5">{bn(r.student.currentRoll)}</td>
+                        <td className="px-4 py-2.5 font-medium">
+                          {r.student.name}
+                          {r.absent === 0 && effectiveWorkingDays > 0 && r.present >= effectiveWorkingDays && (
+                            <span className="ml-2 rounded-full bg-green-100 px-2 py-0.5 text-xs font-bold text-green-800 dark:bg-green-950 dark:text-green-300">🏆 সব দিন উপস্থিত</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-2.5">{bn(r.present)}</td>
+                        <td className="px-4 py-2.5 font-semibold text-red-600">{bn(r.absent)}</td>
+                        <td className="px-4 py-2.5">{r.percent === null ? "—" : `${bn(r.percent)}%`}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              {!absenceRecords.length && (
+                <p className="mt-3 text-slate-600 dark:text-slate-300">এই সময়ে এই শ্রেণি-শাখার হাজিরা এখনো নেওয়া হয়নি।</p>
+              )}
+              {selectedAbsence && (
+                <div className="mt-5 rounded-2xl bg-white p-4 shadow ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+                  <h3 className="text-lg font-bold">
+                    {selectedAbsence.student.name} (রোল {bn(selectedAbsence.student.currentRoll)}, আইডি {bn(selectedAbsence.student.studentId)})
+                  </h3>
+                  <p className="mt-1 text-slate-700 dark:text-slate-200">
+                    উপস্থিত {bn(selectedAbsence.present)} দিন · অনুপস্থিত {bn(selectedAbsence.absent)} দিন · কর্মদিবস {bn(effectiveWorkingDays)} দিন · উপস্থিতির হার {selectedAbsence.percent === null ? "—" : `${bn(selectedAbsence.percent)}%`}
+                  </p>
+                  {selectedAbsence.absent === 0 && effectiveWorkingDays > 0 && selectedAbsence.present >= effectiveWorkingDays && (
+                    <p className="mt-3 rounded-xl bg-green-50 px-4 py-3 font-bold text-green-800 ring-1 ring-green-200 dark:bg-green-950/40 dark:text-green-300 dark:ring-green-800">
+                      🏆 অভিনন্দন! {selectedAbsence.student.name} {absenceMode === "month" ? `${MONTHS_BN[Number(mmo) - 1]} মাসের` : "এই সময়ের"} সব কর্মদিবসে বিদ্যালয়ে উপস্থিত ছিল।
+                    </p>
+                  )}
+                  {selectedAbsence.absentDates.length ? (
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {selectedAbsence.absentDates.map((d) => (
+                        <span key={d} className="rounded-xl bg-red-50 px-3 py-1.5 font-semibold text-red-700 ring-1 ring-red-200 dark:bg-red-950/40 dark:text-red-300 dark:ring-red-800">
+                          {formatDobBn(d)} ({weekdayBn(d)})
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-3 font-semibold text-green-700 dark:text-green-400">এই সময়ে কোনো দিন অনুপস্থিত নেই।</p>
+                  )}
+                </div>
+              )}
+            </>
+          )}
         </div>
       )}
     </div>

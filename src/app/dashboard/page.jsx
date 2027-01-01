@@ -43,6 +43,7 @@ export default function DashboardPage() {
   const [counts, setCounts] = useState({});
   const [online, setOnline] = useState(null);
   const [student, setStudent] = useState(null);
+  const [myAttendance, setMyAttendance] = useState(null);
   const [pinForm, setPinForm] = useState({ currentPin: "", newPin: "", confirmPin: "" });
   const [pwForm, setPwForm] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
 
@@ -86,6 +87,8 @@ export default function DashboardPage() {
       if (data.role === "student") {
         const sres = await fetch("/api/student/me", { cache: "no-store" });
         if (sres.ok) setStudent(await sres.json());
+        const ares = await fetch("/api/attendance", { cache: "no-store" });
+        if (ares.ok) setMyAttendance(await ares.json().catch(() => null));
       }
     })();
   }, [router, currentYear]);
@@ -293,6 +296,14 @@ export default function DashboardPage() {
             <Card title="পরীক্ষার সূচি" desc="পরীক্ষার সময়সূচি" href="/exam-routine" />
             <Card title="ছুটির তালিকা" desc="২০২৭ সালের ছুটি" href="/holidays" />
           </div>
+          {myAttendance?.perfectAttendance && (
+            <div className="mt-6 rounded-2xl bg-gradient-to-r from-green-700 to-emerald-600 p-5 text-center text-white shadow">
+              <div className="text-3xl">🏆</div>
+              <p className="mt-2 text-lg font-bold">
+                অভিনন্দন! তুমি {["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"][Number((myAttendance.month || "").slice(5, 7)) - 1] || ""} মাসের সব কর্মদিবসে বিদ্যালয়ে উপস্থিত ছিলে।
+              </p>
+            </div>
+          )}
           {student?.publishNotices?.length > 0 && (
             <div className="grid gap-2">
               {student.publishNotices.map((notice) => (

@@ -7,6 +7,8 @@ import { SCHOOL_BANNER } from "@/lib/schoolBanner";
 import { authClient } from "@/lib/auth-client";
 import { isAdmin } from "@/lib/roles";
 import StudentExcelTools from "@/components/StudentExcelTools";
+import AuditHistoryModal from "@/components/AuditHistoryModal";
+import { lastUpdatedText } from "@/lib/audit";
 import { PageLoader, Spinner, ButtonSpinner } from "@/components/Loader";
 import { toastSuccess, toastError } from "@/lib/toast";
 import {
@@ -518,6 +520,7 @@ export default function StudentInfoPage() {
   const [promoteForm, setPromoteForm] = useState(null);
   const [promoteError, setPromoteError] = useState("");
   const [photoView, setPhotoView] = useState(null);
+  const [showAudit, setShowAudit] = useState(false);
   const studentsRef = useRef([]);
   studentsRef.current = students;
   const addIdInputRef = useRef(null);
@@ -977,6 +980,9 @@ export default function StudentInfoPage() {
         </div>
         <div className="flex gap-2">
           {isAdmin(user) && (
+          <button onClick={() => setShowAudit(true)} className="rounded-xl border border-green-700 px-4 py-2.5 font-bold text-green-700 hover:bg-green-50 dark:text-green-400">🕘 হালনাগাদের ইতিহাস</button>
+          )}
+          {isAdmin(user) && (
           <Link
             href="/student-info/promotion"
             className="rounded-xl border border-green-700 px-4 py-2.5 font-bold text-green-700 hover:bg-green-50 dark:text-green-400"
@@ -1335,9 +1341,10 @@ export default function StudentInfoPage() {
             >
               ✕
             </button>
-            <h2 className="mb-4 pr-10 text-lg font-bold">
+            <h2 className="mb-1 pr-10 text-lg font-bold">
               তথ্য সম্পাদনা: {editing.name}
             </h2>
+            <p className="mb-4 text-sm text-slate-500">{lastUpdatedText(editing) || "শেষ হালনাগাদের তথ্য এখনো নেই (এখন থেকে প্রতিটি হালনাগাদে নাম, তারিখ ও সময় থাকবে)।"}</p>
             <StudentFields form={editForm} setForm={setEditForm} idReadOnly />
             {editError && (
               <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 font-semibold text-red-700 dark:bg-red-900/30 dark:text-red-200">
@@ -1363,6 +1370,8 @@ export default function StudentInfoPage() {
           </form>
         </div>
       )}
+
+      {showAudit && <AuditHistoryModal onClose={() => setShowAudit(false)} />}
 
       {photoView && (
         <div

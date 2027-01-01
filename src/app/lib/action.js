@@ -15,9 +15,13 @@ const checkRole = async (roles) => {
   if (!session?.user || !roles.includes(role)) {
     throw new Error("এই কাজের অনুমতি আপনার নেই। আগে লগইন করুন।");
   }
+  return { user: session.user, role };
 };
-const backendHeaders = () => ({
+const backendHeaders = (actor) => ({
   "Content-Type": "application/json",
+  ...(actor?.user?.name ? { "x-actor-name": encodeURIComponent(actor.user.name) } : {}),
+  ...(actor?.role ? { "x-actor-role": encodeURIComponent(actor.role) } : {}),
+  ...(actor?.user?.id ? { "x-actor-id": encodeURIComponent(String(actor.user.id)) } : {}),
   ...(process.env.ADMIN_API_KEY
     ? { "x-admin-key": process.env.ADMIN_API_KEY }
     : {}),
@@ -129,14 +133,14 @@ const getResponse = async (res) => {
 
 export const addResult = async (formData) => {
   try {
-    await checkRole(["admin", "teacher"]);
+    const actor = await checkRole(["admin", "teacher"]);
     const newResult = formToResult(formData);
 
     const res = await fetch(
       `${API_URL}/results`,
       {
         method: "POST",
-        headers: backendHeaders(),
+        headers: backendHeaders(actor),
         cache: "no-store",
         body: JSON.stringify(newResult),
       }
@@ -176,14 +180,14 @@ export const updateResult = async (
   formData
 ) => {
   try {
-    await checkRole(["admin", "teacher"]);
+    const actor = await checkRole(["admin", "teacher"]);
     const updatedResult = formToResult(formData);
 
     const res = await fetch(
       `${API_URL}/results/${resultId}`,
       {
         method: "PATCH",
-        headers: backendHeaders(),
+        headers: backendHeaders(actor),
         cache: "no-store",
         body: JSON.stringify(updatedResult),
       }
@@ -223,12 +227,12 @@ export const updateResult = async (
 
 export const deleteResult = async (resultId) => {
   try {
-    await checkRole(["admin"]);
+    const actor = await checkRole(["admin"]);
     const res = await fetch(
       `${API_URL}/results/${resultId}`,
       {
         method: "DELETE",
-        headers: backendHeaders(),
+        headers: backendHeaders(actor),
         cache: "no-store",
       }
     );

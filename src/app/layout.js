@@ -28,12 +28,15 @@ const notoSansBengali = Noto_Sans_Bengali({
 });
 
 export const metadata = {
-  title: "Goyhatta MGPS",
+  title: {
+    default: "হোম | গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়",
+    template: "%s | গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়",
+  },
   description: "গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়",
   icons: {
-    icon: "/school-logo.jpg",
-    shortcut: "/school-logo.jpg",
-    apple: "/school-logo.jpg",
+    icon: "/icon.svg",
+    shortcut: "/icon.svg",
+    apple: "/icon.svg",
   },
 };
 

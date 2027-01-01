@@ -38,6 +38,28 @@ const extractStudents = (data) => {
 const studentYear = (s) => Number(s.academicYear ?? s.year ?? 2026);
 const guardianMobile = (s) =>
   normalizeDigits(s?.motherMobile || s?.fatherMobile || "").replace(/\D/g, "");
+// লিঙ্গ: student-info-তে ছেলে/মেয়ে (কোথাও ছাত্র/ছাত্রী) হিসেবে থাকে
+const genderKey = (g) => {
+  const v = String(g || "").trim().toLowerCase();
+  if (["ছেলে", "ছাত্র", "male", "boy", "m"].includes(v)) return "boy";
+  if (["মেয়ে", "মেয়ে", "ছাত্রী", "female", "girl", "f"].includes(v)) return "girl";
+  return "unknown";
+};
+// রেকর্ডের তালিকা থেকে উপস্থিত/অনুপস্থিতের ছেলে-মেয়ে ভাগ
+const genderSplit = (records, genderById) => {
+  const out = {
+    present: { total: 0, boy: 0, girl: 0, unknown: 0 },
+    absent: { total: 0, boy: 0, girl: 0, unknown: 0 },
+  };
+  (records || []).forEach((r) => {
+    const bucket = r.status === "absent" ? out.absent : out.present;
+    bucket.total += 1;
+    bucket[genderById.get(String(r.studentId)) || "unknown"] += 1;
+  });
+  return out;
+};
+const splitText = (b) =>
+  `${bn(b.total)} জন (ছেলে ${bn(b.boy)}, মেয়ে ${bn(b.girl)}${b.unknown ? `, অন্যান্য ${bn(b.unknown)}` : ""})`;
 
 export default function AttendancePage() {
   const currentYear = useCurrentAcademicYear();
@@ -56,6 +78,7 @@ export default function AttendancePage() {
   const [summary, setSummary] = useState([]);
   const [month, setMonth] = useState(todayDhaka().slice(0, 7));
   const [monthly, setMonthly] = useState([]);
+  const [monthlyAll, setMonthlyAll] = useState([]);
   const [mySummary, setMySummary] = useState(null);
   const [absentPage, setAbsentPage] = useState(1);
   const [absentPageSize, setAbsentPageSize] = useState("10");
@@ -138,6 +161,9 @@ export default function AttendancePage() {
     );
     const data = await res.json().catch(() => null);
     setMonthly(data?.records || []);
+    const resAll = await fetch(`/api/attendance?month=${month}`, { cache: "no-store" });
+    const dataAll = await resAll.json().catch(() => null);
+    setMonthlyAll(dataAll?.records || []);
   }, [month, className, section]);
 
   useEffect(() => {
@@ -180,6 +206,26 @@ export default function AttendancePage() {
     }
   };
 
+  const genderById = useMemo(() => {
+    const map = new Map();
+    students.forEach((s) => map.set(String(s.studentId), genderKey(s.gender)));
+    return map;
+  }, [students]);
+  // মাসের সারসংক্ষেপ: শ্রেণি-শাখাভিত্তিক ও সব শ্রেণি মিলে ছেলে-মেয়ে ভাগসহ
+  const monthlyByClass = useMemo(() => {
+    const groups = new Map();
+    monthlyAll.forEach((r) => {
+      const key = `${r.className}|${r.section}`;
+      if (!groups.has(key))
+        groups.set(key, { className: r.className, section: r.section, records: [], days: 0 });
+      const g = groups.get(key);
+      g.records.push(...(r.records || []));
+      g.days += 1;
+    });
+    return [...groups.values()]
+      .map((g) => ({ ...g, split: genderSplit(g.records, genderById) }))
+      .sort((a, b) => String(a.className).localeCompare(String(b.className), "bn") || String(a.section).localeCompare(String(b.section), "bn"));
+  }, [monthlyAll, genderById]);
   if (loading) return <PageLoader />;
 
   if (!role) {
@@ -230,13 +276,14 @@ export default function AttendancePage() {
     );
   }
 
-  const summaryTotals = summary.reduce(
-    (acc, r) => ({
-      present: acc.present + (r.presentCount || 0),
-      absent: acc.absent + (r.absentCount || 0),
-    }),
-    { present: 0, absent: 0 }
+  const summarySplit = genderSplit(
+    summary.flatMap((r) => r.records || []),
+    genderById
   );
+  const summaryTotals = {
+    present: summarySplit.present.total,
+    absent: summarySplit.absent.total,
+  };
   const summaryTotal = summaryTotals.present + summaryTotals.absent;
 
   // মাসিক শীটের হিসাব: কর্মদিবস = শুক্র-শনি ও ছুটির তালিকার ছুটি বাদে
@@ -257,6 +304,14 @@ export default function AttendancePage() {
     const workingDays = monthlyDates.length;
     return { student: s, marks, present, absent, percent: workingDays ? Math.round((present / workingDays) * 100) : null };
   });
+  const monthlyAllSplit = genderSplit(
+    monthlyAll.flatMap((r) => r.records || []),
+    genderById
+  );
+  const monthlyClassSplit = genderSplit(
+    monthly.flatMap((r) => r.records || []),
+    genderById
+  );
   const downloadSheet = async () => {
     try {
       await downloadElementAsPdf(sheetRef.current, {
@@ -502,14 +557,15 @@ export default function AttendancePage() {
             <>
               <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
                 {[
-                  ["মোট শিক্ষার্থী", summaryTotal],
-                  ["উপস্থিত", summaryTotals.present],
-                  ["অনুপস্থিত", summaryTotals.absent],
-                  ["উপস্থিতির হার", summaryTotal ? `${bn(Math.round((summaryTotals.present / summaryTotal) * 100))}%` : "—"],
-                ].map(([label, value]) => (
+                  ["মোট শিক্ষার্থী", summaryTotal, `ছেলে ${bn(summarySplit.present.boy + summarySplit.absent.boy)}, মেয়ে ${bn(summarySplit.present.girl + summarySplit.absent.girl)}`],
+                  ["উপস্থিত", summaryTotals.present, `ছেলে ${bn(summarySplit.present.boy)}, মেয়ে ${bn(summarySplit.present.girl)}`],
+                  ["অনুপস্থিত", summaryTotals.absent, `ছেলে ${bn(summarySplit.absent.boy)}, মেয়ে ${bn(summarySplit.absent.girl)}`],
+                  ["উপস্থিতির হার", summaryTotal ? `${bn(Math.round((summaryTotals.present / summaryTotal) * 100))}%` : "—", ""],
+                ].map(([label, value, sub]) => (
                   <div key={label} className="rounded-2xl bg-white p-4 text-center shadow ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
-                    <div className="text-2xl font-bold text-green-700 dark:text-green-400">{typeof value === "number" ? bn(value) : value}</div>
+                    <div className="text-2xl font-bold text-green-700 dark:text-green-400">{typeof value === "number" ? bn(value) : value}{typeof value === "number" ? " জন" : ""}</div>
                     <div className="mt-1 text-sm text-slate-600 dark:text-slate-300">{label}</div>
+                    {sub && <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{sub}</div>}
                   </div>
                 ))}
               </div>
@@ -529,15 +585,16 @@ export default function AttendancePage() {
                   <tbody>
                     {paginate(summary.slice().sort((a, b) => String(a.className).localeCompare(String(b.className), "bn")), summaryPage, summaryPageSize).paged
                       .map((r) => {
-                        const total = (r.presentCount || 0) + (r.absentCount || 0);
+                        const split = genderSplit(r.records || [], genderById);
+                        const total = split.present.total + split.absent.total;
                         return (
                           <tr key={r._id} className="border-b border-slate-100 dark:border-slate-700">
                             <td className="px-4 py-2.5">{classDisplayLabel(r.className)}</td>
                             <td className="px-4 py-2.5">{r.section}</td>
                             <td className="px-4 py-2.5">{bn(total)}</td>
-                            <td className="px-4 py-2.5">{bn(r.presentCount)}</td>
-                            <td className="px-4 py-2.5 font-semibold text-red-600">{bn(r.absentCount)}</td>
-                            <td className="px-4 py-2.5">{total ? `${bn(Math.round(((r.presentCount || 0) / total) * 100))}%` : "—"}</td>
+                            <td className="px-4 py-2.5">{splitText(split.present)}</td>
+                            <td className="px-4 py-2.5 font-semibold text-red-600">{splitText(split.absent)}</td>
+                            <td className="px-4 py-2.5">{total ? `${bn(Math.round((split.present.total / total) * 100))}%` : "—"}</td>
                             <td className="px-4 py-2.5">{r.takenByName || "—"}</td>
                           </tr>
                         );
@@ -561,6 +618,66 @@ export default function AttendancePage() {
               ⬇️ PDF ডাউনলোড
             </button>
           </div>
+          <div className="mt-5 print:hidden">
+            <h2 className="text-lg font-bold">
+              {MONTHS_BN[Number(mmo) - 1]} {bn(my)} মাসের সারসংক্ষেপ (সব শ্রেণি)
+            </h2>
+            {!monthlyAll.length ? (
+              <p className="mt-3 text-slate-600 dark:text-slate-300">এই মাসে এখনো কোনো শ্রেণির হাজিরা নেওয়া হয়নি।</p>
+            ) : (
+              <>
+                <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                  {[
+                    ["মোট উপস্থিত (শিক্ষার্থী-দিন)", monthlyAllSplit.present],
+                    ["মোট অনুপস্থিত (শিক্ষার্থী-দিন)", monthlyAllSplit.absent],
+                  ].map(([label, b]) => (
+                    <div key={label} className="rounded-2xl bg-white p-4 text-center shadow ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+                      <div className="text-2xl font-bold text-green-700 dark:text-green-400">{bn(b.total)} জন</div>
+                      <div className="mt-1 text-sm text-slate-600 dark:text-slate-300">{label}</div>
+                      <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">ছেলে {bn(b.boy)}, মেয়ে {bn(b.girl)}{b.unknown ? `, অন্যান্য ${bn(b.unknown)}` : ""}</div>
+                    </div>
+                  ))}
+                  <div className="rounded-2xl bg-white p-4 text-center shadow ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+                    <div className="text-2xl font-bold text-green-700 dark:text-green-400">
+                      {monthlyAllSplit.present.total + monthlyAllSplit.absent.total
+                        ? `${bn(Math.round((monthlyAllSplit.present.total / (monthlyAllSplit.present.total + monthlyAllSplit.absent.total)) * 100))}%`
+                        : "—"}
+                    </div>
+                    <div className="mt-1 text-sm text-slate-600 dark:text-slate-300">সব শ্রেণির উপস্থিতির হার</div>
+                  </div>
+                </div>
+                <div className="mt-5 overflow-x-auto rounded-2xl bg-white shadow ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+                  <table className="w-full text-left">
+                    <thead>
+                      <tr className="border-b border-slate-200 dark:border-slate-700">
+                        <th className="px-4 py-3">শ্রেণি</th>
+                        <th className="px-4 py-3">শাখা</th>
+                        <th className="px-4 py-3">হাজিরা নেওয়া দিন</th>
+                        <th className="px-4 py-3">উপস্থিত (মোট)</th>
+                        <th className="px-4 py-3">অনুপস্থিত (মোট)</th>
+                        <th className="px-4 py-3">হার</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {monthlyByClass.map((g) => {
+                        const total = g.split.present.total + g.split.absent.total;
+                        return (
+                          <tr key={`${g.className}-${g.section}`} className="border-b border-slate-100 dark:border-slate-700">
+                            <td className="px-4 py-2.5">{classDisplayLabel(g.className)}</td>
+                            <td className="px-4 py-2.5">{g.section}</td>
+                            <td className="px-4 py-2.5">{bn(g.days)} দিন</td>
+                            <td className="px-4 py-2.5">{splitText(g.split.present)}</td>
+                            <td className="px-4 py-2.5 font-semibold text-red-600">{splitText(g.split.absent)}</td>
+                            <td className="px-4 py-2.5">{total ? `${bn(Math.round((g.split.present.total / total) * 100))}%` : "—"}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </div>
           <div ref={sheetRef} className="attendance-print-area mt-4 rounded-2xl bg-white p-4 text-slate-900 shadow ring-1 ring-slate-200">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={SCHOOL_BANNER} alt="বিদ্যালয়ের ব্যানার" className="mx-auto w-full max-w-3xl bg-white" />
@@ -570,6 +687,11 @@ export default function AttendancePage() {
             <p className="text-center text-sm">
               {classDisplayLabel(className)}, শাখা {section} · শিক্ষাবর্ষ {bn(effectiveYear)} · কর্মদিবস {bn(monthlyDates.length)} দিন (শুক্র-শনি ও ছুটির তালিকার ছুটি বাদে)
             </p>
+            {monthly.length > 0 && (
+              <p className="text-center text-sm">
+                মাসে মোট উপস্থিত {splitText(monthlyClassSplit.present)} · অনুপস্থিত {splitText(monthlyClassSplit.absent)}
+              </p>
+            )}
             {!monthly.length ? (
               <p className="mt-6 text-center text-slate-600">
                 এই মাসে এই শ্রেণি-শাখার হাজিরা এখনো নেওয়া হয়নি।

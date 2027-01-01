@@ -484,11 +484,12 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
           ) : (
             <>
               <h3 className="mt-5 text-xl font-extrabold text-slate-900 dark:text-white">
-                কোনো ফলাফল পাওয়া যায়নি
+                {effectiveYear === "সব শিক্ষাবর্ষ"
+                  ? "কোনো ফলাফল পাওয়া যায়নি"
+                  : `${toBengaliNumber(effectiveYear)} শিক্ষাবর্ষে ${selectedExam === "সব পরীক্ষা" ? "" : `${selectedExam} পরীক্ষার `}কোনো ফলাফল এখনো প্রকাশিত হয়নি।`}
               </h3>
               <p className="mx-auto mt-2 max-w-md text-slate-600 dark:text-slate-300">
-                খোঁজার তথ্য বা ফিল্টার বদলে আবার চেষ্টা করুন। নতুন ফলাফল যোগ
-                করতে ওপরের “ফলাফল যোগ করুন” বোতাম ব্যবহার করুন।
+                অন্য শিক্ষাবর্ষ বা ফিল্টার বদলে আবার চেষ্টা করুন।
               </p>
             </>
           )}

@@ -27,13 +27,30 @@ const inputCls =
   "rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-slate-900 outline-none focus:border-green-600 dark:border-slate-600 dark:bg-slate-800 dark:text-white";
 
 // ডিফল্ট প্রস্তাবনা: পরের শ্রেণি (পঞ্চম → উত্তীর্ণ), একই শাখা,
-// নতুন শ্রেণি+শাখায় আগের রোলের ক্রমে নতুন রোল ১,২,৩…
-function buildRows(students) {
+// নতুন শ্রেণি+শাখায় ফাঁকা রোলের ক্রমে নতুন রোল।
+// ইতিমধ্যে নতুন শিক্ষাবর্ষে থাকা শিক্ষার্থী বাদ (আবার প্রমোশন নয়),
+// তাদের রোল দখল করা ধরা হয়।
+function buildRows(students, toYearNum) {
+  const occupied = new Set();
+  let alreadyCount = 0;
+  students.forEach((st) => {
+    if (Number(st.academicYear) >= toYearNum) {
+      if ((st.status || "active") === "active") alreadyCount += 1;
+      if ((st.status || "active") === "active" && st.currentRoll != null)
+        occupied.add(
+          `${classLabel(st.currentClass)}|${st.currentSection}|${Number(st.currentRoll)}`
+        );
+    }
+  });
   const active = sortStudents(
-    students.filter((s) => (s.status || "active") === "active")
+    students.filter(
+      (st) =>
+        (st.status || "active") === "active" &&
+        !(Number(st.academicYear) >= toYearNum)
+    )
   );
   const counters = {};
-  return active.map((student) => {
+  const rows = active.map((student) => {
     const idx = classIndex(student.currentClass);
     if (idx >= CLASSES.length - 1) {
       return {
@@ -49,22 +66,44 @@ function buildRows(students) {
       ? student.currentSection
       : "ক";
     const key = `${newClass}|${newSection}`;
-    counters[key] = (counters[key] || 0) + 1;
+    let roll = (counters[key] || 0) + 1;
+    while (occupied.has(`${key}|${roll}`)) roll += 1;
+    counters[key] = roll;
     return {
       student,
       newClass,
       newSection,
-      newRoll: toBengaliDigits(counters[key]),
+      newRoll: toBengaliDigits(roll),
       status: "active",
     };
   });
+  return { rows, alreadyCount, occupied };
 }
+
+const MODES = [
+  { value: "all", label: "সব শ্রেণি একসঙ্গে" },
+  { value: "class", label: "শ্রেণিভিত্তিক" },
+  { value: "section", label: "শাখাভিত্তিক" },
+];
+const MODE_LABELS = {
+  all: "সব শ্রেণি একসঙ্গে",
+  class: "শ্রেণিভিত্তিক",
+  section: "শাখাভিত্তিক",
+  single: "একজন একজন করে",
+};
 
 export default function PromotionPage() {
   const { data: session, isPending } = authClient.useSession();
   const user = session?.user;
 
   const [rows, setRows] = useState([]);
+  const [allStudents, setAllStudents] = useState([]);
+  const [alreadyCount, setAlreadyCount] = useState(0);
+  const [occupied, setOccupied] = useState(new Set());
+  const [mode, setMode] = useState("all");
+  const [scopeClass, setScopeClass] = useState("");
+  const [scopeSection, setScopeSection] = useState("ক");
+  const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [notice, setNotice] = useState("");
@@ -96,44 +135,11 @@ export default function PromotionPage() {
         return;
       }
       const students = extractStudents(data);
-      let nextRows = buildRows(students);
-
-      // সার্ভারের প্রস্তাবনা (preview) পাওয়া গেলে সেটি বসানো হবে;
-      // না পাওয়া গেলে উপরের ডিফল্ট প্রস্তাবনাই থাকবে।
+      setAllStudents(students);
       try {
-        const preview = await apiFetch(
-          `/promote/preview?toYear=${new Date().getFullYear() + 1}`
-        );
-        if (preview.ok) {
-          const proposals = extractStudents(preview.data);
-          const byId = new Map(
-            proposals.map((p) => [p.studentId, p])
-          );
-          if (byId.size > 0) {
-            nextRows = nextRows.map((row) => {
-              const p = byId.get(row.student.studentId);
-              // প্রাক-প্রাথমিক শ্রেণি সার্ভার চেনে না (warning দেয়);
-              // তখন উপরের ডিফল্ট প্রস্তাবনাই (৪+→৫+→প্রথম) থাকবে
-              if (!p || p.warning) return row;
-              return {
-                ...row,
-                newClass:
-                  classLabel(p.currentClass || p.newClass) || row.newClass,
-                newSection: p.currentSection || p.newSection || row.newSection,
-                newRoll:
-                  p.currentRoll ?? p.newRoll
-                    ? toBengaliDigits(p.currentRoll ?? p.newRoll)
-                    : row.newRoll,
-                status: p.status || row.status,
-              };
-            });
-          }
-        }
-      } catch {
-        // preview না পেলেও ডিফল্ট প্রস্তাবনা দিয়ে কাজ চলবে
-      }
-
-      setRows(nextRows);
+        const h = await apiFetch("/promote/history");
+        if (h.ok) setHistory(h.data?.history || []);
+      } catch {}
     } catch {
       setLoadError(
         "সার্ভারের সঙ্গে যোগাযোগ করা যায়নি। একটু পরে আবার চেষ্টা করুন।"
@@ -148,6 +154,31 @@ export default function PromotionPage() {
     else if (!isPending) setLoading(false);
   }, [user, isPending, load]);
 
+  const toYearNum = Number(normalizeDigits(toYear)) || 0;
+  useEffect(() => {
+    if (!allStudents.length || !toYearNum) return;
+    const built = buildRows(allStudents, toYearNum);
+    setRows(built.rows);
+    setAlreadyCount(built.alreadyCount);
+    setOccupied(built.occupied);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [allStudents, toYearNum]);
+
+  const visibleRows = useMemo(
+    () =>
+      rows.filter((row) => {
+        if (mode === "class")
+          return classLabel(row.student.currentClass) === scopeClass;
+        if (mode === "section")
+          return (
+            classLabel(row.student.currentClass) === scopeClass &&
+            row.student.currentSection === scopeSection
+          );
+        return true;
+      }),
+    [rows, mode, scopeClass, scopeSection]
+  );
+
   const updateRow = (studentId, patch) =>
     setRows((prev) =>
       prev.map((row) =>
@@ -159,7 +190,7 @@ export default function PromotionPage() {
   const duplicateKeys = useMemo(() => {
     const seen = new Map();
     const dup = new Set();
-    rows.forEach((row) => {
+    visibleRows.forEach((row) => {
       if (row.status !== "active") return;
       const roll = normalizeDigits(row.newRoll);
       if (!roll) return;
@@ -171,18 +202,17 @@ export default function PromotionPage() {
       }
     });
     return dup;
-  }, [rows]);
+  }, [visibleRows]);
 
   const isDuplicateRow = (row) => {
     if (row.status !== "active") return false;
     const roll = normalizeDigits(row.newRoll);
     if (!roll) return false;
-    return duplicateKeys.has(
-      `${row.newClass}|${row.newSection}|${Number(roll)}`
-    );
+    const key = `${row.newClass}|${row.newSection}|${Number(roll)}`;
+    return duplicateKeys.has(key) || occupied.has(key);
   };
 
-  const missingRoll = rows.some(
+  const missingRoll = visibleRows.some(
     (row) => row.status === "active" && normalizeDigits(row.newRoll) === ""
   );
   const hasDuplicates = duplicateKeys.size > 0;
@@ -190,14 +220,14 @@ export default function PromotionPage() {
     /^\d{4}$/.test(normalizeDigits(fromYear)) &&
     /^\d{4}$/.test(normalizeDigits(toYear));
   const canSubmit =
-    rows.length > 0 && !hasDuplicates && !missingRoll && yearsValid;
+    visibleRows.length > 0 && !hasDuplicates && !missingRoll && yearsValid;
 
   const summary = useMemo(() => {
     const byClass = {};
     let graduated = 0;
     let left = 0;
     let repeaters = 0;
-    rows.forEach((row) => {
+    visibleRows.forEach((row) => {
       if (row.status === "graduated") graduated += 1;
       else if (row.status === "left") left += 1;
       else {
@@ -207,11 +237,11 @@ export default function PromotionPage() {
       }
     });
     return { byClass, graduated, left, repeaters };
-  }, [rows]);
+  }, [visibleRows]);
 
   const grouped = useMemo(() => {
     const groups = new Map();
-    rows.forEach((row) => {
+    visibleRows.forEach((row) => {
       const label = classLabel(row.student.currentClass) || "অজানা শ্রেণি";
       if (!groups.has(label)) groups.set(label, []);
       groups.get(label).push(row);
@@ -219,13 +249,13 @@ export default function PromotionPage() {
     return [...groups.entries()].sort(
       (a, b) => classIndex(a[0]) - classIndex(b[0])
     );
-  }, [rows]);
+  }, [visibleRows]);
 
   const handleSubmit = async () => {
     setSubmitting(true);
     setSubmitError("");
     try {
-      const changes = rows.map((row) => ({
+      const changes = visibleRows.map((row) => ({
         studentId: row.student.studentId,
         currentClass: row.newClass,
         currentSection: row.newSection,
@@ -242,6 +272,13 @@ export default function PromotionPage() {
         body: JSON.stringify({
           fromYear: Number(normalizeDigits(fromYear)),
           toYear: Number(normalizeDigits(toYear)),
+          mode,
+          scope:
+            mode === "all"
+              ? "সব শ্রেণি"
+              : mode === "class"
+                ? scopeClass
+                : `${scopeClass} ${scopeSection} শাখা`,
           changes,
         }),
       });
@@ -318,7 +355,7 @@ export default function PromotionPage() {
             শ্রেণি উত্তীর্ণ (প্রমোশন)
           </h1>
           <p className="mt-1 text-slate-600 dark:text-slate-300">
-            অধ্যয়নরত {toBengaliDigits(rows.length)} জন শিক্ষার্থী। নতুন
+            প্রমোশনের অপেক্ষায় {toBengaliDigits(rows.length)} জন, এই মোডে {toBengaliDigits(visibleRows.length)} জন। একজন একজন করে দিতে শিক্ষার্থী তথ্যের তালিকায় প্রত্যেকের পাশের “প্রমোশন” বাটন ব্যবহার করুন। প্রমোশনের পরেও শিক্ষার্থীর তথ্য সম্পাদনা করে শ্রেণি/শাখা/রোল/শিক্ষাবর্ষ/অবস্থা বদলানো যাবে। নতুন
             শ্রেণি, শাখা ও রোল যাচাই করে তারপর প্রমোশন দিন। একই শ্রেণিতে
             রাখতে চাইলে (রিপিটার) নতুন শ্রেণিতে আগের শ্রেণিটিই বেছে নিন।
           </p>
@@ -372,7 +409,40 @@ export default function PromotionPage() {
         </div>
       ) : (
         <>
-          <div className="mb-5 flex flex-wrap items-end gap-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+          <div className="mb-5 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+            <div className="mb-4 flex flex-wrap gap-2">
+              {MODES.map((m) => (
+                <button key={m.value} onClick={() => setMode(m.value)}
+                  className={`rounded-xl px-4 py-2 font-bold ${mode === m.value ? "bg-green-700 text-white" : "border border-green-700 text-green-700 dark:text-green-400"}`}>
+                  {m.label}
+                </button>
+              ))}
+            </div>
+            {mode !== "all" && (
+              <div className="mb-4 flex flex-wrap gap-4">
+                <div>
+                  <label className="mb-1 block text-sm font-semibold">শ্রেণি <span className="text-red-500">*</span></label>
+                  <select className={inputCls} value={scopeClass} onChange={(e) => setScopeClass(e.target.value)}>
+                    <option value="">শ্রেণি বেছে নিন</option>
+                    {CLASS_OPTIONS.map((c) => (<option key={c.value} value={c.value}>{c.label}</option>))}
+                  </select>
+                </div>
+                {mode === "section" && (
+                  <div>
+                    <label className="mb-1 block text-sm font-semibold">শাখা</label>
+                    <select className={inputCls} value={scopeSection} onChange={(e) => setScopeSection(e.target.value)}>
+                      {SECTIONS.map((sec) => (<option key={sec} value={sec}>{sec}</option>))}
+                    </select>
+                  </div>
+                )}
+              </div>
+            )}
+            {alreadyCount > 0 && (
+              <p className="mb-4 rounded-xl bg-amber-50 px-4 py-3 font-semibold text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
+                {toBengaliDigits(alreadyCount)} জন ইতিমধ্যে {toBengaliDigits(toYearNum)} শিক্ষাবর্ষে আছেন—তাদের আবার প্রমোশন দেওয়া হবে না (বাদ দেওয়া হয়েছে)।
+              </p>
+            )}
+          <div className="flex flex-wrap items-end gap-4">
             <div>
               <label className="mb-1 block text-sm font-semibold">
                 বর্তমান শিক্ষাবর্ষ (from) <span className="text-red-500">*</span>
@@ -396,8 +466,9 @@ export default function PromotionPage() {
               />
             </div>
             <p className="text-sm text-slate-500">
-              বাংলা বা ইংরেজি সংখ্যায় লেখা যাবে।
+              বাংলা বা ইংরেজি সংখ্যায় লেখা যাবে। শিক্ষাবর্ষ বদলালে তালিকা নতুন করে সাজবে।
             </p>
+          </div>
           </div>
 
           {hasDuplicates && (
@@ -413,6 +484,11 @@ export default function PromotionPage() {
             </p>
           )}
 
+          {visibleRows.length === 0 && (
+            <p className="mb-4 rounded-xl bg-slate-100 px-4 py-3 font-semibold dark:bg-slate-800">
+              এই মোডে প্রমোশন দেওয়ার মতো শিক্ষার্থী নেই{mode !== "all" && !scopeClass ? "—আগে শ্রেণি বেছে নিন" : ""}।
+            </p>
+          )}
           {grouped.map(([label, groupRows]) => (
             <section key={label} className="mb-8">
               <h2 className="mb-3 text-lg font-bold">
@@ -592,6 +668,32 @@ export default function PromotionPage() {
         </>
       )}
 
+      {history.length > 0 && (
+        <section className="mt-10">
+          <h2 className="mb-3 text-lg font-bold">প্রমোশনের ইতিহাস</h2>
+          <div className="overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
+            <table className="w-full min-w-[640px] text-left">
+              <thead><tr className="border-b border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800">
+                {["তারিখ ও সময়","মোড","পরিধি","শিক্ষাবর্ষ","শিক্ষার্থী","অবস্থা"].map((h)=>(<th key={h} className="px-3 py-3 font-bold">{h}</th>))}
+              </tr></thead>
+              <tbody>
+                {history.map((log) => (
+                  <tr key={log._id} className="border-b border-slate-100 last:border-0 dark:border-slate-800">
+                    <td className="px-3 py-2">{log.createdAt ? toBengaliDigits(new Date(log.createdAt).toLocaleString("en-GB",{timeZone:"Asia/Dhaka",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"})) : "—"}</td>
+                    <td className="px-3 py-2">{MODE_LABELS[log.mode] || "সব শ্রেণি একসঙ্গে"}</td>
+                    <td className="px-3 py-2">{log.scope || "—"}</td>
+                    <td className="px-3 py-2">{log.fromYear ? toBengaliDigits(log.fromYear) : "—"} → {toBengaliDigits(log.toYear)}</td>
+                    <td className="px-3 py-2">{toBengaliDigits(log.changeCount || 0)} জন</td>
+                    <td className="px-3 py-2">{log.undone ? "বাতিল করা হয়েছে" : "কার্যকর"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-sm text-slate-500">ভুল হলে উপরের “সর্বশেষ প্রমোশন বাতিল করুন” দিয়ে শেষ ব্যাচ ফিরিয়ে আনা যাবে; একজন-দুজনের ভুল শিক্ষার্থীর তথ্য সম্পাদনা করেই ঠিক করা যাবে।</p>
+        </section>
+      )}
+
       {showSummary && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="relative w-full max-w-md rounded-3xl bg-white p-6 shadow-xl dark:bg-slate-900">
@@ -607,7 +709,7 @@ export default function PromotionPage() {
             <p className="mb-3 text-slate-600 dark:text-slate-300">
               {toBengaliDigits(normalizeDigits(fromYear))} শিক্ষাবর্ষ থেকে{" "}
               {toBengaliDigits(normalizeDigits(toYear))} শিক্ষাবর্ষে মোট{" "}
-              {toBengaliDigits(rows.length)} জন শিক্ষার্থীর তথ্য হালনাগাদ
+              {toBengaliDigits(visibleRows.length)} জন শিক্ষার্থীর তথ্য হালনাগাদ
               হবে:
             </p>
             <ul className="mb-3 space-y-1">

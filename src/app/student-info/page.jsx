@@ -11,6 +11,8 @@ import { PageLoader, Spinner, ButtonSpinner } from "@/components/Loader";
 import { toastSuccess, toastError } from "@/lib/toast";
 import {
   CLASS_OPTIONS,
+  CLASSES,
+  classIndex,
   GENDER_OPTIONS,
   SECTIONS,
   STATUSES,
@@ -433,6 +435,9 @@ export default function StudentInfoPage() {
   const [editError, setEditError] = useState("");
 
   const [deleting, setDeleting] = useState(null);
+  const [promoting, setPromoting] = useState(null);
+  const [promoteForm, setPromoteForm] = useState(null);
+  const [promoteError, setPromoteError] = useState("");
   const [photoView, setPhotoView] = useState(null);
   const studentsRef = useRef([]);
   studentsRef.current = students;
@@ -737,6 +742,112 @@ export default function StudentInfoPage() {
     );
   }
 
+
+  const openPromote = (student) => {
+    const idx = classIndex(student.currentClass);
+    const isLast = idx >= CLASSES.length - 1;
+    const newClass = isLast
+      ? classLabel(student.currentClass)
+      : CLASSES[Math.max(idx, 0) + 1];
+    const newYear = (Number(student.academicYear) || new Date().getFullYear()) + 1;
+    const section = student.currentSection || "ক";
+    const taken = students
+      .filter(
+        (x) =>
+          x.studentId !== student.studentId &&
+          Number(x.academicYear) === newYear &&
+          classLabel(x.currentClass) === newClass &&
+          x.currentSection === section &&
+          (x.status || "active") === "active"
+      )
+      .map((x) => Number(x.currentRoll) || 0);
+    setPromoting(student);
+    setPromoteError("");
+    setPromoteForm({
+      newClass,
+      newSection: section,
+      newRoll: isLast ? "" : toBengaliDigits(Math.max(0, ...taken) + 1),
+      newYear: toBengaliDigits(newYear),
+      status: isLast ? "graduated" : "active",
+    });
+  };
+
+  const promoteDuplicate =
+    promoting && promoteForm && promoteForm.status === "active"
+      ? students.find(
+          (x) =>
+            x.studentId !== promoting.studentId &&
+            Number(x.academicYear) ===
+              Number(normalizeDigits(promoteForm.newYear)) &&
+            classLabel(x.currentClass) === promoteForm.newClass &&
+            x.currentSection === promoteForm.newSection &&
+            Number(x.currentRoll) ===
+              Number(normalizeDigits(promoteForm.newRoll)) &&
+            (x.status || "active") === "active"
+        )
+      : null;
+
+  const handlePromote = async (e) => {
+    e.preventDefault();
+    if (!promoting || !promoteForm) return;
+    const year = Number(normalizeDigits(promoteForm.newYear));
+    if (!/^\d{4}$/.test(String(year))) {
+      setPromoteError("শিক্ষাবর্ষ ঠিকমতো দিন (যেমন ২০২৭)।");
+      return;
+    }
+    if (
+      promoteForm.status === "active" &&
+      normalizeDigits(promoteForm.newRoll) === ""
+    ) {
+      setPromoteError("নতুন রোল দিন।");
+      return;
+    }
+    if (promoteDuplicate) {
+      setPromoteError(
+        `এই শ্রেণি-শাখায় এই রোল ${promoteDuplicate.name}-এর জন্য ব্যবহৃত হয়েছে, অন্য রোল দিন।`
+      );
+      return;
+    }
+    setSaving(true);
+    setPromoteError("");
+    try {
+      const { ok, data } = await apiFetch("/promote", {
+        method: "POST",
+        body: JSON.stringify({
+          fromYear: Number(promoting.academicYear) || year - 1,
+          toYear: year,
+          mode: "single",
+          scope: promoting.name,
+          changes: [
+            {
+              studentId: promoting.studentId,
+              currentClass: promoteForm.newClass,
+              currentSection: promoteForm.newSection,
+              currentRoll:
+                normalizeDigits(promoteForm.newRoll) === ""
+                  ? null
+                  : Number(normalizeDigits(promoteForm.newRoll)),
+              status: promoteForm.status,
+            },
+          ],
+        }),
+      });
+      if (!ok) {
+        setPromoteError(data?.message || "প্রমোশন দেওয়া যায়নি।");
+        toastError(data?.message || "প্রমোশন দেওয়া যায়নি।");
+        return;
+      }
+      toastSuccess(`${promoting.name}-এর প্রমোশন সম্পন্ন হয়েছে।`);
+      setPromoting(null);
+      setPromoteForm(null);
+      await load();
+    } catch {
+      setPromoteError("সার্ভারের সঙ্গে যোগাযোগ করা যায়নি। আবার চেষ্টা করুন।");
+    } finally {
+      setSaving(false);
+    }
+  };
+
   return (
     <>
     <main className="mx-auto max-w-[1400px] px-4 py-8 print:hidden md:py-12">
@@ -1003,6 +1114,14 @@ export default function StudentInfoPage() {
                       </button>
                       {isAdmin(user) && (
                       <button
+                        onClick={() => openPromote(s)}
+                        className="rounded-lg bg-green-700 px-3 py-1.5 text-sm font-bold text-white hover:bg-green-800"
+                      >
+                        প্রমোশন
+                      </button>
+                      )}
+                      {isAdmin(user) && (
+                      <button
                         onClick={() => setDeleting(s)}
                         className="rounded-lg bg-red-700 px-3 py-1.5 text-sm font-bold text-white hover:bg-red-800"
                       >
@@ -1147,7 +1266,69 @@ export default function StudentInfoPage() {
         </div>
       )}
 
-      {deleting && (
+      
+      {promoting && promoteForm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <form onSubmit={handlePromote} className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-3xl bg-white p-6 shadow-xl dark:bg-slate-900">
+            <button type="button" aria-label="বন্ধ করুন" onClick={() => setPromoting(null)} className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full text-xl font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
+            <h2 className="mb-1 pr-10 text-lg font-bold">প্রমোশন: {promoting.name}</h2>
+            <p className="mb-4 text-sm text-slate-600 dark:text-slate-300">
+              বর্তমান: {classDisplayLabel(promoting.currentClass)}, {promoting.currentSection || "—"} শাখা, রোল {promoting.currentRoll == null ? "—" : toBengaliDigits(promoting.currentRoll)}, শিক্ষাবর্ষ {toBengaliDigits(promoting.academicYear || "—")}
+            </p>
+            <div className="space-y-3">
+              <div>
+                <label className={labelCls}>নতুন শ্রেণি <span className="text-red-500">*</span></label>
+                <select className={inputCls} value={promoteForm.newClass} onChange={(e) => setPromoteForm({ ...promoteForm, newClass: e.target.value })}>
+                  {CLASS_OPTIONS.map((c) => (<option key={c.value} value={c.value}>{c.label}{c.value === classLabel(promoting.currentClass) ? " (একই শ্রেণি)" : ""}</option>))}
+                </select>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className={labelCls}>নতুন শাখা</label>
+                  <select className={inputCls} value={promoteForm.newSection} onChange={(e) => setPromoteForm({ ...promoteForm, newSection: e.target.value })}>
+                    {SECTIONS.map((sec) => (<option key={sec} value={sec}>{sec}</option>))}
+                  </select>
+                </div>
+                <div>
+                  <label className={labelCls}>নতুন রোল {promoteForm.status === "active" && <span className="text-red-500">*</span>}</label>
+                  <input className={inputCls} value={promoteForm.newRoll} inputMode="numeric" onChange={(e) => setPromoteForm({ ...promoteForm, newRoll: sanitizeDigits(e.target.value) })} />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className={labelCls}>শিক্ষাবর্ষ <span className="text-red-500">*</span></label>
+                  <input className={inputCls} value={promoteForm.newYear} inputMode="numeric" onChange={(e) => setPromoteForm({ ...promoteForm, newYear: sanitizeDigits(e.target.value) })} />
+                </div>
+                <div>
+                  <label className={labelCls}>অবস্থা</label>
+                  <select className={inputCls} value={promoteForm.status} onChange={(e) => setPromoteForm({ ...promoteForm, status: e.target.value })}>
+                    <option value="active">অধ্যয়নরত (প্রমোশন)</option>
+                    <option value="graduated">উত্তীর্ণ</option>
+                    <option value="left">বিদ্যালয় ত্যাগ</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            {promoteDuplicate && (
+              <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 font-semibold text-red-700 dark:bg-red-900/30 dark:text-red-200">
+                এই রোল {promoteDuplicate.name}-এর জন্য ব্যবহৃত হয়েছে, অন্য রোল দিন।
+              </p>
+            )}
+            {promoteError && (
+              <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 font-semibold text-red-700 dark:bg-red-900/30 dark:text-red-200">{promoteError}</p>
+            )}
+            <p className="mt-3 text-sm text-slate-500">প্রমোশনের পরেও সম্পাদনা করে শ্রেণি/শাখা/রোল/শিক্ষাবর্ষ/অবস্থা বদলানো যাবে; শেষ ব্যাচ প্রমোশন পেজ থেকে বাতিলও করা যাবে।</p>
+            <div className="mt-5 flex gap-2">
+              <button type="submit" disabled={saving || !!promoteDuplicate} className="rounded-xl bg-green-700 px-6 py-2.5 font-bold text-white hover:bg-green-800 disabled:opacity-50">
+                {saving ? <ButtonSpinner label="প্রমোশন হচ্ছে…" /> : "প্রমোশন দিন"}
+              </button>
+              <button type="button" onClick={() => setPromoting(null)} className="rounded-xl border border-slate-300 px-6 py-2.5 font-bold dark:border-slate-600">বাতিল</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+{deleting && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="relative w-full max-w-md rounded-3xl bg-white p-6 shadow-xl dark:bg-slate-900">
             <button

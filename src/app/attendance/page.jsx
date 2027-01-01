@@ -280,6 +280,28 @@ export default function AttendancePage() {
     }
   };
 
+  const deleteRecord = async (rec) => {
+    const d = rec?.date || date;
+    const cn = rec?.className || className;
+    const sec = rec?.section || section;
+    if (!window.confirm(`${formatDobBn(d)} তারিখের ${classDisplayLabel(cn)} (শাখা ${sectionDisplay(sec)}) হাজিরা মুছে ফেলবেন? এটি আর ফিরে পাওয়া যাবে না।`)) return;
+    try {
+      const res = await fetch("/api/attendance", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date: d, className: cn, section: sec }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) throw new Error(data?.message || "মুছে ফেলা যায়নি।");
+      toastSuccess(data.message || "হাজিরা মুছে ফেলা হয়েছে।");
+      setSavedRecord(null);
+      setStatuses({});
+      setSummary((prev) => prev.filter((x) => !(x.date === d && classLabel(x.className) === classLabel(cn) && String(x.section) === String(sec))));
+    } catch (e) {
+      toastError(e.message);
+    }
+  };
+
   const genderById = useMemo(() => {
     const map = new Map();
     students.forEach((s) => map.set(String(s.studentId), genderKey(s.gender)));
@@ -686,6 +708,14 @@ export default function AttendancePage() {
                 {saving && <ButtonSpinner />}
                 হাজিরা সংরক্ষণ করুন
               </button>
+              {savedRecord && (
+                <button
+                  onClick={() => deleteRecord(savedRecord)}
+                  className="ml-3 mt-5 rounded-xl bg-red-600 px-5 py-2.5 font-semibold text-white"
+                >
+                  🗑️ এই দিনের হাজিরা মুছুন
+                </button>
+              )}
 
               {absentStudents.length > 0 && (
                 <div className="mt-8">
@@ -773,6 +803,7 @@ export default function AttendancePage() {
                       <th className="px-4 py-3">অনুপস্থিত</th>
                       <th className="px-4 py-3">হার</th>
                       <th className="px-4 py-3">হাজিরা নিয়েছেন</th>
+                      <th className="px-4 py-3">মুছুন</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -789,6 +820,11 @@ export default function AttendancePage() {
                             <td className="px-4 py-2.5 font-semibold text-red-600">{splitText(split.absent)}</td>
                             <td className="px-4 py-2.5">{total ? `${bn(Math.round((split.present.total / total) * 100))}%` : "—"}</td>
                             <td className="px-4 py-2.5">{r.takenByName || "—"}</td>
+                            <td className="px-4 py-2.5">
+                              <button onClick={() => deleteRecord(r)} className="rounded-lg bg-red-600 px-3 py-1 text-sm font-semibold text-white">
+                                🗑️ মুছুন
+                              </button>
+                            </td>
                           </tr>
                         );
                       })}

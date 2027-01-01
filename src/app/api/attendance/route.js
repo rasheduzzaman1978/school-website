@@ -290,3 +290,41 @@ export async function PUT(request) {
     message: "কর্মদিবসের সংখ্যা সংরক্ষিত হয়েছে।",
   });
 }
+
+
+// এক দিনের শ্রেণি-শাখার হাজিরা মুছে ফেলা: Admin যেকোনো, শিক্ষক শুধু নিজের নেওয়া।
+export async function DELETE(request) {
+  const who = await identify(request);
+  if (!who) return unauthorized();
+  if (!["admin", "teacher"].includes(who.kind)) return forbidden();
+  const url = new URL(request.url);
+  const body = await request.json().catch(() => null);
+  const date = String(body?.date || url.searchParams.get("date") || "");
+  const className = classLabel(body?.className || url.searchParams.get("class") || "");
+  const section = String(body?.section || url.searchParams.get("section") || "").trim();
+  if (!isIsoDate(date) || !CLASSES.includes(className) || !section) {
+    return NextResponse.json(
+      { success: false, message: "তারিখ, শ্রেণি ও শাখা ঠিকমতো দিন।" },
+      { status: 400 }
+    );
+  }
+  const col = await getCollection();
+  const existing = await col.findOne({ date, className, section });
+  if (!existing) {
+    return NextResponse.json(
+      { success: false, message: "এই দিনের হাজিরা পাওয়া যায়নি।" },
+      { status: 404 }
+    );
+  }
+  if (who.kind === "teacher" && String(existing.takenById || "") !== String(who.user.id)) {
+    return NextResponse.json(
+      { success: false, message: "শুধু নিজের নেওয়া হাজিরা মুছতে পারবেন। Admin-কে বলুন।" },
+      { status: 403 }
+    );
+  }
+  await col.deleteOne({ date, className, section });
+  return NextResponse.json({
+    success: true,
+    message: "হাজিরা মুছে ফেলা হয়েছে।",
+  });
+}

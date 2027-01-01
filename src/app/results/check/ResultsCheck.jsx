@@ -76,6 +76,19 @@ export default function ResultsCheck({ results = [], loadError = false }) {
     );
   }, [results, query, effectiveYear, selectedExams]);
 
+  // অন্য শিক্ষাবর্ষে এই শিক্ষার্থীর ফলাফল আছে কিনা (বার্তা আলাদা হবে)
+  const existsInOtherYear = useMemo(() => {
+    const q = query.trim();
+    if (!q) return false;
+    const searchId = normalizeStudentId(q);
+    return results.some((r) => {
+      if (String(r.academicYear) === String(effectiveYear)) return false;
+      return searchId
+        ? canonicalStudentId(r.studentId) === searchId
+        : String(r.name || "").includes(q);
+    });
+  }, [results, query, effectiveYear]);
+
   const chosen =
     candidates.find((c) => canonicalStudentId(c.studentId) === pickedId) ||
     (candidates.length === 1 ? candidates[0] : null);
@@ -203,8 +216,9 @@ export default function ResultsCheck({ results = [], loadError = false }) {
           </p>
         ) : candidates.length === 0 ? (
           <p className="mt-8 rounded-3xl border border-slate-200 bg-white px-6 py-10 text-center font-semibold text-slate-600 dark:border-slate-700 dark:bg-[#04122d] dark:text-slate-300 print:hidden">
-            {toBn(effectiveYear)} শিক্ষাবর্ষে এই নাম/আইডির কোনো ফলাফল
-            পাওয়া যায়নি। নাম, আইডি ও শিক্ষাবর্ষ ঠিক আছে কিনা দেখুন।
+            {existsInOtherYear
+              ? `${toBn(effectiveYear)} শিক্ষাবর্ষে এই শিক্ষার্থীর ফলাফল এখনো প্রকাশিত হয়নি।`
+              : `${toBn(effectiveYear)} শিক্ষাবর্ষে এই নাম/আইডির কোনো ফলাফল পাওয়া যায়নি। নাম, আইডি ও শিক্ষাবর্ষ ঠিক আছে কিনা দেখুন।`}
           </p>
         ) : (
           <>
@@ -242,8 +256,11 @@ export default function ResultsCheck({ results = [], loadError = false }) {
 
             {chosen && !hasSelectedResult && (
               <p className="mt-8 rounded-3xl border border-amber-200 bg-amber-50 px-6 py-10 text-center font-semibold text-slate-700 dark:border-amber-800 dark:bg-amber-950/30 dark:text-slate-200 print:hidden">
-                {chosen.name}-এর বাছা পরীক্ষার ফলাফল {toBn(effectiveYear)}{" "}
-                শিক্ষাবর্ষে এখনো যোগ হয়নি।
+                {toBn(effectiveYear)} শিক্ষাবর্ষে {chosen.name}-এর{" "}
+                {EXAM_OPTIONS.filter((e) => selectedExams.includes(e.value))
+                  .map((e) => e.label)
+                  .join(", ")}{" "}
+                পরীক্ষার ফলাফল এখনো প্রকাশিত হয়নি।
               </p>
             )}
 

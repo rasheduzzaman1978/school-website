@@ -247,7 +247,7 @@ export const teachers = [
     slug: "mahmudul-hasan",
     name: "মাহমুদুল হাসান",
     designation: "সহকারী শিক্ষক",
-    qualification: "বি.এ.; ডি.পি.এড.",
+    qualification: "এম.বি.এস.; ডি.পি.এড.",
     subjects: "প্রাক-প্রাথমিক, বাংলা, বাওবি",
     trainingSubjects: "প্রাক-প্রাথমিক, বাংলা, বাওবি",
     experience: "১০ বছর",

@@ -4,8 +4,34 @@ import { normalizeMobile, isValidMobile, MOBILE_ERROR_MESSAGE } from "@/lib/mobi
 import { resolveRole } from "@/lib/roles";
 import { validateProfileImage } from "@/lib/user-profile";
 import { normalizeStudentId } from "@/lib/studentId";
+import { ObjectId } from "mongodb";
 
 export const dynamic = "force-dynamic";
+
+// পুরনো Better Auth অ্যাকাউন্টে _id ObjectId থাকে, id ঘর থাকে না;
+// হাতে তৈরি শিক্ষক অ্যাকাউন্টে id ঘর থাকে। তালিকা থেকে আসা আইডি
+// (u.id || String(u._id)) দুই ক্ষেত্রেই মেলাতে হবে, নইলে
+// "ব্যবহারকারী পাওয়া যায়নি" আসে। ইমেইল দিয়েও খোঁজা যায়।
+async function findTarget(authDb, id) {
+  const or = [{ id }, { _id: id }];
+  if (ObjectId.isValid(id)) or.push({ _id: new ObjectId(id) });
+  if (String(id).includes("@")) or.push({ email: String(id).toLowerCase() });
+  return authDb.collection("user").findOne({ $or: or });
+}
+
+// session/account-এ userId কোন রূপে আছে তা অ্যাকাউন্টভেদে বদলায় —
+// সব সম্ভাব্য রূপেই পরিষ্কার করতে হবে।
+function userIdVariants(target, id) {
+  return [...new Set([target.id, String(target._id), id].filter(Boolean))];
+}
+
+function isSelf(target, admin) {
+  return (
+    (target.id && target.id === admin.id) ||
+    String(target._id) === String(admin.id) ||
+    (target.email && admin.email && target.email === admin.email)
+  );
+}
 
 // ব্যবহারকারী বন্ধ/চালু, ভূমিকা বদল, পাসওয়ার্ড রিসেট — শুধু Admin
 export async function PATCH(request, { params }) {
@@ -22,13 +48,17 @@ export async function PATCH(request, { params }) {
     );
   }
   const { authDb } = await import("@/lib/auth");
-  const target = await authDb
-    .collection("user")
-    .findOne({ $or: [{ id }, { _id: id }] });
+  const target = await findTarget(authDb, id);
   if (!target) {
     return NextResponse.json(
       { success: false, message: "ব্যবহারকারী পাওয়া যায়নি।" },
       { status: 404 }
+    );
+  }
+  if (isSelf(target, admin) && (body.disabled !== undefined || body.role !== undefined)) {
+    return NextResponse.json(
+      { success: false, message: "নিজের অ্যাকাউন্ট নিজে বন্ধ বা ভূমিকা বদল করা যাবে না।" },
+      { status: 400 }
     );
   }
   const updates = { updatedAt: new Date() };
@@ -162,17 +192,17 @@ export async function PATCH(request, { params }) {
     }
     const { hashPassword } = await import("better-auth/crypto");
     await authDb.collection("account").updateOne(
-      { userId: target.id || id, providerId: "credential" },
+      { userId: { $in: userIdVariants(target, id) }, providerId: "credential" },
       { $set: { password: await hashPassword(String(body.password)), updatedAt: new Date() } }
     );
     await authDb
       .collection("user")
       .updateOne({ _id: target._id }, { $set: { mustChangePassword: true } });
     // পুরনো সেশন বাতিল
-    await authDb.collection("session").deleteMany({ userId: target.id || id });
+    await authDb.collection("session").deleteMany({ userId: { $in: userIdVariants(target, id) } });
   }
   if (updates.disabled) {
-    await authDb.collection("session").deleteMany({ userId: target.id || id });
+    await authDb.collection("session").deleteMany({ userId: { $in: userIdVariants(target, id) } });
   }
   return NextResponse.json({ success: true, message: "হালনাগাদ হয়েছে।" });
 }
@@ -189,13 +219,17 @@ export async function DELETE(request, { params }) {
     );
   }
   const { authDb } = await import("@/lib/auth");
-  const target = await authDb
-    .collection("user")
-    .findOne({ $or: [{ id }, { _id: id }] });
+  const target = await findTarget(authDb, id);
   if (!target) {
     return NextResponse.json(
       { success: false, message: "ব্যবহারকারী পাওয়া যায়নি।" },
       { status: 404 }
+    );
+  }
+  if (isSelf(target, admin)) {
+    return NextResponse.json(
+      { success: false, message: "নিজের অ্যাকাউন্ট নিজে মোছা যাবে না।" },
+      { status: 400 }
     );
   }
   if (resolveRole(target) === "admin") {
@@ -208,9 +242,9 @@ export async function DELETE(request, { params }) {
       );
     }
   }
-  const userId = target.id || id;
-  await authDb.collection("session").deleteMany({ userId });
-  await authDb.collection("account").deleteMany({ userId });
+  const userIds = userIdVariants(target, id);
+  await authDb.collection("session").deleteMany({ userId: { $in: userIds } });
+  await authDb.collection("account").deleteMany({ userId: { $in: userIds } });
   await authDb.collection("user").deleteOne({ _id: target._id });
   return NextResponse.json({
     success: true,

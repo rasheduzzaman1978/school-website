@@ -30,6 +30,9 @@ export async function POST(request) {
           userId: user.id,
           name: user.name || "",
           role: resolveRole(user),
+          ...(resolveRole(user) === "student"
+            ? { studentId: String(user.linkedStudentId), detail: `আইডি ${user.linkedStudentId}` }
+            : {}),
           lastSeen: now,
         },
       },

@@ -3,6 +3,7 @@ import { requireRole } from "@/lib/session-role";
 import { normalizeMobile, isValidMobile, MOBILE_ERROR_MESSAGE } from "@/lib/mobile";
 import { resolveRole } from "@/lib/roles";
 import { validateProfileImage } from "@/lib/user-profile";
+import { normalizeStudentId } from "@/lib/studentId";
 
 export const dynamic = "force-dynamic";
 
@@ -49,8 +50,73 @@ export async function PATCH(request, { params }) {
     updates.signature = value;
   }
   if (typeof body.disabled === "boolean") updates.disabled = body.disabled;
-  if (["admin", "teacher", "pending"].includes(body.role)) {
+  if (["admin", "teacher", "pending", "student"].includes(body.role)) {
     updates.role = body.role;
+  }
+  // শিক্ষার্থী ভূমিকা: নির্দিষ্ট শিক্ষার্থীর আইডির সঙ্গে যুক্ত করতে হবে।
+  // অন্য ভূমিকায় গেলে যুক্ত আইডি মুছে যাবে (unlink)।
+  const nextRole = updates.role || resolveRole(target);
+  if (resolveRole(target) === "admin" && nextRole !== "admin") {
+    const all = await authDb.collection("user").find({}).toArray();
+    if (all.filter((u) => resolveRole(u) === "admin").length <= 1) {
+      return NextResponse.json(
+        { success: false, message: "শেষ Admin-এর ভূমিকা বদলানো যাবে না। আগে আরেকজনকে Admin করুন।" },
+        { status: 400 }
+      );
+    }
+  }
+  if (nextRole === "student") {
+    const rawId =
+      body.linkedStudentId !== undefined
+        ? body.linkedStudentId
+        : target.linkedStudentId;
+    const linkedStudentId = normalizeStudentId(rawId);
+    if (!linkedStudentId) {
+      return NextResponse.json(
+        { success: false, message: "শিক্ষার্থী ভূমিকার জন্য সঠিক শিক্ষার্থী আইডি দিন।" },
+        { status: 400 }
+      );
+    }
+    // শিক্ষার্থী সত্যিই আছে কিনা ব্যাকএন্ডে যাচাই
+    const apiUrl =
+      process.env.SERVER_API_URL || "https://goyhatta-gps-server.onrender.com";
+    let student = null;
+    try {
+      const res = await fetch(`${apiUrl}/student-info/${linkedStudentId}`, {
+        headers: process.env.ADMIN_API_KEY
+          ? { "x-admin-key": process.env.ADMIN_API_KEY }
+          : {},
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const data = await res.json().catch(() => null);
+        student = data?.student || data?.data || data;
+      }
+    } catch {}
+    if (!student?.name) {
+      return NextResponse.json(
+        { success: false, message: "এই আইডিতে কোনো শিক্ষার্থী পাওয়া যায়নি। আইডিটি আবার দেখুন।" },
+        { status: 404 }
+      );
+    }
+    // একই শিক্ষার্থী অন্য অ্যাকাউন্টে যুক্ত থাকলে সতর্ক করে আটকানো
+    const dup = await authDb.collection("user").findOne({
+      linkedStudentId,
+      role: "student",
+      _id: { $ne: target._id },
+    });
+    if (dup) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: `এই শিক্ষার্থী আগেই ${dup.name} (${dup.email || "অন্য অ্যাকাউন্ট"})-এর সঙ্গে যুক্ত আছেন। আগে সেখান থেকে যুক্ত অবস্থা তুলে নিন।`,
+        },
+        { status: 409 }
+      );
+    }
+    updates.linkedStudentId = linkedStudentId;
+  } else if (updates.role) {
+    updates.linkedStudentId = null;
   }
   if (body.mobile !== undefined) {
     const mobile = normalizeMobile(body.mobile);

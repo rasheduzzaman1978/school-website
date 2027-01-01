@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { verifyStudentToken, STUDENT_COOKIE } from "@/lib/student-pin-token";
+import { getStudentIdentity } from "@/lib/session-role";
 
 export const dynamic = "force-dynamic";
 const API_URL =
@@ -8,7 +8,8 @@ const API_URL =
 // শিক্ষার্থীর নিজের তথ্য ও ফলাফল — কুকির আইডির বাইরে কিছুই নয়,
 // অভিভাবকের মোবাইল/গ্রাম/জন্মতারিখ এখানে আসে না।
 export async function GET(request) {
-  const student = verifyStudentToken(request.cookies.get(STUDENT_COOKIE)?.value);
+  // পিন লগইন অথবা Admin-এর যুক্ত করা Google/ইমেইল শিক্ষার্থী অ্যাকাউন্ট
+  const student = await getStudentIdentity(request);
   if (!student) {
     return NextResponse.json(
       { success: false, message: "আগে শিক্ষার্থী হিসেবে লগইন করুন।" },
@@ -20,7 +21,7 @@ export async function GET(request) {
     : {};
   try {
     const [infoRes, resultsRes] = await Promise.all([
-      fetch(`${API_URL}/student-info/${encodeURIComponent(student.sub)}`, {
+      fetch(`${API_URL}/student-info/${encodeURIComponent(student.studentId)}`, {
         headers,
         cache: "no-store",
       }),
@@ -47,12 +48,13 @@ export async function GET(request) {
       ? resultsData
       : resultsData?.results || resultsData?.data || [];
     const results = all.filter(
-      (r) => String(r.studentId) === String(student.sub)
+      (r) => String(r.studentId) === String(student.studentId)
     );
     return NextResponse.json({
       success: true,
-      studentId: student.sub,
+      studentId: student.studentId,
       mustChange: !!student.mustChange,
+      viaAccount: !!student.viaAccount,
       profile,
       results,
     });

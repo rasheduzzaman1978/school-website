@@ -121,6 +121,13 @@ export const auth = betterAuth({
         defaultValue: false,
         input: false,
       },
+      // শিক্ষার্থী ভূমিকার অ্যাকাউন্ট (Google/ইমেইল) কোন শিক্ষার্থীর
+      // আইডির সঙ্গে যুক্ত — শুধু Admin বসাতে/বদলাতে পারেন।
+      linkedStudentId: {
+        type: "string",
+        required: false,
+        input: false,
+      },
     },
   },
 

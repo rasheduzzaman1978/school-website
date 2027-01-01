@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { resolveRole } from "@/lib/roles";
+import { verifyStudentToken, STUDENT_COOKIE } from "@/lib/student-pin-token";
 
 // সার্ভারে সেশন + ভূমিকা যাচাই। roles তালিকায় না থাকলে 401/403।
 export async function getSessionUser(request) {
@@ -41,4 +42,30 @@ export async function requireRole(request, roles) {
     };
   }
   return { user, role };
+}
+
+// শিক্ষার্থীর পরিচয়: (ক) Admin-এর যুক্ত করা Google/ইমেইল অ্যাকাউন্ট
+// (role=student + linkedStudentId), অথবা (খ) পিন লগইনের কুকি।
+// দুই ক্ষেত্রেই শুধু ওই একজন শিক্ষার্থীর তথ্যই পাওয়া যাবে।
+export async function getStudentIdentity(request, sessionUser) {
+  const user =
+    sessionUser === undefined ? await getSessionUser(request) : sessionUser;
+  if (user && resolveRole(user) === "student" && user.linkedStudentId) {
+    return {
+      studentId: String(user.linkedStudentId),
+      mustChange: false,
+      viaAccount: true,
+      user,
+    };
+  }
+  const token = verifyStudentToken(request.cookies.get(STUDENT_COOKIE)?.value);
+  if (token) {
+    return {
+      studentId: String(token.sub),
+      mustChange: !!token.mustChange,
+      viaAccount: false,
+      user: null,
+    };
+  }
+  return null;
 }

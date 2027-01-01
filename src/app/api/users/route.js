@@ -12,6 +12,7 @@ const publicUser = (u) => ({
   email: u.email?.endsWith("@teacher.goyhatta.local") ? "" : u.email,
   mobile: u.mobile || u.username || "",
   role: resolveRole(u),
+  linkedStudentId: u.linkedStudentId || null,
   disabled: !!u.disabled,
   photo: u.image || null,
   signature: u.signature || null,

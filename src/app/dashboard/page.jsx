@@ -94,6 +94,7 @@ export default function DashboardPage() {
   }
 
   const logoutStudent = async () => {
+    if (me?.viaAccount) await authClient.signOut().catch(() => {});
     await fetch("/api/student-pin/logout", { method: "POST" });
     router.replace("/login");
     router.refresh();
@@ -256,7 +257,7 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {(
+          {!me.viaAccount && (
             <form id="pin-change" onSubmit={changePin} className="scroll-mt-28 rounded-2xl border border-amber-300 bg-amber-50 p-5">
               <h3 className="font-bold text-amber-900">{(me.mustChange || student?.mustChange) ? "প্রথম লগইনে নিজের নতুন পিন বসান" : "পিন বদলান"}</h3>
               <div className="mt-3 grid gap-3 sm:grid-cols-3">

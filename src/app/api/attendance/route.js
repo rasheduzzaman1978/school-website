@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/session-role";
+import { getSessionUser, getStudentIdentity } from "@/lib/session-role";
 import { resolveRole } from "@/lib/roles";
-import { verifyStudentToken, STUDENT_COOKIE } from "@/lib/student-pin-token";
 import { CLASSES, classLabel } from "@/lib/classes";
 import { monthWorkingDays, todayIsoDhaka } from "@/lib/holidays";
 
@@ -28,9 +27,14 @@ const forbidden = () =>
 
 async function identify(request) {
   const user = await getSessionUser(request);
-  if (user) return { kind: resolveRole(user), user };
-  const student = verifyStudentToken(request.cookies.get(STUDENT_COOKIE)?.value);
-  if (student) return { kind: "student", studentId: student.sub };
+  if (user) {
+    const role = resolveRole(user);
+    if (role === "student")
+      return { kind: "student", studentId: String(user.linkedStudentId), user };
+    return { kind: role, user };
+  }
+  const student = await getStudentIdentity(request, null);
+  if (student) return { kind: "student", studentId: student.studentId };
   return null;
 }
 

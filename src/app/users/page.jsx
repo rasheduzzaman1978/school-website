@@ -27,6 +27,9 @@ export default function UsersPage() {
   const [onlineIds, setOnlineIds] = useState(new Set());
   const [profileUser, setProfileUser] = useState(null);
   const [profileForm, setProfileForm] = useState({ name: "", photo: null, signature: null });
+  const [roleUser, setRoleUser] = useState(null);
+  const [roleForm, setRoleForm] = useState({ role: "pending", studentId: "" });
+  const [lookup, setLookup] = useState(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState("10");
 
@@ -73,6 +76,37 @@ export default function UsersPage() {
     const data = await res.json().catch(() => null);
     if (res.ok) { toast.success(msg); load(); }
     else toast.error(data?.message || "হালনাগাদ করা যায়নি।");
+  };
+
+  const verifyStudent = async () => {
+    const id = normalizeStudentId(roleForm.studentId);
+    if (!id) return toast.error("সঠিক শিক্ষার্থী আইডি দিন।");
+    const res = await fetch("/api/student-lookup", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ studentId: id }),
+    });
+    const data = await res.json().catch(() => null);
+    if (res.ok && data?.student) setLookup(data.student);
+    else { setLookup(null); toast.error(data?.message || "শিক্ষার্থী পাওয়া যায়নি।"); }
+  };
+
+  const saveRole = async (e) => {
+    e.preventDefault();
+    const body = { role: roleForm.role };
+    if (roleForm.role === "student") {
+      const id = normalizeStudentId(roleForm.studentId);
+      if (!id) return toast.error("শিক্ষার্থীর আইডি দিন।");
+      if (!lookup || normalizeStudentId(lookup.studentId) !== id)
+        return toast.error("আগে আইডি যাচাই করে শিক্ষার্থীর নাম নিশ্চিত করুন।");
+      body.linkedStudentId = id;
+    }
+    await patchUser(roleUser.id, body,
+      roleForm.role === "student"
+        ? "শিক্ষার্থী ভূমিকা যুক্ত হয়েছে। তিনি এখন শুধু ওই শিক্ষার্থীর তথ্যই দেখতে পাবেন।"
+        : "ভূমিকা হালনাগাদ হয়েছে।");
+    setRoleUser(null);
+    setLookup(null);
   };
 
   const confirmDelete = async () => {
@@ -172,7 +206,7 @@ export default function UsersPage() {
                       <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-bold text-white">আপনি</span>
                     )}
                   </p>
-                  <p className="text-sm text-slate-500">{u.mobile ? `মোবাইল: ${toBengaliDigits(u.mobile)}` : u.email} · {ROLE_LABELS[u.role] || u.role}</p>
+                  <p className="text-sm text-slate-500">{u.mobile ? `মোবাইল: ${toBengaliDigits(u.mobile)}` : u.email} · {ROLE_LABELS[u.role] || u.role}{u.role === "student" && u.linkedStudentId ? ` · আইডি: ${formatStudentId(u.linkedStudentId)}` : ""}</p>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button
@@ -182,6 +216,16 @@ export default function UsersPage() {
                     }}
                     className="rounded bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white"
                   >ছবি/স্বাক্ষর</button>
+                  {u.id !== meId && (
+                    <button
+                      onClick={() => {
+                        setRoleUser(u);
+                        setRoleForm({ role: u.role || "pending", studentId: u.linkedStudentId || "" });
+                        setLookup(null);
+                      }}
+                      className="rounded bg-amber-600 px-3 py-1.5 text-sm font-semibold text-white"
+                    >ভূমিকা</button>
+                  )}
                   <button
                     onClick={() => {
                       const mobile = window.prompt("মোবাইল নম্বর (লগইনের জন্য):", u.mobile || "");
@@ -283,6 +327,43 @@ export default function UsersPage() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+      {roleUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="ভূমিকা বদল">
+          <form onSubmit={saveRole} className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl dark:bg-zinc-900">
+            <h2 className="text-xl font-bold">🎭 {roleUser.name}-এর ভূমিকা</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              Google/ইমেইল অ্যাকাউন্টকে শিক্ষার্থী ভূমিকা দিলে তিনি শুধু যুক্ত শিক্ষার্থীর নিজের ছবি, নম্বরপত্র, হাজিরা ও ছুটির দরখাস্ত দেখতে পাবেন—শিক্ষক/Admin-এর কোনো ক্ষমতা নয়।
+            </p>
+            <div className="mt-4 space-y-3">
+              <select value={roleForm.role} onChange={(e) => setRoleForm({ ...roleForm, role: e.target.value })} className={inputCls}>
+                <option value="pending">অনুমোদনের অপেক্ষায় (কোনো ক্ষমতা নেই)</option>
+                <option value="student">শিক্ষার্থী</option>
+                <option value="teacher">সহকারী শিক্ষক</option>
+                <option value="admin">Admin (প্রধান শিক্ষক)</option>
+              </select>
+              {roleForm.role === "student" && (
+                <>
+                  <div className="flex gap-2">
+                    <input required placeholder="শিক্ষার্থীর আইডি (যেমন: ২৬১) *" value={roleForm.studentId}
+                      onChange={(e) => { setRoleForm({ ...roleForm, studentId: e.target.value }); setLookup(null); }}
+                      className={inputCls} />
+                    <button type="button" onClick={verifyStudent} className="shrink-0 rounded-lg bg-blue-600 px-4 font-semibold text-white">যাচাই করুন</button>
+                  </div>
+                  {lookup && (
+                    <p className="rounded-lg bg-emerald-50 p-3 font-medium text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200">
+                      ✅ {lookup.name} · {lookup.currentClass} শ্রেণি · শাখা {lookup.currentSection} · রোল {toBengaliDigits(lookup.currentRoll ?? "")} · আইডি {formatStudentId(lookup.studentId)}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+            <div className="mt-5 flex gap-2">
+              <button className="rounded-lg bg-emerald-600 px-5 py-2.5 font-semibold text-white">সংরক্ষণ করুন</button>
+              <button type="button" onClick={() => { setRoleUser(null); setLookup(null); }} className="rounded-lg border border-slate-300 px-5 py-2.5 font-semibold">বাতিল</button>
+            </div>
+          </form>
         </div>
       )}
       {profileUser && (

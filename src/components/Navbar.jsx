@@ -43,12 +43,16 @@ export default function CustomNavbar() {
   // শিক্ষার্থীর পিন লগইন (কুকি) — মেনুতে ড্যাশবোর্ড দেখানোর জন্য
   const [studentSession, setStudentSession] = useState(false);
   const [studentProfile, setStudentProfile] = useState(null);
+  const [viaAccount, setViaAccount] = useState(false);
   useEffect(() => {
-    if (user) return;
+    // শিক্ষক/Admin সেশনে শিক্ষার্থীর প্রোফাইল লাগে না; যুক্ত শিক্ষার্থী
+    // অ্যাকাউন্ট ও পিন লগইনে নিজের ছবি/নাম আনা হয়
+    if (user && role !== "student") return;
     fetch("/api/me", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         const isStudent = d?.role === "student";
+        setViaAccount(!!d?.viaAccount);
         setStudentSession(isStudent);
         if (isStudent) {
           // নিজের ছবি/নাম শুধু নিজের সেশনেই আসে
@@ -61,7 +65,7 @@ export default function CustomNavbar() {
         }
       })
       .catch(() => {});
-  }, [user, pathname]);
+  }, [user, role, pathname]);
 
   const effectiveRole = role || (studentSession ? "student" : null);
   // অনুমতি না থাকলে লক করা মেনুতে ক্লিকে অ্যালার্ট বার্তা
@@ -175,8 +179,8 @@ export default function CustomNavbar() {
     }
   };
 
-  const displayName = user?.name || studentProfile?.name || "শিক্ষার্থী";
-  const displayPhoto = user?.image || studentProfile?.photo || undefined;
+  const displayName = effectiveRole === "student" ? studentProfile?.name || user?.name || "শিক্ষার্থী" : user?.name || studentProfile?.name || "শিক্ষার্থী";
+  const displayPhoto = effectiveRole === "student" ? studentProfile?.photo || user?.image || undefined : user?.image || studentProfile?.photo || undefined;
   const profileSubtitle =
     effectiveRole === "student"
       ? studentProfile
@@ -187,7 +191,7 @@ export default function CustomNavbar() {
     effectiveRole === "student"
       ? [
           { name: "ড্যাশবোর্ড", path: "/dashboard", icon: "🏠" },
-          { name: "পিন বদল", path: "/dashboard#pin-change", icon: "🔑" },
+          ...(viaAccount ? [] : [{ name: "পিন বদল", path: "/dashboard#pin-change", icon: "🔑" }]),
         ]
       : [
           { name: "আমার প্রোফাইল", path: "/profile", icon: "👤" },

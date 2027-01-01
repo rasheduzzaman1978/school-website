@@ -5,6 +5,10 @@
 export const resolveRole = (user) => {
   if (!user) return null;
   if (user.disabled) return "disabled";
+  // শিক্ষার্থী ভূমিকা শুধু নির্দিষ্ট শিক্ষার্থীর আইডির সঙ্গে যুক্ত থাকলেই
+  // কার্যকর; যুক্ত না থাকলে অনুমোদনের অপেক্ষায় ধরা হয়।
+  if (user.role === "student")
+    return user.linkedStudentId ? "student" : "pending";
   return user.role || "admin";
 };
 export const isAdmin = (user) => resolveRole(user) === "admin";

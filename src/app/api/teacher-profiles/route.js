@@ -23,21 +23,38 @@ export async function GET(request) {
   const { authDb } = await import("@/lib/auth");
   const teachers = await getAllTeachers(authDb);
   if (role === "admin") {
+    const pending = await authDb
+      .collection("teacher-profile-requests")
+      .find({ status: "pending" }).sort({ submittedAt: 1 }).toArray();
     const audit = await authDb
       .collection("teacher-profile-audit")
       .find({}).sort({ at: -1 }).limit(100).toArray();
     return NextResponse.json({
       success: true, role, teachers,
+      pending: pending.map((r) => ({
+        id: String(r._id), teacherId: r.teacherId, teacherName: r.teacherName,
+        updates: r.updates || {}, fields: r.fields || [],
+        submittedByName: r.submittedByName, submittedAt: r.submittedAt,
+      })),
       audit: audit.map((a) => ({
         id: String(a._id), teacherId: a.teacherId, teacherName: a.teacherName,
         updatedByName: a.updatedByName, updatedByRole: a.updatedByRole,
-        fields: a.fields || [], at: a.at,
+        fields: a.fields || [], action: a.action || "direct", at: a.at,
       })),
     });
   }
   const doc = await findUserDoc(authDb, user);
   const own = matchOwnTeacher(teachers, doc);
-  return NextResponse.json({ success: true, role, own, teachers: own ? [own] : [] });
+  const pending = own
+    ? await authDb.collection("teacher-profile-requests")
+        .findOne({ teacherId: own.id, status: "pending" })
+    : null;
+  return NextResponse.json({
+    success: true, role, own, teachers: own ? [own] : [],
+    pending: pending
+      ? { id: String(pending._id), submittedAt: pending.submittedAt, fields: pending.fields || [] }
+      : null,
+  });
 }
 
 // হালনাগাদ: শিক্ষক শুধু নিজেরটা, Admin সবারটা। সার্ভারেই যাচাই।
@@ -109,6 +126,28 @@ export async function PUT(request) {
 
   const now = new Date();
   const updatedByName = doc.name || user.name || "";
+  if (role !== "admin") {
+    // শিক্ষকের হালনাগাদ Admin অনুমোদন না করা পর্যন্ত অপেক্ষমাণ থাকবে;
+    // পাবলিক শিক্ষক পেজে আগের তথ্যই দেখাবে।
+    await authDb.collection("teacher-profile-requests").updateOne(
+      { teacherId, status: "pending" },
+      { $set: {
+          teacherId, teacherName: target.name, updates,
+          fields: changed.length ? changed : ["(কোনো পরিবর্তন নেই)"],
+          submittedByName: updatedByName, submittedByRole: role,
+          status: "pending", submittedAt: now,
+        } },
+      { upsert: true }
+    );
+    await authDb.collection("teacher-profile-audit").insertOne({
+      teacherId, teacherName: target.name, updatedByName, updatedByRole: role,
+      action: "submit", fields: changed.length ? changed : ["(কোনো পরিবর্তন নেই)"], at: now,
+    });
+    return NextResponse.json({
+      success: true, pending: true,
+      message: "আপনার হালনাগাদ জমা হয়েছে। প্রধান শিক্ষক অনুমোদন করলে শিক্ষক পেজে দেখা যাবে।",
+    });
+  }
   const col = await ensureSeeded(authDb);
   await col.updateOne(
     { teacherId },
@@ -117,6 +156,7 @@ export async function PUT(request) {
   await authDb.collection("teacher-profile-audit").insertOne({
     teacherId, teacherName: updates.name || target.name,
     updatedByName, updatedByRole: role,
+    action: "direct",
     fields: changed.length ? changed : ["(কোনো পরিবর্তন নেই)"],
     at: now,
   });

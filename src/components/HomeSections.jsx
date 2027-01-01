@@ -162,13 +162,33 @@ const galleryThumbs = [
 ];
 
 export default function HomeSections() {
+  const [studentCount, setStudentCount] = useState(504);
+  useEffect(() => {
+    fetch("https://goyhatta-gps-server.onrender.com/student-info")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((students) => {
+        if (!Array.isArray(students) || students.length === 0) return;
+        const active = students.filter(
+          (s) =>
+            !s.status || ["active", "promoted", "repeat"].includes(s.status)
+        );
+        if (active.length === 0) return;
+        const year = Math.max(
+          ...active.map((s) => Number(s.academicYear || 0))
+        );
+        setStudentCount(
+          active.filter((s) => Number(s.academicYear || 0) === year).length
+        );
+      })
+      .catch(() => {});
+  }, []);
   const teacherCount = teachers.filter((t) => t.name !== "শূন্যপদ").length;
   const headTeacher =
     teachers.find((t) => t.slug === "rashed") || teachers[1];
   const yearsOfService = new Date().getFullYear() - 1929;
 
   const stats = [
-    { value: 504, label: "মোট শিক্ষার্থী", icon: FiUsers },
+    { value: studentCount, label: "মোট শিক্ষার্থী", icon: FiUsers },
     { value: teacherCount, label: "শিক্ষক", icon: FiBookOpen },
     { value: 1929, label: "প্রতিষ্ঠিত (খ্রিষ্টাব্দ)", icon: FiCalendar },
     { value: yearsOfService, label: "বছরের ঐতিহ্য", icon: FiAward },

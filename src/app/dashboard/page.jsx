@@ -73,12 +73,27 @@ export default function DashboardPage() {
         setCounts({
           // বর্তমান শিক্ষাবর্ষের (ডিফল্ট ২০২৬) অধ্যয়নরত শিক্ষার্থী
           students: Array.isArray(studentList)
-            ? studentList.filter(
-                (s) =>
-                  Number(s.academicYear ?? s.year ?? currentYear) ===
-                    currentYear &&
-                  (!s.status || ["active","promoted","repeat"].includes(s.status))
-              ).length
+            ? (() => {
+                const active = studentList.filter(
+                  (s) =>
+                    !s.status ||
+                    ["active", "promoted", "repeat"].includes(s.status)
+                );
+                const years = [
+                  ...new Set(
+                    active.map((s) =>
+                      Number(s.academicYear ?? s.year ?? currentYear)
+                    )
+                  ),
+                ];
+                const year = years.includes(currentYear)
+                  ? currentYear
+                  : Math.max(...years, currentYear);
+                return active.filter(
+                  (s) =>
+                    Number(s.academicYear ?? s.year ?? currentYear) === year
+                ).length;
+              })()
             : list(students, ["students", "data"]),
           applications: list(applications, ["applications", "data"]),
           messages: list(messages, ["messages", "feedback", "data"]),

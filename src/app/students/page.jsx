@@ -24,7 +24,8 @@ const fallbackClassStats = [
   { class: "পঞ্চম", boys: 54, girls: 52, total: 106 },
 ];
 
-const classOrder = ["প্রথম", "দ্বিতীয়", "তৃতীয়", "চতুর্থ", "পঞ্চম"];
+const classOrder = ["প্রাক-প্রাথমিক ৪+", "প্রাক-প্রাথমিক ৫+", "প্রথম", "দ্বিতীয়", "তৃতীয়", "চতুর্থ", "পঞ্চম"];
+const ACTIVE_STATUSES = ["active", "promoted", "repeat"];
 
 async function getClassStats(currentYear) {
   try {
@@ -32,46 +33,42 @@ async function getClassStats(currentYear) {
       process.env.SERVER_API_URL ||
       "https://goyhatta-gps-server.onrender.com";
     const res = await fetch(`${apiUrl}/student-info`, {
-      next: { revalidate: 3600 },
+      cache: "no-store",
       signal: AbortSignal.timeout(20000),
     });
-    if (!res.ok) return fallbackClassStats;
+    if (!res.ok) return { stats: [...prePrimaryStats, ...fallbackClassStats], year: currentYear };
     const students = await res.json();
     if (!Array.isArray(students) || students.length === 0) {
-      return fallbackClassStats;
+      return { stats: [...prePrimaryStats, ...fallbackClassStats], year: currentYear };
     }
-
+    // পঞ্চম শ্রেণি সমাপ্ত ও অন্যত্র চলে গেছে বাদে বর্তমান শিক্ষার্থী
+    const active = students.filter(
+      (s) => !s.status || ACTIVE_STATUSES.includes(s.status)
+    );
+    if (active.length === 0) {
+      return { stats: [...prePrimaryStats, ...fallbackClassStats], year: currentYear };
+    }
+    // প্রমোশনের পর সেটিংসে বর্তমান শিক্ষাবর্ষ বদলানোর আগেও সঠিক বছর দেখাও:
+    // বর্তমান শিক্ষাবর্ষে শিক্ষার্থী থাকলে সেটি, নইলে সর্বশেষ শিক্ষাবর্ষ
+    const years = [...new Set(active.map((s) => Number(s.academicYear || currentYear)))];
+    const year = years.includes(currentYear) ? currentYear : Math.max(...years);
+    const inYear = active.filter(
+      (s) => Number(s.academicYear || currentYear) === year
+    );
     const stats = classOrder.map((cls) => {
-      const inClass = students.filter(
-        (s) =>
-          classLabel(s.currentClass) === cls &&
-          (!s.status || ["active","promoted","repeat"].includes(s.status)) &&
-          Number(s.academicYear || currentYear) === currentYear
-      );
-      const boys = inClass.filter(
-        (s) => normalizeGender(s.gender) === "ছেলে"
-      ).length;
-      const girls = inClass.filter(
-        (s) => normalizeGender(s.gender) === "মেয়ে"
-      ).length;
+      const inClass = inYear.filter((s) => classLabel(s.currentClass) === cls);
+      const boys = inClass.filter((s) => normalizeGender(s.gender) === "ছেলে").length;
+      const girls = inClass.filter((s) => normalizeGender(s.gender) === "মেয়ে").length;
       return { class: cls, boys, girls, total: inClass.length };
     });
-
-    // ডাটা অস্বাভাবিক হলে যাচাই করা সংখ্যাই দেখাও
-    if (stats.some((s) => s.total === 0)) return fallbackClassStats;
-    return stats;
+    return { stats, year };
   } catch {
-    return fallbackClassStats;
+    return { stats: [...prePrimaryStats, ...fallbackClassStats], year: currentYear };
   }
 }
 
 export default async function StudentsPage() {
   const currentYear = await getCurrentAcademicYear();
-  const classStats = await getClassStats(currentYear);
-  return (
-    <StudentsExplorer
-      stats={[...prePrimaryStats, ...classStats]}
-      currentYear={currentYear}
-    />
-  );
+  const { stats, year } = await getClassStats(currentYear);
+  return <StudentsExplorer stats={stats} currentYear={year} />;
 }

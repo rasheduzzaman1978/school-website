@@ -105,6 +105,7 @@ export default function CustomNavbar() {
     "/students": [
       { name: "শিক্ষার্থী সংখ্যা", path: "/students" },
       { name: "শিক্ষার্থী তথ্য", path: "/student-info", roles: ["admin", "teacher"] },
+      { name: "শিশু জরিপ", path: "/child-survey", roles: ["admin", "teacher"] },
       { name: "প্রশংসাপত্র", path: "/certificates/testimonial", roles: ["admin"] },
       { name: "প্রত্যয়নপত্র", path: "/certificates/certificate", roles: ["admin"] },
       { name: "ছাড়পত্র", path: "/certificates/transfer", roles: ["admin"] },

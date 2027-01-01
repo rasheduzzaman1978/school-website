@@ -56,6 +56,15 @@ export async function PATCH(request, { params }) {
   // শিক্ষার্থী ভূমিকা: নির্দিষ্ট শিক্ষার্থীর আইডির সঙ্গে যুক্ত করতে হবে।
   // অন্য ভূমিকায় গেলে যুক্ত আইডি মুছে যাবে (unlink)।
   const nextRole = updates.role || resolveRole(target);
+  if (body.disabled === true && resolveRole(target) === "admin") {
+    const all = await authDb.collection("user").find({}).toArray();
+    if (all.filter((u) => resolveRole(u) === "admin").length <= 1) {
+      return NextResponse.json(
+        { success: false, message: "শেষ Admin-কে বন্ধ করা যাবে না। আগে আরেকজনকে Admin করুন।" },
+        { status: 400 }
+      );
+    }
+  }
   if (resolveRole(target) === "admin" && nextRole !== "admin") {
     const all = await authDb.collection("user").find({}).toArray();
     if (all.filter((u) => resolveRole(u) === "admin").length <= 1) {

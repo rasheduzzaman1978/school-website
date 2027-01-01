@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/session-role";
 import { normalizeMobile, isValidMobile, MOBILE_ERROR_MESSAGE } from "@/lib/mobile";
 import { resolveRole } from "@/lib/roles";
+import { validateProfileImage } from "@/lib/user-profile";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,23 @@ export async function PATCH(request, { params }) {
     );
   }
   const updates = { updatedAt: new Date() };
+  if (body.name !== undefined) {
+    const name = String(body.name || "").trim();
+    if (!name) {
+      return NextResponse.json({ success: false, message: "নাম দিন।" }, { status: 400 });
+    }
+    updates.name = name;
+  }
+  if (body.photo !== undefined) {
+    const { value, error: imgError } = validateProfileImage(body.photo, "photo");
+    if (imgError) return NextResponse.json({ success: false, message: imgError }, { status: 400 });
+    updates.image = value;
+  }
+  if (body.signature !== undefined) {
+    const { value, error: imgError } = validateProfileImage(body.signature, "signature");
+    if (imgError) return NextResponse.json({ success: false, message: imgError }, { status: 400 });
+    updates.signature = value;
+  }
   if (typeof body.disabled === "boolean") updates.disabled = body.disabled;
   if (["admin", "teacher", "pending"].includes(body.role)) {
     updates.role = body.role;

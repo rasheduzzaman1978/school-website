@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Envelope } from "@gravity-ui/icons";
@@ -8,7 +11,23 @@ import {
   isValidEmail,
 } from "@/data/teachers";
 
+const normalizeName = (name) =>
+  String(name || "").replace(/[।.,]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
+
 export default function TeachersPage() {
+  // প্রোফাইলে আপলোড করা ছবি (নাম মিললে সেটাই দেখাবে)
+  const [uploadedPhotos, setUploadedPhotos] = useState({});
+  useEffect(() => {
+    fetch("/api/teacher-photos", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((data) => {
+        const map = {};
+        for (const item of data?.photos || []) map[normalizeName(item.name)] = item.photo;
+        setUploadedPhotos(map);
+      })
+      .catch(() => {});
+  }, []);
+
   return (
     <main className="min-h-screen bg-slate-50 dark:bg-zinc-950 py-6 sm:py-8 lg:py-10 px-3 sm:px-5 lg:px-8 transition-colors duration-300">
       <div className="mx-auto max-w-6xl">
@@ -52,13 +71,22 @@ export default function TeachersPage() {
               >
                 {/* Image */}
                 <div className="relative h-40 w-40 sm:h-44 sm:w-44 lg:h-48 lg:w-48 mx-auto mt-5 rounded-full overflow-hidden border-4 border-blue-100 dark:border-zinc-700 bg-slate-200 dark:bg-zinc-800 shrink-0">
-                  <Image
-                    src={teacher.image || "/images/teachers/teacher-default.jpg"}
-                    alt={teacher.name}
-                    fill
-                    sizes="(max-width: 639px) 160px, (max-width: 1023px) 176px, 192px"
-                    className="object-cover"
-                  />
+                  {uploadedPhotos[normalizeName(teacher.name)] ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={uploadedPhotos[normalizeName(teacher.name)]}
+                      alt={teacher.name}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <Image
+                      src={teacher.image || "/images/teachers/teacher-default.jpg"}
+                      alt={teacher.name}
+                      fill
+                      sizes="(max-width: 639px) 160px, (max-width: 1023px) 176px, 192px"
+                      className="object-cover"
+                    />
+                  )}
                 </div>
 
                 {/* Content */}

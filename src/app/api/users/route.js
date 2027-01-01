@@ -13,6 +13,8 @@ const publicUser = (u) => ({
   mobile: u.mobile || u.username || "",
   role: resolveRole(u),
   disabled: !!u.disabled,
+  photo: u.image || null,
+  signature: u.signature || null,
   createdAt: u.createdAt || null,
 });
 

@@ -71,3 +71,35 @@ export function monthWorkingDays(year, month, todayIso) {
 
 export const todayIsoDhaka = () =>
   new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
+
+// নির্দিষ্ট সময়ের (তারিখ থেকে তারিখ) দিনের হিসাব:
+// মোট দিন, শুক্র-শনি, ছুটির তালিকার ছুটি (শুক্র-শনিতে পড়লে দ্বৈত গণনা নয়),
+// কর্মদিবস = মোট − শুক্র-শনি − ছুটির তালিকার ছুটি।
+export function rangeBreakdown(fromIso, toIso) {
+  const out = {
+    totalDays: 0,
+    weeklyHolidays: [],
+    listHolidays: [],
+    workingDays: [],
+  };
+  if (!fromIso || !toIso || fromIso > toIso) return out;
+  const start = new Date(`${fromIso}T00:00:00Z`);
+  const end = new Date(`${toIso}T00:00:00Z`);
+  for (let t = start.getTime(); t <= end.getTime(); t += 86400000) {
+    const d = new Date(t);
+    const iso = isoOf(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+    out.totalDays += 1;
+    const weekly = weeklyHolidayName(iso);
+    const listed = holidayName(iso);
+    if (weekly) out.weeklyHolidays.push({ date: iso, name: weekly });
+    else if (listed) out.listHolidays.push({ date: iso, name: listed });
+    else out.workingDays.push(iso);
+  }
+  return out;
+}
+
+// পুরো মাসের দিনের হিসাব (মাসের মোট দিন থেকে শুক্র-শনি ও ছুটি বাদে কর্মদিবস)
+export function monthBreakdown(year, month) {
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  return rangeBreakdown(isoOf(year, month, 1), isoOf(year, month, daysInMonth));
+}

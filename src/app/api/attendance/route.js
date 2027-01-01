@@ -48,6 +48,9 @@ export async function GET(request) {
   const date = url.searchParams.get("date") || "";
   const month = url.searchParams.get("month") || "";
   const className = classLabel(url.searchParams.get("class") || "");
+  const from = url.searchParams.get("from") || "";
+  const to = url.searchParams.get("to") || "";
+  const workingDaysMonth = url.searchParams.get("workingDaysMonth") || "";
   const section = (url.searchParams.get("section") || "").trim();
   const col = await getCollection();
 
@@ -86,6 +89,30 @@ export async function GET(request) {
   }
 
   if (!["admin", "teacher"].includes(who.kind)) return forbidden();
+
+  // মাসের কর্মদিবসের ম্যানুয়াল সংখ্যা (থাকলে)
+  if (/^\d{4}-\d{2}$/.test(workingDaysMonth)) {
+    const { authDb } = await import("@/lib/auth");
+    const doc = await authDb
+      .collection("app-settings")
+      .findOne({ _id: `attendance-working-days-${workingDaysMonth}` });
+    const value = Number(doc?.workingDays);
+    return NextResponse.json({
+      success: true,
+      month: workingDaysMonth,
+      workingDaysOverride:
+        Number.isInteger(value) && value >= 0 && value <= 31 ? value : null,
+    });
+  }
+
+  // তারিখের পরিসর: নির্দিষ্ট সময়ের হাজিরা (শিক্ষার্থীর অনুপস্থিতি দেখার জন্য)
+  if (isIsoDate(from) && isIsoDate(to) && from <= to) {
+    const query = { date: { $gte: from, $lte: to } };
+    if (className) query.className = className;
+    if (section) query.section = section;
+    const docs = await col.find(query).sort({ date: 1 }).toArray();
+    return NextResponse.json({ success: true, records: docs.map(clean) });
+  }
 
   // মাসিক শীট: নির্দিষ্ট মাস + শ্রেণি + শাখার সব দিনের রেকর্ড
   if (/^\d{4}-\d{2}$/.test(month)) {
@@ -190,5 +217,60 @@ export async function POST(request) {
     success: true,
     message: existing ? "হাজিরা হালনাগাদ হয়েছে।" : "হাজিরা সংরক্ষিত হয়েছে।",
     record: clean(saved),
+  });
+}
+
+// মাসের কর্মদিবসের সংখ্যা ম্যানুয়ালি বসানো/মুছে ফেলা (Admin/শিক্ষক)।
+// workingDays খালি/null দিলে অটো হিসাবই চলবে।
+export async function PUT(request) {
+  const who = await identify(request);
+  if (!who) return unauthorized();
+  if (!["admin", "teacher"].includes(who.kind)) return forbidden();
+  const body = await request.json().catch(() => null);
+  const month = String(body?.month || "");
+  if (!/^\d{4}-\d{2}$/.test(month)) {
+    return NextResponse.json(
+      { success: false, message: "সঠিক মাস দিন।" },
+      { status: 400 }
+    );
+  }
+  const raw = body?.workingDays;
+  const { authDb } = await import("@/lib/auth");
+  const settings = authDb.collection("app-settings");
+  const id = `attendance-working-days-${month}`;
+  if (raw === null || raw === undefined || raw === "") {
+    await settings.deleteOne({ _id: id });
+    return NextResponse.json({
+      success: true,
+      month,
+      workingDaysOverride: null,
+      message: "কর্মদিবসের অটো হিসাব চালু হয়েছে।",
+    });
+  }
+  const value = Number(
+    String(raw).replace(/[০-৯]/g, (d) => "০১২৩৪৫৬৭৮৯".indexOf(d))
+  );
+  if (!Number.isInteger(value) || value < 0 || value > 31) {
+    return NextResponse.json(
+      { success: false, message: "কর্মদিবস ০ থেকে ৩১-এর মধ্যে হতে হবে।" },
+      { status: 400 }
+    );
+  }
+  await settings.updateOne(
+    { _id: id },
+    {
+      $set: {
+        workingDays: value,
+        updatedAt: new Date(),
+        updatedBy: who.user?.name || "",
+      },
+    },
+    { upsert: true }
+  );
+  return NextResponse.json({
+    success: true,
+    month,
+    workingDaysOverride: value,
+    message: "কর্মদিবসের সংখ্যা সংরক্ষিত হয়েছে।",
   });
 }

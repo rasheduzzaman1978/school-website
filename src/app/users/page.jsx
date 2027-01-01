@@ -7,6 +7,7 @@ import { ROLE_LABELS } from "@/lib/roles";
 import { toBengaliDigits, formatStudentId, normalizeStudentId } from "@/lib/studentId";
 import PasswordInput from "@/components/PasswordInput";
 import ProfileImageUpload from "@/components/ProfileImageUpload";
+import PaginationControls, { paginate } from "@/components/PaginationControls";
 
 const inputCls =
   "h-11 w-full rounded-lg border border-slate-300 px-3 text-slate-900 dark:border-white/10 dark:bg-white/[0.04] dark:text-white";
@@ -26,6 +27,8 @@ export default function UsersPage() {
   const [onlineIds, setOnlineIds] = useState(new Set());
   const [profileUser, setProfileUser] = useState(null);
   const [profileForm, setProfileForm] = useState({ name: "", photo: null, signature: null });
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState("10");
 
   const load = useCallback(async () => {
     const res = await fetch("/api/users", { cache: "no-store" });
@@ -151,7 +154,7 @@ export default function UsersPage() {
         <div className="rounded-2xl border-t-4 border-amber-400 bg-white p-5 shadow-md dark:bg-white/[0.04]">
           <h2 className="text-xl font-bold">📋 ব্যবহারকারীর তালিকা</h2>
           <ul className="mt-4 space-y-3">
-            {users.map((u) => (
+            {paginate(users, page, pageSize).paged.map((u) => (
               <li key={u.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-3 dark:bg-white/[0.03] ${u.disabled ? "opacity-60 grayscale" : ""}`}>
                 <div>
                   <p className="flex flex-wrap items-center gap-2 font-semibold">
@@ -205,6 +208,7 @@ export default function UsersPage() {
             ))}
             {users.length === 0 && <li className="text-slate-500">লোড হচ্ছে…</li>}
           </ul>
+          <PaginationControls total={users.length} shown={paginate(users, page, pageSize).paged.length} page={page} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} unit="জন" />
         </div>
       </div>
 

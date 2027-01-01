@@ -6,6 +6,7 @@ import { toast } from "react-toastify";
 import { authClient } from "@/lib/auth-client";
 import { toBengaliDigits } from "@/lib/studentId";
 import { formatDobBn } from "@/lib/bengaliDateWords";
+import PaginationControls, { paginate } from "@/components/PaginationControls";
 
 const dateLabel = (value) => {
   if (!value) return "—";
@@ -49,6 +50,8 @@ export default function FeedbackMessagesPage() {
   const { data: session, isPending } = authClient.useSession();
   const [messages, setMessages] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState("10");
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -125,7 +128,7 @@ export default function FeedbackMessagesPage() {
           </div>
         ) : (
           <div className="mt-6 space-y-4">
-            {messages.map((msg) => (
+            {paginate(messages, page, pageSize).paged.map((msg) => (
               <article
                 key={msg._id}
                 className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-900"
@@ -168,6 +171,9 @@ export default function FeedbackMessagesPage() {
               </article>
             ))}
           </div>
+        )}
+        {messages.length > 0 && (
+          <PaginationControls total={messages.length} shown={paginate(messages, page, pageSize).paged.length} page={page} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />
         )}
       </div>
     </main>

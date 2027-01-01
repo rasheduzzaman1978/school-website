@@ -1119,12 +1119,12 @@ export default function StudentInfoPage() {
             value={pageSize}
             onChange={(e) => setPageSize(e.target.value)}
           >
-            <option value="all">সবগুলো</option>
             {[10, 20, 50, 100].map((n) => (
               <option key={n} value={n}>
                 {toBengaliDigits(n)}
               </option>
             ))}
+            <option value="all">সব</option>
           </select>
         </label>
         <div className="flex items-end">

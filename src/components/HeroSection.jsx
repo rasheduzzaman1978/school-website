@@ -57,9 +57,6 @@ export default function HeroSection() {
         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/10" />
 
         <div className="absolute inset-0 flex flex-col items-center justify-center px-4 text-center text-white">
-          <p className="mb-3 rounded-full bg-white/15 px-4 py-1 text-sm font-semibold backdrop-blur">
-            স্থাপিত: ১৯২৯ খ্রিষ্টাব্দ · উল্লাপাড়া, সিরাজগঞ্জ
-          </p>
           <h1 className="max-w-6xl text-3xl font-extrabold leading-tight drop-shadow sm:text-5xl lg:whitespace-nowrap lg:text-[50px] xl:text-6xl">
             গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়
           </h1>

@@ -117,6 +117,11 @@ export default function TeachersPage() {
                     </div>
 
                     <div className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-400">
+                      <span className="shrink-0">📚</span>
+                      <span>পাঠদানের বিষয়: {teacher.subjects || "—"}</span>
+                    </div>
+
+                    <div className="flex items-start gap-2 text-sm text-slate-600 dark:text-slate-400">
                       <span className="shrink-0">💼</span>
                       <span>অভিজ্ঞতা: {teacher.experience}</span>
                     </div>

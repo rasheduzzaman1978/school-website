@@ -32,6 +32,7 @@ export default function UsersPage() {
   const [lookup, setLookup] = useState(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState("10");
+  const adminCount = users.filter((u) => u.role === "admin").length;
 
   const load = useCallback(async () => {
     const res = await fetch("/api/users", { cache: "no-store" });
@@ -187,6 +188,10 @@ export default function UsersPage() {
 
         <div className="rounded-2xl border-t-4 border-amber-400 bg-white p-5 shadow-md dark:bg-white/[0.04]">
           <h2 className="text-xl font-bold">📋 ব্যবহারকারীর তালিকা</h2>
+          <p className="mt-1 text-sm font-semibold text-slate-600 dark:text-zinc-300">
+            মোট Admin {toBengaliDigits(adminCount)} জন
+            {adminCount === 1 && " — ইনিই শেষ Admin, তাঁকে মোছা, বন্ধ বা ভূমিকা বদল করা যাবে না।"}
+          </p>
           <ul className="mt-4 space-y-3">
             {paginate(users, page, pageSize).paged.map((u) => (
               <li key={u.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-3 dark:bg-white/[0.03] ${u.disabled ? "opacity-60 grayscale" : ""}`}>
@@ -201,6 +206,9 @@ export default function UsersPage() {
                       <span className="rounded-full bg-slate-500 px-2.5 py-0.5 text-xs font-bold text-white">
                         Inactive (বন্ধ)
                       </span>
+                    )}
+                    {u.role === "admin" && (
+                      <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-xs font-bold text-white">Admin (প্রধান শিক্ষক)</span>
                     )}
                     {u.id === meId && (
                       <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-bold text-white">আপনি</span>
@@ -238,12 +246,12 @@ export default function UsersPage() {
                     className="rounded bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white"
                   >পাসওয়ার্ড রিসেট</button>
                   <button
-                    onClick={() => { if (!u.disabled && !window.confirm(`${u.name}-এর অ্যাকাউন্ট বন্ধ করবেন? তিনি আর লগইন করতে পারবেন না।`)) return; patchUser(u.id, { disabled: !u.disabled }, u.disabled ? "অ্যাকাউন্ট চালু হয়েছে।" : "অ্যাকাউন্ট বন্ধ হয়েছে।"); }}
+                    onClick={() => { if (!u.disabled && u.role === "admin" && adminCount <= 1) return toast.error("শেষ Admin-কে বন্ধ করা যাবে না। আগে আরেকজনকে Admin করুন।"); if (!u.disabled && !window.confirm(`${u.name}-এর অ্যাকাউন্ট বন্ধ করবেন? তিনি আর লগইন করতে পারবেন না।`)) return; patchUser(u.id, { disabled: !u.disabled }, u.disabled ? "অ্যাকাউন্ট চালু হয়েছে।" : "অ্যাকাউন্ট বন্ধ হয়েছে।"); }}
                     className={`rounded px-3 py-1.5 text-sm font-semibold text-white ${u.disabled ? "bg-emerald-600" : "bg-red-600"}`}
                   >{u.disabled ? "চালু করুন" : "বন্ধ করুন"}</button>
                   {u.id !== meId && (
                     <button
-                      onClick={() => setDeleteUser(u)}
+                      onClick={() => { if (u.role === "admin" && adminCount <= 1) return toast.error("শেষ Admin-কে মোছা যাবে না। আগে আরেকজনকে Admin করুন।"); setDeleteUser(u); }}
                       className="rounded border border-red-600 px-3 py-1.5 text-sm font-semibold text-red-600 transition hover:bg-red-600 hover:text-white"
                     >স্থায়ীভাবে মুছুন</button>
                   )}

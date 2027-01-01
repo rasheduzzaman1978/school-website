@@ -13,6 +13,7 @@ import { toBengaliDigits, normalizeDigits } from "@/lib/studentId";
 import { formatDobBn } from "@/lib/bengaliDateWords";
 import { SCHOOL_BANNER } from "@/lib/schoolBanner";
 import { downloadElementAsPdf } from "@/lib/downloadPdf";
+import { monthWorkingDays, dayOffName } from "@/lib/holidays";
 
 const SECTIONS = ["ক", "খ"];
 const MONTHS_BN = [
@@ -230,8 +231,11 @@ export default function AttendancePage() {
   );
   const summaryTotal = summaryTotals.present + summaryTotals.absent;
 
-  // মাসিক শীটের হিসাব
-  const monthlyDates = [...new Set(monthly.map((r) => r.date))].sort();
+  // মাসিক শীটের হিসাব: কর্মদিবস = শুক্র-শনি ও ছুটির তালিকার ছুটি বাদে
+  const [my, mmo] = month.split("-");
+  const { working: monthlyDates, excluded: excludedDays } = monthWorkingDays(
+    Number(my), Number(mmo), todayDhaka()
+  );
   const monthlyRows = classStudents.map((s) => {
     const marks = monthlyDates.map((d) => {
       const rec = monthly.find((r) => r.date === d);
@@ -242,11 +246,9 @@ export default function AttendancePage() {
     });
     const present = marks.filter((x) => x === "উ").length;
     const absent = marks.filter((x) => x === "অ").length;
-    const total = present + absent;
-    return { student: s, marks, present, absent, percent: total ? Math.round((present / total) * 100) : null };
+    const workingDays = monthlyDates.length;
+    return { student: s, marks, present, absent, percent: workingDays ? Math.round((present / workingDays) * 100) : null };
   });
-  const [my, mmo] = month.split("-");
-
   const downloadSheet = async () => {
     try {
       await downloadElementAsPdf(sheetRef.current, {
@@ -372,6 +374,11 @@ export default function AttendancePage() {
               সবাই উপস্থিত
             </button>
           </div>
+          {dayOffName(date) && (
+            <p className="mt-3 rounded-xl bg-amber-100 px-4 py-2 font-semibold text-amber-800 dark:bg-amber-950 dark:text-amber-200">
+              ⚠️ {formatDobBn(date)} তারিখে ছুটি ({dayOffName(date)})। তবু হাজিরা নিতে চাইলে সংরক্ষণ করা যাবে।
+            </p>
+          )}
           {savedRecord && (
             <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
               এই দিনের হাজিরা আগে নেওয়া হয়েছে
@@ -553,9 +560,9 @@ export default function AttendancePage() {
               মাসিক হাজিরা শীট — {MONTHS_BN[Number(mmo) - 1]} {bn(my)}
             </h2>
             <p className="text-center text-sm">
-              {classDisplayLabel(className)}, শাখা {section} · শিক্ষাবর্ষ {bn(year)} · কর্মদিবস {bn(monthlyDates.length)} দিন
+              {classDisplayLabel(className)}, শাখা {section} · শিক্ষাবর্ষ {bn(year)} · কর্মদিবস {bn(monthlyDates.length)} দিন (শুক্র-শনি ও ছুটির তালিকার ছুটি বাদে)
             </p>
-            {!monthlyDates.length ? (
+            {!monthly.length ? (
               <p className="mt-6 text-center text-slate-600">
                 এই মাসে এই শ্রেণি-শাখার হাজিরা এখনো নেওয়া হয়নি।
               </p>
@@ -591,7 +598,7 @@ export default function AttendancePage() {
                     ))}
                   </tbody>
                 </table>
-                <p className="mt-2 text-xs text-slate-600">উ = উপস্থিত, অ = অনুপস্থিত। কর্মদিবস ধরা হয়েছে যেসব দিন হাজিরা নেওয়া হয়েছে।</p>
+                <p className="mt-2 text-xs text-slate-600">উ = উপস্থিত, অ = অনুপস্থিত। শতকরা হার = উপস্থিত ÷ কর্মদিবস। বাদ যাওয়া ছুটি: {excludedDays.map((e) => `${bn(Number(e.date.slice(8, 10)))} তারিখ (${e.name})`).join(", ") || "নেই"}।</p>
               </div>
             )}
           </div>

@@ -3,6 +3,7 @@ import { getSessionUser } from "@/lib/session-role";
 import { resolveRole } from "@/lib/roles";
 import { verifyStudentToken, STUDENT_COOKIE } from "@/lib/student-pin-token";
 import { CLASSES, classLabel } from "@/lib/classes";
+import { monthWorkingDays, todayIsoDhaka } from "@/lib/holidays";
 
 export const dynamic = "force-dynamic";
 
@@ -65,14 +66,17 @@ export async function GET(request) {
       else if (rec?.status === "absent") absent += 1;
       return { date: d.date, status: rec?.status || "" };
     });
-    const total = present + absent;
+    const [yy, mm] = m.split("-").map(Number);
+    const { totalWorkingDays } = monthWorkingDays(yy, mm, todayIsoDhaka());
     return NextResponse.json({
       success: true,
       month: m,
       present,
       absent,
-      workingDays: total,
-      percent: total ? Math.round((present / total) * 100) : null,
+      workingDays: totalWorkingDays,
+      percent: totalWorkingDays
+        ? Math.round((present / totalWorkingDays) * 100)
+        : null,
       days,
     });
   }

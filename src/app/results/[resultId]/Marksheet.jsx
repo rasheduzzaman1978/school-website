@@ -491,7 +491,7 @@ export default function Marksheet({
         )}
 
         {/* স্বাক্ষর */}
-        <div className="mt-40 grid grid-cols-3 gap-6 text-center text-xs [break-inside:avoid] sm:text-sm print:mt-[60mm] print:text-xs">
+        <div className="mt-40 grid grid-cols-3 gap-6 text-center text-xs [break-inside:avoid] sm:text-sm print:mt-[22mm] print:text-xs">
           <div>
             <div className="mx-auto mb-2 w-full max-w-[160px] border-t border-slate-700 dark:border-slate-300 print:border-slate-700" />
             <p>অভিভাবকের স্বাক্ষর</p>

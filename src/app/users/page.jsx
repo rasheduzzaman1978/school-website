@@ -6,6 +6,7 @@ import { toast } from "react-toastify";
 import { ROLE_LABELS } from "@/lib/roles";
 import { toBengaliDigits, formatStudentId, normalizeStudentId } from "@/lib/studentId";
 import PasswordInput from "@/components/PasswordInput";
+import ProfileImageUpload from "@/components/ProfileImageUpload";
 
 const inputCls =
   "h-11 w-full rounded-lg border border-slate-300 px-3 text-slate-900 dark:border-white/10 dark:bg-white/[0.04] dark:text-white";
@@ -23,6 +24,8 @@ export default function UsersPage() {
   const [deleteUser, setDeleteUser] = useState(null);
   const [meId, setMeId] = useState(null);
   const [onlineIds, setOnlineIds] = useState(new Set());
+  const [profileUser, setProfileUser] = useState(null);
+  const [profileForm, setProfileForm] = useState({ name: "", photo: null, signature: null });
 
   const load = useCallback(async () => {
     const res = await fetch("/api/users", { cache: "no-store" });
@@ -168,7 +171,14 @@ export default function UsersPage() {
                   </p>
                   <p className="text-sm text-slate-500">{u.mobile ? `মোবাইল: ${toBengaliDigits(u.mobile)}` : u.email} · {ROLE_LABELS[u.role] || u.role}</p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    onClick={() => {
+                      setProfileUser(u);
+                      setProfileForm({ name: u.name || "", photo: u.photo || null, signature: u.signature || null });
+                    }}
+                    className="rounded bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white"
+                  >ছবি/স্বাক্ষর</button>
                   <button
                     onClick={() => {
                       const mobile = window.prompt("মোবাইল নম্বর (লগইনের জন্য):", u.mobile || "");
@@ -269,6 +279,33 @@ export default function UsersPage() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+      {profileUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="ছবি ও স্বাক্ষর">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await patchUser(profileUser.id, profileForm, "ছবি/স্বাক্ষর হালনাগাদ হয়েছে।");
+              setProfileUser(null);
+            }}
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl dark:bg-zinc-900"
+          >
+            <h2 className="text-xl font-bold">👤 {profileUser.name}-এর প্রোফাইল</h2>
+            <p className="mt-1 text-sm text-slate-500">ছবি শিক্ষক পেজে দেখাবে; স্বাক্ষর শুধু লগইন অবস্থায় সনদপত্রে আসবে।</p>
+            <div className="mt-4 space-y-4">
+              <div>
+                <label className="mb-1 block text-sm font-semibold">নাম</label>
+                <input required value={profileForm.name} onChange={(e) => setProfileForm({ ...profileForm, name: e.target.value })} className={inputCls} />
+              </div>
+              <ProfileImageUpload label="ছবি" value={profileForm.photo} onChange={(photo) => setProfileForm({ ...profileForm, photo })} kind="photo" />
+              <ProfileImageUpload label="স্বাক্ষর" hint="সাদা কাগজে স্বাক্ষর করে ছবি তুলে আপলোড করুন।" value={profileForm.signature} onChange={(signature) => setProfileForm({ ...profileForm, signature })} kind="signature" />
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => setProfileUser(null)} className="rounded-lg border border-slate-300 px-4 py-2 font-semibold">বাতিল</button>
+              <button className="rounded-lg bg-emerald-600 px-4 py-2 font-semibold text-white">সংরক্ষণ করুন</button>
+            </div>
+          </form>
         </div>
       )}
       {deleteUser && (

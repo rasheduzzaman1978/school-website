@@ -198,10 +198,16 @@ function HeadTeacherSignature({
   name = "মোঃ রাশেদুজ্জামান",
   designation = "প্রধান শিক্ষক (ভারপ্রাপ্ত)",
   schoolName = SCHOOL,
+  signature = null,
 }) {
   return (
     <div className="text-center">
-      <div className="mb-1 h-12 w-48 border-b border-slate-600" />
+      <div className="mb-1 flex h-12 w-48 items-end justify-center border-b border-slate-600">
+        {signature && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={signature} alt="প্রধান শিক্ষকের স্বাক্ষর" className="max-h-12 max-w-full object-contain [print-color-adjust:exact]" />
+        )}
+      </div>
       <p className="font-bold">{name || "\u00a0"}</p>
       <p className="text-sm">{designation}</p>
       <p className="text-sm">{schoolName}</p>
@@ -222,6 +228,8 @@ export default function CertificateGenerator({ type }) {
   const [loadError, setLoadError] = useState("");
   const [query, setQuery] = useState("");
   const [gradeNote, setGradeNote] = useState("");
+  const [teacherSignatures, setTeacherSignatures] = useState([]);
+  const [classTeacherSignature, setClassTeacherSignature] = useState(null);
 
   const [form, setForm] = useState({
     studentId: "",
@@ -267,6 +275,18 @@ export default function CertificateGenerator({ type }) {
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
   const setEx = (key) => (e) => setExtra({ ...extra, [key]: e.target.value });
+
+  // শিক্ষকদের স্বাক্ষর (শুধু Admin লগইনে)
+  useEffect(() => {
+    if (!isAdmin(session?.user)) return;
+    fetch("/api/teacher-signatures", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((data) => setTeacherSignatures(data?.teachers || []))
+      .catch(() => {});
+  }, [session?.user]);
+
+  const headSignature =
+    teacherSignatures.find((t) => t.id === session?.user?.id)?.signature || null;
 
   useEffect(() => {
     if (!isAdmin(session?.user)) return;
@@ -844,11 +864,34 @@ export default function CertificateGenerator({ type }) {
             )}
             <>
                 <div>
+                  <label className={labelCls}>শ্রেণি শিক্ষক বেছে নিন (স্বাক্ষরসহ)</label>
+                  <select
+                    className={inputCls}
+                    value=""
+                    onChange={(e) => {
+                      const t = teacherSignatures.find((x) => x.id === e.target.value);
+                      if (!t) return;
+                      setExtra((prev) => ({ ...prev, prePrimaryTeacher: t.name }));
+                      setClassTeacherSignature(t.signature || null);
+                    }}
+                  >
+                    <option value="">— শিক্ষক বেছে নিন —</option>
+                    {teacherSignatures.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}{t.signature ? " (স্বাক্ষর আছে)" : " (স্বাক্ষর নেই)"}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
                   <label className={labelCls}>শ্রেণি শিক্ষকের নাম</label>
                   <input
                     className={inputCls}
                     value={extra.prePrimaryTeacher}
-                    onChange={setEx("prePrimaryTeacher")}
+                    onChange={(e) => {
+                      setEx("prePrimaryTeacher")(e);
+                      setClassTeacherSignature(null);
+                    }}
                     placeholder="স্বাক্ষরের নিচে আসবে"
                   />
                 </div>
@@ -949,7 +992,12 @@ export default function CertificateGenerator({ type }) {
 
               <div className="mt-auto flex items-end justify-between pb-40 pt-10 print:pb-[46mm]">
                 <div className="text-center">
-                  <div className="mb-1 h-12 w-48 border-b border-slate-600" />
+                  <div className="mb-1 flex h-12 w-48 items-end justify-center border-b border-slate-600">
+                    {classTeacherSignature && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={classTeacherSignature} alt="শ্রেণি শিক্ষকের স্বাক্ষর" className="max-h-12 max-w-full object-contain [print-color-adjust:exact]" />
+                    )}
+                  </div>
                   <p className="font-bold">
                     {extra.prePrimaryTeacher || " "}
                   </p>
@@ -961,6 +1009,7 @@ export default function CertificateGenerator({ type }) {
                   name={extra.headTeacherName}
                   designation={extra.headTeacherDesignation}
                   schoolName={schoolName}
+                  signature={headSignature}
                 />
               </div>
             </div>

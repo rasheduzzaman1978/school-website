@@ -1,4 +1,3 @@
-
 "use client";
 
 import Link from "next/link";
@@ -93,6 +92,7 @@ export default function CustomNavbar() {
     "/": [
       { name: "হোম পেজ", path: "/" },
       { name: "ড্যাশবোর্ড", path: "/dashboard", roles: ["admin", "teacher", "student", "pending"] },
+      { name: "প্রোফাইল", path: "/profile", roles: ["admin", "teacher"] },
       { name: "বিদ্যালয়ের তথ্য সেটিংস", path: "/school-settings", roles: ["admin"] },
       { name: "ব্যবহারকারী ব্যবস্থাপনা", path: "/users", roles: ["admin"] },
     ],

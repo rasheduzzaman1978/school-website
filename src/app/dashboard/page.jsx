@@ -13,7 +13,7 @@ const ICONS = {
   "প্রাপ্ত বার্তা": "💬", "প্রমোশন": "⬆️", "বিদ্যালয়ের তথ্য সেটিংস": "🏫",
   "সনদপত্র": "🏅", "ফলাফল": "📊", "শিক্ষক তালিকা": "🧑‍🏫",
   "ফলাফল এন্ট্রি": "✏️", "শিক্ষার্থী সংখ্যা": "🔢", "পরীক্ষার সূচি": "🗓️",
-  "ছুটির তালিকা": "🌴", "আমার নম্বরপত্র": "📄",
+  "ছুটির তালিকা": "🌴", "আমার নম্বরপত্র": "📄", "আমার প্রোফাইল": "👤",
 };
 const Card = ({ title, desc, href, badge }) => (
   <Link
@@ -219,6 +219,7 @@ export default function DashboardPage() {
           <Card title="সনদপত্র" desc="প্রশংসাপত্র, প্রত্যয়নপত্র, ছাড়পত্র" href="/certificates/testimonial" />
           <Card title="ফলাফল" desc="ফলাফল এন্ট্রি ও তালিকা" href="/results" />
           <Card title="শিক্ষক তালিকা" desc="শিক্ষকদের তথ্য" href="/teachers" />
+          <Card title="আমার প্রোফাইল" desc="নাম, মোবাইল, ছবি ও স্বাক্ষর" href="/profile" />
         </div>
       )}
 
@@ -229,6 +230,7 @@ export default function DashboardPage() {
           <Card title="শিক্ষার্থী সংখ্যা" desc="শ্রেণিভিত্তিক তালিকা" href="/students" />
           <Card title="পরীক্ষার সূচি" desc="পরীক্ষার সময়সূচি" href="/exam-routine" />
           <Card title="ছুটির তালিকা" desc="২০২৭ সালের ছুটি" href="/holidays" />
+          <Card title="আমার প্রোফাইল" desc="নাম, মোবাইল, ছবি ও স্বাক্ষর" href="/profile" />
         </div>
       )}
 

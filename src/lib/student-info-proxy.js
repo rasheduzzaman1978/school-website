@@ -11,13 +11,17 @@ const API_URL =
 export async function proxyStudentInfo(request, backendPath, options = {}) {
   const roles = options.roles || ["admin", "teacher"];
   const { requireRole } = await import("@/lib/session-role");
-  const { error } = await requireRole(request, roles);
+  const { error, user, role } = await requireRole(request, roles);
   if (error) return error;
 
   const url = new URL(request.url);
   const target = `${API_URL}${backendPath}${url.search}`;
 
   const headers = {};
+  // অডিট পরিচয়: সেশন থেকে (ব্রাউজার পাঠাতে পারবে না)
+  if (user?.name) headers["x-actor-name"] = encodeURIComponent(user.name);
+  if (role) headers["x-actor-role"] = encodeURIComponent(role);
+  if (user?.id) headers["x-actor-id"] = encodeURIComponent(String(user.id));
   if (process.env.ADMIN_API_KEY) {
     headers["x-admin-key"] = process.env.ADMIN_API_KEY;
   }

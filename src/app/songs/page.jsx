@@ -1,7 +1,7 @@
 import InfoPage, { OLD_SITE } from "@/components/InfoPage";
 
 export const metadata = {
-  title: "গান | গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়",
+  title: "গান",
 };
 
 const songs = [

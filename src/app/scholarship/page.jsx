@@ -1,7 +1,7 @@
 import InfoPage, { OLD_SITE } from "@/components/InfoPage";
 
 export const metadata = {
-  title: "বৃত্তি | গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়",
+  title: "বৃত্তি",
 };
 
 const recipientLists = [

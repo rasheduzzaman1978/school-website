@@ -1,7 +1,7 @@
 import InfoPage, { InfoImage } from "@/components/InfoPage";
 
 export const metadata = {
-  title: "ক্যাচমেন্ট এলাকার ম্যাপ | গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়",
+  title: "ক্যাচমেন্ট এলাকার ম্যাপ",
 };
 
 export default function Page() {

@@ -1,7 +1,7 @@
 import InfoPage, { OLD_SITE } from "@/components/InfoPage";
 
 export const metadata = {
-  title: "ভিডিও গ্যালারি | গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়",
+  title: "ভিডিও গ্যালারি",
 };
 
 const videos = [

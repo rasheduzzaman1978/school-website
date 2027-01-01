@@ -1,7 +1,7 @@
 import InfoPage from "@/components/InfoPage";
 
 export const metadata = {
-  title: "পরীক্ষার সময়সূচী ২০২৬ | গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়",
+  title: "পরীক্ষার সময়সূচী ২০২৬",
 };
 
 const rows = [

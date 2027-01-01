@@ -2,7 +2,7 @@ import InfoPage, { InfoImage } from "@/components/InfoPage";
 import HolidayCalendar2027 from "@/components/HolidayCalendar2027";
 
 export const metadata = {
-  title: "ছুটির তালিকা ২০২৭ | গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়",
+  title: "ছুটির তালিকা ২০২৭",
 };
 
 export default function Page() {

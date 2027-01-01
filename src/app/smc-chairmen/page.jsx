@@ -1,7 +1,7 @@
 import InfoPage, { InfoImage } from "@/components/InfoPage";
 
 export const metadata = {
-  title: "এসএমসি সভাপতিদের তালিকা | গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়",
+  title: "এসএমসি সভাপতিদের তালিকা",
 };
 
 export default function Page() {

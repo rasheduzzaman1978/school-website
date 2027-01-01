@@ -2,7 +2,7 @@ import CertificateGenerator from "@/components/CertificateGenerator";
 import { PermissionGuard } from "@/components/PermissionAlert";
 
 export const metadata = {
-  title: "প্রশংসাপত্র | গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়",
+  title: "প্রশংসাপত্র",
 };
 
 export default function TestimonialPage() {

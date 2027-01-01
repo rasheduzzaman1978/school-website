@@ -1,0 +1,646 @@
+"use client";
+
+// ছুটির দরখাস্ত: শিক্ষক, প্রধান শিক্ষক ও শিক্ষার্থী — ফরম, নমুনা অনুযায়ী
+// প্রিভিউ, প্রিন্ট/PDF, জমা; বিকল্প শিক্ষকের সম্মতি ও স্বাক্ষর; Admin-এর
+// অনুমোদন/বাতিল/মুছে ফেলা। বছরে নৈমিত্তিক ছুটি ২০ দিন।
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { toast } from "react-toastify";
+import DateInput from "@/components/DateInput";
+import LeaveApplicationLetter from "@/components/LeaveApplicationLetter";
+import { downloadElementAsPdf } from "@/lib/downloadPdf";
+import { toBengaliDigits } from "@/lib/studentId";
+import {
+  CASUAL_LEAVE_TOTAL,
+  LEAVE_STATUS_LABELS,
+  LEAVE_TYPE_LABELS,
+  formatTimestampBn,
+  leaveDays,
+  todayIsoDhaka,
+} from "@/lib/leave";
+
+const STATUS_STYLES = {
+  pending_consent: "bg-amber-100 text-amber-800 ring-amber-300",
+  pending_approval: "bg-sky-100 text-sky-800 ring-sky-300",
+  submitted: "bg-violet-100 text-violet-800 ring-violet-300",
+  approved: "bg-emerald-100 text-emerald-800 ring-emerald-300",
+  rejected: "bg-red-100 text-red-800 ring-red-300",
+};
+
+const inputCls =
+  "w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-gray-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200";
+
+export default function LeavePage() {
+  const [loading, setLoading] = useState(true);
+  const [role, setRole] = useState(null);
+  const [me, setMe] = useState(null);
+  const [teachers, setTeachers] = useState([]);
+  const [applications, setApplications] = useState([]);
+  const [tab, setTab] = useState("new");
+  const [selected, setSelected] = useState(null);
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [typeFilter, setTypeFilter] = useState("all");
+  const [submitting, setSubmitting] = useState(false);
+  const [busyId, setBusyId] = useState(null);
+  const letterRef = useRef(null);
+  const previewRef = useRef(null);
+
+  const [form, setForm] = useState({
+    reason: "",
+    fromDate: "",
+    toDate: "",
+    substituteId: "",
+    guardianName: "",
+  });
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch("/api/leave-applications", { cache: "no-store" });
+      if (!res.ok) {
+        setRole(null);
+        return;
+      }
+      const data = await res.json();
+      setRole(data.role);
+      setMe(data.me);
+      setTeachers(data.teachers || []);
+      setApplications(data.applications || []);
+    } catch {
+      toast.error("তথ্য আনা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const days = leaveDays(form.fromDate, form.toDate);
+  const isStaff = role === "teacher" || role === "admin";
+  const substitute = teachers.find((t) => t.id === form.substituteId);
+
+  const previewApp = useMemo(() => {
+    if (!role) return null;
+    const base = {
+      reason: form.reason.trim() || "………………",
+      fromDate: form.fromDate,
+      toDate: form.toDate,
+      days: days || 0,
+      applicationDate: todayIsoDhaka(),
+      substituteName: substitute?.name || "",
+      substituteSignature: null,
+      usedDaysBefore: me?.usedDays ?? 0,
+    };
+    if (role === "student") {
+      const s = me?.student || {};
+      return {
+        ...base,
+        type: "student",
+        applicantName: s.name || "",
+        student: s,
+        guardianName: form.guardianName.trim(),
+        applicantSignature: null,
+      };
+    }
+    return {
+      ...base,
+      type: role === "admin" ? "head" : "teacher",
+      applicantName: me?.name || "",
+      applicantSignature: me?.signature || null,
+    };
+  }, [role, form, days, substitute, me]);
+
+  const exceeds =
+    isStaff && days && (me?.usedDays ?? 0) + days > CASUAL_LEAVE_TOTAL;
+
+  const submit = async () => {
+    if (!form.reason.trim()) return toast.error("ছুটির কারণ লিখুন।");
+    if (!days)
+      return toast.error("সঠিক তারিখ দিন (শেষ তারিখ শুরুর আগে হতে পারবে না)।");
+    if (isStaff && !form.substituteId)
+      return toast.error(
+        role === "admin"
+          ? "ছুটিকালীন বিদ্যালয় পরিচালনাকারী শিক্ষক বেছে নিন।"
+          : "বিকল্প শিক্ষক বেছে নিন।"
+      );
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/leave-applications", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(form),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || "জমা দেওয়া যায়নি।");
+      toast.success(
+        role === "student"
+          ? "দরখাস্ত জমা হয়েছে, প্রধান শিক্ষকের কাছে পাঠানো হয়েছে।"
+          : "দরখাস্ত জমা হয়েছে। বিকল্প শিক্ষক সম্মতি দিলে পরের ধাপে যাবে।"
+      );
+      setForm({ reason: "", fromDate: "", toDate: "", substituteId: "", guardianName: "" });
+      await load();
+      setSelected(data.application);
+      setTab("list");
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const act = async (app, action) => {
+    if (action === "delete" && !window.confirm("এই দরখাস্তটি মুছে ফেলবেন?"))
+      return;
+    setBusyId(app._id);
+    try {
+      const res = await fetch(`/api/leave-applications/${app._id}`, {
+        method: action === "delete" ? "DELETE" : "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: action === "delete" ? undefined : JSON.stringify({ action }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || "কাজটি করা যায়নি।");
+      toast.success(data.message);
+      if (action === "delete") setSelected(null);
+      else if (selected?._id === app._id) setSelected(data.application);
+      await load();
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const printLetter = () => window.print();
+  const downloadPdf = async (ref, name) => {
+    if (!ref.current) return;
+    try {
+      await downloadElementAsPdf(ref.current, {
+        filename: `ছুটির-দরখাস্ত-${name || ""}.pdf`,
+      });
+    } catch {
+      toast.error("PDF তৈরি করা যায়নি। প্রিন্ট করে PDF সংরক্ষণ করুন।");
+    }
+  };
+
+  const myId = me?.id;
+  const consentPending = applications.filter(
+    (a) => a.status === "pending_consent" && a.substituteId === myId
+  );
+  const visibleApps = applications.filter(
+    (a) =>
+      (statusFilter === "all" || a.status === statusFilter) &&
+      (typeFilter === "all" || a.type === typeFilter)
+  );
+
+  if (loading)
+    return (
+      <main className="mx-auto max-w-5xl px-4 py-16 text-center text-gray-600">
+        <div className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-emerald-200 border-t-emerald-700" />
+        ছুটির দরখাস্ত লোড হচ্ছে…
+      </main>
+    );
+
+  if (!role)
+    return (
+      <main className="mx-auto max-w-xl px-4 py-16 text-center">
+        <div className="rounded-3xl bg-white p-8 shadow ring-1 ring-emerald-100">
+          <p className="text-5xl">📝</p>
+          <h1 className="mt-4 text-2xl font-extrabold text-emerald-900">
+            ছুটির দরখাস্ত
+          </h1>
+          <p className="mt-2 text-gray-600">এটা দেখতে লগইন করতে হবে</p>
+          <Link
+            href="/login"
+            className="mt-6 inline-block rounded-xl bg-emerald-700 px-6 py-3 font-bold text-white hover:bg-emerald-800"
+          >
+            লগইন করুন
+          </Link>
+        </div>
+      </main>
+    );
+
+  const tabs = [
+    { id: "new", label: "✍️ নতুন দরখাস্ত" },
+    {
+      id: "list",
+      label: role === "admin" ? "📋 সব দরখাস্ত" : "📋 আমার দরখাস্ত",
+    },
+  ];
+  if (consentPending.length)
+    tabs.push({
+      id: "consent",
+      label: `✒️ সম্মতির অপেক্ষায় (${toBengaliDigits(consentPending.length)})`,
+    });
+
+  const renderAppCard = (app) => (
+    <div
+      key={app._id}
+      className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-emerald-100"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="font-extrabold text-emerald-950">{app.applicantName}</p>
+        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-800 ring-1 ring-emerald-200">
+          {LEAVE_TYPE_LABELS[app.type]}
+        </span>
+        <span
+          className={`rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ${STATUS_STYLES[app.status] || ""}`}
+        >
+          {LEAVE_STATUS_LABELS[app.status] || app.status}
+        </span>
+      </div>
+      <p className="mt-2 text-gray-700">
+        কারণ: {app.reason} · {toBengaliDigits(app.days)} দিন (
+        {toBengaliDigits(app.fromDate.split("-").reverse().join("-"))} থেকে{" "}
+        {toBengaliDigits(app.toDate.split("-").reverse().join("-"))})
+      </p>
+      {app.substituteName && (
+        <p className="text-gray-600">
+          {app.type === "head" ? "পরিচালনাকারী" : "বিকল্প শিক্ষক"}:{" "}
+          {app.substituteName}
+          {app.consentAt
+            ? ` · সম্মতি: ${formatTimestampBn(app.consentAt)}`
+            : " · সম্মতি বাকি"}
+        </p>
+      )}
+      <p className="mt-1 text-sm text-gray-500">
+        জমা: {formatTimestampBn(app.createdAt)}
+        {app.decidedAt &&
+          ` · সিদ্ধান্ত: ${formatTimestampBn(app.decidedAt)}`}
+      </p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setSelected(app)}
+          className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800"
+        >
+          দরখাস্ত দেখুন
+        </button>
+        {app.status === "pending_consent" && app.substituteId === myId && (
+          <button
+            type="button"
+            disabled={busyId === app._id}
+            onClick={() => act(app, "consent")}
+            className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-white hover:bg-amber-600 disabled:opacity-60"
+          >
+            অবগত হলাম — সম্মতি ও স্বাক্ষর দিন
+          </button>
+        )}
+        {role === "admin" &&
+          ["pending_approval", "pending_consent", "submitted"].includes(
+            app.status
+          ) && (
+            <>
+              <button
+                type="button"
+                disabled={busyId === app._id}
+                onClick={() => act(app, "approve")}
+                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
+              >
+                অনুমোদন
+              </button>
+              <button
+                type="button"
+                disabled={busyId === app._id}
+                onClick={() => act(app, "reject")}
+                className="rounded-lg bg-red-500 px-4 py-2 text-sm font-bold text-white hover:bg-red-600 disabled:opacity-60"
+              >
+                বাতিল
+              </button>
+            </>
+          )}
+        {(role === "admin" ||
+          app.applicantId === myId ||
+          app.applicantId === `student:${me?.student?.studentId}`) && (
+          <button
+            type="button"
+            disabled={busyId === app._id}
+            onClick={() => act(app, "delete")}
+            className="rounded-lg bg-white px-4 py-2 text-sm font-bold text-red-600 ring-1 ring-red-300 hover:bg-red-50 disabled:opacity-60"
+          >
+            মুছে ফেলুন
+          </button>
+        )}
+      </div>
+    </div>
+  );
+
+  return (
+    <main className="mx-auto w-full max-w-6xl px-3 py-6 sm:px-4">
+      <style>{`
+        @media print {
+          @page { size: A4 portrait; margin: 0; }
+          body * { visibility: hidden !important; }
+          .leave-print-area, .leave-print-area * { visibility: visible !important; }
+          .leave-print-area {
+            position: absolute !important; inset: 0 auto auto 0 !important;
+            width: 100% !important; padding: 18mm 16mm !important;
+            box-shadow: none !important;
+          }
+        }
+      `}</style>
+
+      <div className="print:hidden">
+        <h1 className="text-3xl font-extrabold text-emerald-950">
+          📝 ছুটির দরখাস্ত
+        </h1>
+        <p className="mt-1 text-gray-600">
+          {role === "admin"
+            ? "আপনার দরখাস্ত উপজেলা সহকারী প্রাথমিক শিক্ষা অফিসার বরাবর যাবে; শিক্ষক ও শিক্ষার্থীদের দরখাস্ত এখানে অনুমোদন করবেন।"
+            : role === "teacher"
+              ? "দরখাস্ত প্রধান শিক্ষক বরাবর যাবে; বিকল্প শিক্ষক সম্মতি ও স্বাক্ষর দিলে প্রধান শিক্ষক অনুমোদন করবেন।"
+              : "অগ্রিম বা পরে এসেও দরখাস্ত জমা দিতে পারবেন; প্রধান শিক্ষক অনুমোদন করবেন।"}
+        </p>
+
+        {isStaff && (
+          <div className="mt-4 grid grid-cols-3 gap-3 text-center">
+            {[
+              ["মোট নৈমিত্তিক ছুটি", CASUAL_LEAVE_TOTAL],
+              ["ভোগ করেছেন", me?.usedDays ?? 0],
+              ["বাকি আছে", me?.remainingDays ?? CASUAL_LEAVE_TOTAL],
+            ].map(([label, value]) => (
+              <div
+                key={label}
+                className="rounded-2xl bg-gradient-to-b from-emerald-700 to-emerald-900 px-2 py-4 text-white shadow ring-1 ring-amber-400/50"
+              >
+                <p className="text-3xl font-extrabold text-amber-300">
+                  {toBengaliDigits(value)} দিন
+                </p>
+                <p className="mt-1 text-sm font-semibold">{label}</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="mt-5 flex flex-wrap gap-2">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`rounded-xl px-5 py-2.5 font-bold transition ${
+                tab === t.id
+                  ? "bg-emerald-700 text-white shadow"
+                  : "bg-white text-emerald-900 ring-1 ring-emerald-200 hover:bg-emerald-50"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {selected && (
+        <section className="mt-6 print:mt-0">
+          <div className="mb-3 flex flex-wrap items-center gap-2 print:hidden">
+            <h2 className="mr-auto text-xl font-extrabold text-emerald-950">
+              {selected.applicantName}-এর দরখাস্ত
+            </h2>
+            <button
+              type="button"
+              onClick={printLetter}
+              className="rounded-lg bg-emerald-700 px-4 py-2 font-bold text-white hover:bg-emerald-800"
+            >
+              🖨️ প্রিন্ট করুন
+            </button>
+            <button
+              type="button"
+              onClick={() => downloadPdf(letterRef, selected.applicantName)}
+              className="rounded-lg bg-amber-500 px-4 py-2 font-bold text-white hover:bg-amber-600"
+            >
+              ⬇️ PDF ডাউনলোড
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelected(null)}
+              className="rounded-lg bg-white px-4 py-2 font-bold text-gray-700 ring-1 ring-gray-300 hover:bg-gray-50"
+            >
+              বন্ধ করুন
+            </button>
+          </div>
+          <div
+            ref={letterRef}
+            className="leave-print-area rounded-2xl shadow ring-1 ring-gray-200"
+          >
+            <LeaveApplicationLetter app={selected} />
+          </div>
+        </section>
+      )}
+
+      {!selected && tab === "new" && (
+        <section className="mt-6 grid items-start gap-6 print:hidden lg:grid-cols-[minmax(0,420px)_1fr]">
+          <div className="rounded-3xl bg-white p-5 shadow ring-1 ring-emerald-100">
+            <h2 className="text-xl font-extrabold text-emerald-950">
+              নতুন দরখাস্ত লিখুন
+            </h2>
+            <label className="mt-4 block font-bold text-gray-800">
+              ছুটির কারণ <span className="text-red-600">*</span>
+            </label>
+            <textarea
+              value={form.reason}
+              onChange={(e) => setForm({ ...form, reason: e.target.value })}
+              rows={3}
+              placeholder={
+                role === "student"
+                  ? "যেমন: অসুস্থতাজনিত / পারিবারিক"
+                  : "যেমন: পারিবারিক/ব্যক্তিগত / অসুস্থতাজনিত"
+              }
+              className={inputCls}
+            />
+            <p className="mt-1 text-sm text-gray-500">
+              সংক্ষেপে লিখুন; দরখাস্তে “… কারণে” আকারে বসবে।
+            </p>
+
+            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="block font-bold text-gray-800">
+                  ছুটি শুরুর তারিখ <span className="text-red-600">*</span>
+                </label>
+                <DateInput
+                  value={form.fromDate}
+                  onChange={(e) =>
+                    setForm({ ...form, fromDate: e.target.value })
+                  }
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className="block font-bold text-gray-800">
+                  ছুটি শেষের তারিখ <span className="text-red-600">*</span>
+                </label>
+                <DateInput
+                  value={form.toDate}
+                  onChange={(e) => setForm({ ...form, toDate: e.target.value })}
+                  className={inputCls}
+                />
+              </div>
+            </div>
+            {days ? (
+              <p className="mt-3 rounded-xl bg-emerald-50 px-4 py-2.5 font-bold text-emerald-900 ring-1 ring-emerald-200">
+                মোট ছুটি: {toBengaliDigits(days)} দিন
+              </p>
+            ) : null}
+            {exceeds && (
+              <p className="mt-3 rounded-xl bg-red-50 px-4 py-2.5 font-bold text-red-700 ring-1 ring-red-200">
+                সতর্কতা: ভোগকৃত {toBengaliDigits(me.usedDays)} দিনের সঙ্গে এই{" "}
+                {toBengaliDigits(days)} দিন যোগ হলে বছরের মোট{" "}
+                {toBengaliDigits(CASUAL_LEAVE_TOTAL)} দিনের বেশি হয়ে যাবে।
+              </p>
+            )}
+
+            {isStaff && (
+              <>
+                <label className="mt-4 block font-bold text-gray-800">
+                  {role === "admin"
+                    ? "ছুটিকালীন বিদ্যালয় পরিচালনাকারী শিক্ষক"
+                    : "বিকল্প শিক্ষক (যিনি ক্লাস নিবেন)"}{" "}
+                  <span className="text-red-600">*</span>
+                </label>
+                <select
+                  value={form.substituteId}
+                  onChange={(e) =>
+                    setForm({ ...form, substituteId: e.target.value })
+                  }
+                  className={inputCls}
+                >
+                  <option value="">শিক্ষক বেছে নিন</option>
+                  {teachers
+                    .filter((t) => t.id !== myId)
+                    .map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.name}
+                        {t.role === "admin" ? " (প্রধান শিক্ষক)" : ""}
+                      </option>
+                    ))}
+                </select>
+                <p className="mt-1 text-sm text-gray-500">
+                  তিনি লগইন করে “অবগত হলাম” সম্মতি দিলে তাঁর স্বাক্ষর যুক্ত হবে।
+                </p>
+                {!me?.signature && (
+                  <p className="mt-3 rounded-xl bg-amber-50 px-4 py-2.5 text-amber-800 ring-1 ring-amber-200">
+                    আপনার প্রোফাইলে স্বাক্ষর দেওয়া নেই।{" "}
+                    <Link href="/profile" className="font-bold underline">
+                      প্রোফাইলে স্বাক্ষর আপলোড করুন
+                    </Link>
+                    , তাহলে দরখাস্তে নিজে থেকে বসবে।
+                  </p>
+                )}
+              </>
+            )}
+
+            {role === "student" && (
+              <>
+                <label className="mt-4 block font-bold text-gray-800">
+                  অভিভাবকের নাম (ঐচ্ছিক)
+                </label>
+                <input
+                  value={form.guardianName}
+                  onChange={(e) =>
+                    setForm({ ...form, guardianName: e.target.value })
+                  }
+                  placeholder="অভিভাবকের নাম"
+                  className={inputCls}
+                />
+              </>
+            )}
+
+            <div className="mt-6 flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={submit}
+                className="flex-1 rounded-xl bg-emerald-700 px-5 py-3 font-extrabold text-white hover:bg-emerald-800 disabled:opacity-60"
+              >
+                {submitting ? "জমা হচ্ছে…" : "জমা দিন"}
+              </button>
+              <button
+                type="button"
+                onClick={printLetter}
+                className="rounded-xl bg-white px-5 py-3 font-bold text-emerald-900 ring-1 ring-emerald-300 hover:bg-emerald-50"
+              >
+                🖨️ প্রিন্ট
+              </button>
+              <button
+                type="button"
+                onClick={() => downloadPdf(previewRef, me?.name || me?.student?.name)}
+                className="rounded-xl bg-amber-500 px-5 py-3 font-bold text-white hover:bg-amber-600"
+              >
+                ⬇️ PDF
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <h2 className="mb-3 text-xl font-extrabold text-emerald-950 print:hidden">
+              দরখাস্তের প্রিভিউ
+            </h2>
+            <div
+              ref={previewRef}
+              className="leave-print-area rounded-2xl shadow ring-1 ring-gray-200"
+            >
+              <LeaveApplicationLetter app={previewApp} />
+            </div>
+          </div>
+        </section>
+      )}
+
+      {!selected && tab === "consent" && (
+        <section className="mt-6 space-y-3 print:hidden">
+          {consentPending.length === 0 ? (
+            <p className="rounded-2xl bg-white p-6 text-center text-gray-600 ring-1 ring-emerald-100">
+              সম্মতির অপেক্ষায় কোনো দরখাস্ত নেই।
+            </p>
+          ) : (
+            consentPending.map(renderAppCard)
+          )}
+        </section>
+      )}
+
+      {!selected && tab === "list" && (
+        <section className="mt-6 print:hidden">
+          {role === "admin" && (
+            <div className="mb-4 flex flex-wrap gap-3">
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="rounded-xl border border-gray-300 bg-white px-3 py-2.5 font-semibold"
+                aria-label="অবস্থা অনুযায়ী বাছাই"
+              >
+                <option value="all">সব অবস্থা</option>
+                {Object.entries(LEAVE_STATUS_LABELS).map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                className="rounded-xl border border-gray-300 bg-white px-3 py-2.5 font-semibold"
+                aria-label="ধরন অনুযায়ী বাছাই"
+              >
+                <option value="all">সব ধরন</option>
+                {Object.entries(LEAVE_TYPE_LABELS).map(([v, l]) => (
+                  <option key={v} value={v}>
+                    {l}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+          <div className="space-y-3">
+            {visibleApps.length === 0 ? (
+              <p className="rounded-2xl bg-white p-6 text-center text-gray-600 ring-1 ring-emerald-100">
+                কোনো দরখাস্ত নেই।
+              </p>
+            ) : (
+              visibleApps.map(renderAppCard)
+            )}
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}

@@ -1,0 +1,102 @@
+import { NextResponse } from "next/server";
+import { ObjectId } from "mongodb";
+import { getSessionUser } from "@/lib/session-role";
+import { resolveRole } from "@/lib/roles";
+import { verifyStudentToken, STUDENT_COOKIE } from "@/lib/student-pin-token";
+
+export const dynamic = "force-dynamic";
+
+// দরখাস্তের কাজ: সম্মতি (বিকল্প শিক্ষক), অনুমোদন/বাতিল (Admin), মুছে ফেলা।
+async function identify(request) {
+  const user = await getSessionUser(request);
+  if (user) return { kind: resolveRole(user), user };
+  const student = verifyStudentToken(request.cookies.get(STUDENT_COOKIE)?.value);
+  if (student) return { kind: "student", studentId: student.sub };
+  return null;
+}
+
+async function load(id) {
+  if (!ObjectId.isValid(id)) return {};
+  const { authDb } = await import("@/lib/auth");
+  const col = authDb.collection("leave-applications");
+  const doc = await col.findOne({ _id: new ObjectId(id) });
+  return { authDb, col, doc };
+}
+
+const fail = (message, status) =>
+  NextResponse.json({ success: false, message }, { status });
+
+export async function PATCH(request, { params }) {
+  const who = await identify(request);
+  if (!who) return fail("আগে লগইন করুন।", 401);
+  const { id } = await params;
+  const { authDb, col, doc } = await load(id);
+  if (!doc) return fail("দরখাস্ত পাওয়া যায়নি।", 404);
+  const body = await request.json().catch(() => ({}));
+  const action = body.action;
+  const now = new Date();
+  let updates = null;
+
+  if (action === "consent") {
+    // শুধু যাঁর নাম দেওয়া হয়েছে সেই শিক্ষকই সম্মতি দিতে পারবেন
+    if (who.kind !== "teacher" && who.kind !== "admin")
+      return fail("এই কাজের অনুমতি আপনার নেই।", 403);
+    if (doc.substituteId !== who.user.id)
+      return fail("এই দরখাস্তে আপনার নাম দেওয়া হয়নি।", 403);
+    if (doc.status !== "pending_consent")
+      return fail("এই দরখাস্তে সম্মতি দেওয়ার অবস্থা নেই।", 400);
+    const me = await authDb
+      .collection("user")
+      .findOne({ $or: [{ id: who.user.id }, { _id: who.user.id }] });
+    updates = {
+      substituteSignature: me?.signature || null,
+      consentAt: now,
+      // প্রধান শিক্ষকের দরখাস্ত অফিসে জমা যাবে; শিক্ষকেরটা প্রধান শিক্ষকের কাছে
+      status: doc.type === "head" ? "submitted" : "pending_approval",
+    };
+  } else if (action === "approve" || action === "reject") {
+    if (who.kind !== "admin")
+      return fail("এটি শুধু Admin (প্রধান শিক্ষক)-এর জন্য।", 403);
+    const allowed =
+      doc.type === "head"
+        ? ["submitted", "pending_consent", "approved", "rejected"]
+        : ["pending_approval", "pending_consent"];
+    if (!allowed.includes(doc.status))
+      return fail("এই দরখাস্তের সিদ্ধান্ত আগেই হয়েছে।", 400);
+    updates = {
+      status: action === "approve" ? "approved" : "rejected",
+      decidedAt: now,
+      decidedBy: who.user.name || "Admin",
+    };
+  } else {
+    return fail("অজানা কাজ।", 400);
+  }
+
+  updates.updatedAt = now;
+  await col.updateOne({ _id: doc._id }, { $set: updates });
+  return NextResponse.json({
+    success: true,
+    message:
+      action === "consent"
+        ? "সম্মতি দেওয়া হয়েছে, স্বাক্ষর যুক্ত হয়েছে।"
+        : action === "approve"
+          ? "দরখাস্ত অনুমোদিত হয়েছে।"
+          : "দরখাস্ত বাতিল করা হয়েছে।",
+    application: { ...doc, ...updates, _id: String(doc._id) },
+  });
+}
+
+export async function DELETE(request, { params }) {
+  const who = await identify(request);
+  if (!who) return fail("আগে লগইন করুন।", 401);
+  const { id } = await params;
+  const { col, doc } = await load(id);
+  if (!doc) return fail("দরখাস্ত পাওয়া যায়নি।", 404);
+  const isOwner =
+    (who.user && doc.applicantId === who.user.id) ||
+    (who.kind === "student" && doc.applicantId === `student:${who.studentId}`);
+  if (who.kind !== "admin" && !isOwner)
+    return fail("এই দরখাস্ত মুছে ফেলার অনুমতি আপনার নেই।", 403);
+  await col.deleteOne({ _id: doc._id });
+  return NextResponse.json({ success: true, message: "দরখাস্ত মুছে ফেলা হয়েছে।" });
+}

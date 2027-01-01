@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { ObjectId } from "mongodb";
 import { getSessionUser, getStudentIdentity } from "@/lib/session-role";
 import { resolveRole } from "@/lib/roles";
 import { CASUAL_LEAVE_TOTAL, leaveDays, todayIsoDhaka } from "@/lib/leave";
@@ -35,10 +36,19 @@ const unauthorized = () =>
     { status: 401 }
   );
 
+// পুরনো Better Auth অ্যাকাউন্টে _id ObjectId থাকে, id ঘর থাকে না —
+// প্রোফাইলের স্বাক্ষর পেতে ObjectId ও ইমেইল দিয়েও খুঁজতে হবে।
 async function userDoc(authDb, user) {
-  return authDb
-    .collection("user")
-    .findOne({ $or: [{ id: user.id }, { _id: user.id }] });
+  const or = [{ id: user.id }, { _id: user.id }];
+  if (ObjectId.isValid(user.id)) or.push({ _id: new ObjectId(user.id) });
+  if (user.email) or.push({ email: user.email });
+  return authDb.collection("user").findOne({ $or: or });
+}
+
+async function userDocById(authDb, id) {
+  const or = [{ id }, { _id: id }];
+  if (ObjectId.isValid(id)) or.push({ _id: new ObjectId(id) });
+  return authDb.collection("user").findOne({ $or: or });
 }
 
 async function studentProfile(studentId) {
@@ -237,9 +247,7 @@ export async function POST(request) {
         { success: false, message: "নিজেকে বিকল্প শিক্ষক দেওয়া যাবে না।" },
         { status: 400 }
       );
-    const sub = await authDb
-      .collection("user")
-      .findOne({ $or: [{ id: substituteId }, { _id: substituteId }] });
+    const sub = await userDocById(authDb, substituteId);
     if (!sub || !["admin", "teacher"].includes(resolveRole(sub)))
       return NextResponse.json(
         { success: false, message: "বিকল্প শিক্ষক পাওয়া যায়নি।" },

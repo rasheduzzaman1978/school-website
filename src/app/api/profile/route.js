@@ -3,6 +3,16 @@ import { requireRole } from "@/lib/session-role";
 import { resolveRole } from "@/lib/roles";
 import { normalizeMobile, isValidMobile, MOBILE_ERROR_MESSAGE } from "@/lib/mobile";
 import { validateProfileImage } from "@/lib/user-profile";
+import { ObjectId } from "mongodb";
+
+// পুরনো Better Auth অ্যাকাউন্টে _id ObjectId থাকে, id ঘর থাকে না;
+// হাতে তৈরি শিক্ষক অ্যাকাউন্টে id ঘর থাকে — দুটোই খুঁজতে হবে।
+async function findUserDoc(authDb, user) {
+  const or = [{ id: user.id }, { _id: user.id }];
+  if (ObjectId.isValid(user.id)) or.push({ _id: new ObjectId(user.id) });
+  if (user.email) or.push({ email: user.email });
+  return authDb.collection("user").findOne({ $or: or });
+}
 
 export const dynamic = "force-dynamic";
 
@@ -11,9 +21,7 @@ export async function GET(request) {
   const { user, error } = await requireRole(request, ["admin", "teacher"]);
   if (error) return error;
   const { authDb } = await import("@/lib/auth");
-  const doc = await authDb
-    .collection("user")
-    .findOne({ $or: [{ id: user.id }, { _id: user.id }] });
+  const doc = await findUserDoc(authDb, user);
   if (!doc) {
     return NextResponse.json(
       { success: false, message: "অ্যাকাউন্ট পাওয়া যায়নি।" },
@@ -40,9 +48,7 @@ export async function PATCH(request) {
   if (error) return error;
   const body = await request.json().catch(() => ({}));
   const { authDb } = await import("@/lib/auth");
-  const doc = await authDb
-    .collection("user")
-    .findOne({ $or: [{ id: user.id }, { _id: user.id }] });
+  const doc = await findUserDoc(authDb, user);
   if (!doc) {
     return NextResponse.json(
       { success: false, message: "অ্যাকাউন্ট পাওয়া যায়নি।" },

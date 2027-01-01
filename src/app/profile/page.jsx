@@ -18,16 +18,28 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState(null);
   const [form, setForm] = useState({ name: "", mobile: "", photo: null, signature: null });
   const [busy, setBusy] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [pwForm, setPwForm] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/profile", { cache: "no-store" });
+    setLoadError("");
+    let res;
+    try {
+      res = await fetch("/api/profile", { cache: "no-store" });
+    } catch {
+      setLoadError("সার্ভারের সঙ্গে যোগাযোগ করা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।");
+      return;
+    }
     if (res.status === 401) return router.replace("/login");
     if (res.status === 403) {
       toast.error("প্রোফাইল শুধু শিক্ষক/Admin-এর জন্য।");
       return router.replace("/dashboard");
     }
     const data = await res.json().catch(() => null);
+    if (!data?.profile) {
+      setLoadError(data?.message || "প্রোফাইল লোড করা যায়নি। আবার চেষ্টা করুন।");
+      return;
+    }
     if (data?.profile) {
       setProfile(data.profile);
       setForm({
@@ -78,7 +90,18 @@ export default function ProfilePage() {
   };
 
   if (!profile) {
-    return <div className="mx-auto max-w-5xl px-4 py-16 text-center">লোড হচ্ছে…</div>;
+    return (
+      <div className="mx-auto max-w-5xl px-4 py-16 text-center">
+        {loadError ? (
+          <>
+            <p className="text-red-600">{loadError}</p>
+            <button onClick={load} className="mt-4 rounded-lg bg-emerald-700 px-5 py-2 font-semibold text-white">আবার চেষ্টা করুন</button>
+          </>
+        ) : (
+          "লোড হচ্ছে…"
+        )}
+      </div>
+    );
   }
 
   const mErr = mobileError(form.mobile);

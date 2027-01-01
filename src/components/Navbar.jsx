@@ -19,7 +19,8 @@ import {
 
 import { Avatar, Button } from "@heroui/react";
 import { authClient } from "@/lib/auth-client";
-import { permissionMessage, resolveRole } from "@/lib/roles";
+import { permissionMessage, resolveRole, ROLE_LABELS } from "@/lib/roles";
+import { toBengaliDigits } from "@/lib/studentId";
 import { PermissionModal } from "@/components/PermissionAlert";
 
 export default function CustomNavbar() {
@@ -31,6 +32,7 @@ export default function CustomNavbar() {
   const [mobileOpenMenu, setMobileOpenMenu] = useState(null);
   const [nestedOpen, setNestedOpen] = useState(null);
   const [mobileNestedOpen, setMobileNestedOpen] = useState(null);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   // Better Auth Session
   const session = authClient.useSession();
@@ -163,6 +165,7 @@ export default function CustomNavbar() {
     try {
       await authClient.signOut();
       await fetch("/api/student-pin/logout", { method: "POST" }).catch(() => {});
+      setProfileOpen(false);
       setStudentSession(false);
       setStudentProfile(null);
       setIsMenuOpen(false);
@@ -171,6 +174,26 @@ export default function CustomNavbar() {
       console.error("Logout Error:", error);
     }
   };
+
+  const displayName = user?.name || studentProfile?.name || "শিক্ষার্থী";
+  const displayPhoto = user?.image || studentProfile?.photo || undefined;
+  const profileSubtitle =
+    effectiveRole === "student"
+      ? studentProfile
+        ? `${studentProfile.currentClass || ""} শ্রেণি, শাখা ${studentProfile.currentSection || ""}, রোল ${toBengaliDigits(studentProfile.currentRoll ?? "")}`
+        : "শিক্ষার্থী"
+      : ROLE_LABELS[effectiveRole] || "";
+  const profileLinks =
+    effectiveRole === "student"
+      ? [
+          { name: "ড্যাশবোর্ড", path: "/dashboard", icon: "🏠" },
+          { name: "পিন বদল", path: "/dashboard#pin-change", icon: "🔑" },
+        ]
+      : [
+          { name: "আমার প্রোফাইল", path: "/profile", icon: "👤" },
+          { name: "ড্যাশবোর্ড", path: "/dashboard", icon: "🏠" },
+          { name: "পাসওয়ার্ড বদল", path: "/profile#password", icon: "🔑" },
+        ];
 
   return (
     <>
@@ -424,6 +447,79 @@ export default function CustomNavbar() {
 
             <ThemeToggle />
 
+            {/* লগইন ব্যক্তি: ডেস্কটপে ছবি+নাম, মোবাইলে শুধু ছবি; হোভার/ক্লিকে প্রোফাইল মেনু */}
+            {!user && !studentSession ? (
+              <Link href="/login">
+                <Button className="bg-[#39d353] hover:bg-[#32c84b] text-white font-bold text-base lg:text-lg px-3 h-10 rounded-md shadow-sm transition-all duration-300 flex items-center justify-center gap-2">
+                  <FiLogIn size={20} className="text-white" />
+                  <span className="hidden sm:inline">Login</span>
+                </Button>
+              </Link>
+            ) : (
+              <div
+                className="group relative"
+                onMouseEnter={() => setProfileOpen(true)}
+                onMouseLeave={() => setProfileOpen(false)}
+              >
+                <button
+                  type="button"
+                  onClick={() => setProfileOpen((v) => !v)}
+                  aria-haspopup="menu"
+                  aria-expanded={profileOpen}
+                  aria-label={`${displayName} — প্রোফাইল মেনু`}
+                  title={displayName}
+                  className="flex items-center gap-2 rounded-full py-1 pl-1 pr-1 transition hover:bg-slate-100 dark:hover:bg-white/10 lg:pr-3"
+                >
+                  <Avatar className="cursor-pointer ring-2 ring-green-500">
+                    <Avatar.Image src={displayPhoto} alt={displayName} />
+                    <Avatar.Fallback>{displayName?.charAt(0) || "শি"}</Avatar.Fallback>
+                  </Avatar>
+                  <span className="hidden max-w-[160px] truncate text-sm font-medium text-slate-900 dark:text-white lg:block">
+                    {displayName}
+                  </span>
+                  <FaChevronDown size={10} className={`hidden text-slate-500 transition-transform duration-300 lg:block ${profileOpen ? "rotate-180" : ""}`} />
+                </button>
+
+                {profileOpen && (
+                  <div className="absolute right-0 top-full z-[60] w-64 pt-2" role="menu">
+                    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-[#0a1f45]">
+                      <div className="flex items-center gap-3 border-b border-slate-100 bg-emerald-50 px-4 py-3 dark:border-white/10 dark:bg-white/5">
+                        <Avatar className="shrink-0 ring-2 ring-emerald-500">
+                          <Avatar.Image src={displayPhoto} alt={displayName} />
+                          <Avatar.Fallback>{displayName?.charAt(0) || "শি"}</Avatar.Fallback>
+                        </Avatar>
+                        <div className="min-w-0">
+                          <p className="truncate font-bold text-slate-900 dark:text-white">{displayName}</p>
+                          <p className="truncate text-xs text-emerald-700 dark:text-emerald-300">{profileSubtitle}</p>
+                        </div>
+                      </div>
+                      <div className="p-2">
+                        {profileLinks.map((link) => (
+                          <Link
+                            key={link.path}
+                            href={link.path}
+                            onClick={() => { setProfileOpen(false); setIsMenuOpen(false); }}
+                            className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-emerald-50 hover:text-emerald-800 dark:text-gray-100 dark:hover:bg-white/10"
+                            role="menuitem"
+                          >
+                            <span>{link.icon}</span> {link.name}
+                          </Link>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={handleLogout}
+                          className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-red-600 transition hover:bg-red-50 dark:hover:bg-red-500/10"
+                          role="menuitem"
+                        >
+                          <span>🚪</span> লগআউট
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Mobile Toggle */}
             <button
               onClick={() => setIsMenuOpen(!isMenuOpen)}
@@ -432,57 +528,6 @@ export default function CustomNavbar() {
             >
               {isMenuOpen ? <FaTimes /> : <FaBars />}
             </button>
-
-            {/* Desktop Authentication */}
-            <div className="hidden lg:flex items-center gap-3">
-
-              {!user && !studentSession ? (
-
-                <Link href="/login">
-                  <Button className="bg-[#39d353] hover:bg-[#32c84b] text-white font-bold text-lg px-3 h-10 rounded-md shadow-sm transition-all duration-300 flex items-center justify-center gap-2">
-
-                    <FiLogIn size={20} className="text-white" />
-
-                    Login
-
-                  </Button>
-                </Link>
-
-              ) : (
-
-                <div className="flex items-center gap-3">
-
-                  <Avatar className="cursor-pointer ring-2 ring-green-500">
-
-                    <Avatar.Image
-                      src={user?.image || studentProfile?.photo || undefined}
-                      alt={user?.name || studentProfile?.name || "শিক্ষার্থী"}
-                    />
-
-                    <Avatar.Fallback>
-                      {(user?.name || studentProfile?.name)?.charAt(0) || "শি"}
-                    </Avatar.Fallback>
-
-                  </Avatar>
-
-                  <span className="hidden lg:block text-sm text-slate-900 dark:text-white font-medium">
-                    {user?.name || studentProfile?.name || "শিক্ষার্থী"}
-                  </span>
-
-                  <Button
-                    color="danger"
-                    size="sm"
-                    onClick={handleLogout}
-                    className="!bg-red-600 !text-white hover:!bg-red-700"
-                  >
-                    Logout
-                  </Button>
-
-                </div>
-
-              )}
-
-            </div>
 
           </NavbarContent>
 
@@ -678,65 +723,6 @@ export default function CustomNavbar() {
                 </Link>
               ))}
 
-
-            {/* Mobile Authentication */}
-            <div className="border-t border-slate-300 dark:border-slate-700 mt-4 pt-4">
-
-              {!user && !studentSession ? (
-
-                <Link
-                  href="/login"
-                  onClick={() => setIsMenuOpen(false)}
-                >
-
-                  <Button className="w-full bg-[#39d353] hover:bg-[#32c84b] text-white font-bold text-lg h-11 rounded-md shadow-sm transition-all duration-300 flex items-center justify-center gap-2">
-
-                    <FiLogIn size={18} />
-
-                    Login
-
-                  </Button>
-
-                </Link>
-
-              ) : (
-
-                <div className="space-y-3">
-
-                  <div className="flex items-center gap-3 px-4">
-
-                    <Avatar className="ring-2 ring-green-500">
-
-                      <Avatar.Image
-                        src={user?.image || studentProfile?.photo || undefined}
-                        alt={user?.name || studentProfile?.name || "শিক্ষার্থী"}
-                      />
-
-                      <Avatar.Fallback>
-                        {(user?.name || studentProfile?.name)?.charAt(0) || "শি"}
-                      </Avatar.Fallback>
-
-                    </Avatar>
-
-                    <span className="text-sm font-medium">
-                      {user?.name || studentProfile?.name || "শিক্ষার্থী"}
-                    </span>
-
-                  </div>
-
-                  <Button
-                    color="danger"
-                    className="w-full"
-                    onClick={handleLogout}
-                  >
-                    Logout
-                  </Button>
-
-                </div>
-
-              )}
-
-            </div>
 
           </div>
 

@@ -435,6 +435,13 @@ export default function StudentInfoPage() {
   const [editError, setEditError] = useState("");
 
   const [deleting, setDeleting] = useState(null);
+  const [promotionEnabled, setPromotionEnabled] = useState(false);
+  useEffect(() => {
+    fetch("/api/promotion-settings", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setPromotionEnabled(d?.enabled === true))
+      .catch(() => {});
+  }, []);
   const [promoting, setPromoting] = useState(null);
   const [promoteForm, setPromoteForm] = useState(null);
   const [promoteError, setPromoteError] = useState("");
@@ -867,7 +874,7 @@ export default function StudentInfoPage() {
             href="/student-info/promotion"
             className="rounded-xl border border-green-700 px-4 py-2.5 font-bold text-green-700 hover:bg-green-50 dark:text-green-400"
           >
-            শ্রেণি উত্তীর্ণ (প্রমোশন)
+            {promotionEnabled ? "শ্রেণি উত্তীর্ণ (প্রমোশন)" : "🔒 শ্রেণি উত্তীর্ণ (প্রমোশন)"}
           </Link>
           )}
           <button
@@ -1114,10 +1121,11 @@ export default function StudentInfoPage() {
                       </button>
                       {isAdmin(user) && (
                       <button
-                        onClick={() => openPromote(s)}
-                        className="rounded-lg bg-green-700 px-3 py-1.5 text-sm font-bold text-white hover:bg-green-800"
+                        onClick={() => promotionEnabled ? openPromote(s) : toastError("🔒 প্রমোশন বার্ষিক পরীক্ষার পর চালু হবে")}
+                        title={promotionEnabled ? "প্রমোশন দিন" : "প্রমোশন বার্ষিক পরীক্ষার পর চালু হবে"}
+                        className={`rounded-lg px-3 py-1.5 text-sm font-bold text-white ${promotionEnabled ? "bg-green-700 hover:bg-green-800" : "cursor-not-allowed bg-slate-400"}`}
                       >
-                        প্রমোশন
+                        {promotionEnabled ? "প্রমোশন" : "🔒 প্রমোশন"}
                       </button>
                       )}
                       {isAdmin(user) && (

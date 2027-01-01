@@ -10,7 +10,7 @@ import PasswordInput from "@/components/PasswordInput";
 
 const ICONS = {
   "শিক্ষার্থী তথ্য": "🧑‍🎓", "ব্যবহারকারী ব্যবস্থাপনা": "👥", "ভর্তি আবেদন": "📝",
-  "প্রাপ্ত বার্তা": "💬", "প্রমোশন": "⬆️", "বিদ্যালয়ের তথ্য সেটিংস": "🏫",
+  "প্রাপ্ত পরামর্শ বার্তা": "💬", "প্রমোশন": "⬆️", "বিদ্যালয়ের তথ্য সেটিংস": "🏫",
   "সনদপত্র": "🏅", "ফলাফল": "📊", "শিক্ষক তালিকা": "🧑‍🏫",
   "ফলাফল এন্ট্রি": "✏️", "শিক্ষার্থী সংখ্যা": "🔢", "পরীক্ষার সূচি": "🗓️",
   "ছুটির তালিকা": "🌴", "আমার নম্বরপত্র": "📄", "আমার প্রোফাইল": "👤",
@@ -213,7 +213,7 @@ export default function DashboardPage() {
           <Card title="শিক্ষার্থী তথ্য" desc="তথ্য দেখা, হালনাগাদ, প্রিন্ট" href="/student-info" badge={counts.students} />
           <Card title="ব্যবহারকারী ব্যবস্থাপনা" desc="শিক্ষকের অ্যাকাউন্ট, শিক্ষার্থীর পিন" href="/users" />
           <Card title="ভর্তি আবেদন" desc="অনলাইন আবেদনের তালিকা" href="/admissions/applications" badge={counts.applications} />
-          <Card title="প্রাপ্ত বার্তা" desc="পরামর্শ ও মতামত" href="/advice/messages" badge={counts.messages} />
+          <Card title="প্রাপ্ত পরামর্শ বার্তা" desc="পরামর্শ বাক্সের বার্তা" href="/advice/messages" badge={counts.messages} />
           <Card title="প্রমোশন" desc="নতুন শিক্ষাবর্ষে উত্তীর্ণ করা" href="/student-info/promotion" />
           <Card title="বিদ্যালয়ের তথ্য সেটিংস" desc="নাম, ঠিকানা, লোগো" href="/school-settings" />
           <Card title="সনদপত্র" desc="প্রশংসাপত্র, প্রত্যয়নপত্র, ছাড়পত্র" href="/certificates/testimonial" />
@@ -256,9 +256,9 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {(me.mustChange || student?.mustChange) && (
-            <form onSubmit={changePin} className="rounded-2xl border border-amber-300 bg-amber-50 p-5">
-              <h3 className="font-bold text-amber-900">প্রথম লগইনে নিজের নতুন পিন বসান</h3>
+          {(
+            <form id="pin-change" onSubmit={changePin} className="scroll-mt-28 rounded-2xl border border-amber-300 bg-amber-50 p-5">
+              <h3 className="font-bold text-amber-900">{(me.mustChange || student?.mustChange) ? "প্রথম লগইনে নিজের নতুন পিন বসান" : "পিন বদলান"}</h3>
               <div className="mt-3 grid gap-3 sm:grid-cols-3">
                 <PasswordInput required inputMode="numeric" maxLength={6} placeholder="বর্তমান পিন" label="পিন" value={pinForm.currentPin}
                   onChange={(e) => setPinForm({ ...pinForm, currentPin: e.target.value.replace(/[^0-9০-৯]/g, "") })}

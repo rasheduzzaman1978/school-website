@@ -55,11 +55,11 @@ const AdvicePage = () => {
         <div className="text-center lg:text-left">
 
           <span className="inline-block px-4 py-2 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 text-sm font-medium mb-5">
-            যোগাযোগ করুন
+            পরামর্শ বাক্স
           </span>
 
           <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-slate-900 dark:text-white leading-tight">
-            আপনার মতামত ও
+            পরামর্শ বাক্সে আপনার
             <br />
             <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
               পরামর্শ আমাদের জানান
@@ -130,7 +130,7 @@ const AdvicePage = () => {
         <div className="bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl rounded-3xl p-6 md:p-8 shadow-2xl border border-slate-200 dark:border-slate-700">
 
           <h2 className="text-3xl font-bold text-center text-slate-900 dark:text-white mb-2">
-            ✉️ বার্তা পাঠান
+            ✉️ পরামর্শ পাঠান
           </h2>
 
           <p className="text-center text-slate-500 dark:text-slate-400 mb-8">
@@ -155,14 +155,14 @@ const AdvicePage = () => {
 
             <div>
               <label className="block mb-2 font-medium text-slate-700 dark:text-slate-300">
-                মোবাইল নাম্বারঃ
+                ফোন নম্বর (ঐচ্ছিক, গোপন রাখা হবে)ঃ
               </label>
 
               <input
                 type="tel"
                 value={form.mobile}
                 onChange={set("mobile")}
-                placeholder="আপনার মোবাইল নাম্বার লিখুন"
+                placeholder="চাইলে ফোন নম্বর লিখুন, না দিলেও চলবে"
                 className="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-300"
               />
             </div>
@@ -173,16 +173,21 @@ const AdvicePage = () => {
 
             <div>
               <label className="block mb-2 font-medium text-slate-700 dark:text-slate-300">
-                বিষয়ঃ
+                বিষয় (ঐচ্ছিক)ঃ
               </label>
 
-              <input
-                type="text"
+              <select
                 value={form.subject}
                 onChange={set("subject")}
-                placeholder="বিষয় লিখুন"
                 className="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 transition-all duration-300"
-              />
+              >
+                <option value="">বিষয় বেছে নিন (ঐচ্ছিক)</option>
+                <option value="ভর্তি">ভর্তি</option>
+                <option value="ফলাফল">ফলাফল</option>
+                <option value="পাঠদান">পাঠদান</option>
+                <option value="বিদ্যালয় ব্যবস্থাপনা">বিদ্যালয় ব্যবস্থাপনা</option>
+                <option value="অন্যান্য">অন্যান্য</option>
+              </select>
             </div>
 
             <div>
@@ -204,7 +209,7 @@ const AdvicePage = () => {
               disabled={sending}
               className="w-full py-4 disabled:opacity-60 rounded-xl font-semibold text-white bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:shadow-2xl hover:scale-[1.02] transition-all duration-300"
             >
-              {sending ? "পাঠানো হচ্ছে…" : "🚀 বার্তা পাঠান"}
+              {sending ? "পাঠানো হচ্ছে…" : "🚀 পরামর্শ পাঠান"}
             </button>
 
           </form>

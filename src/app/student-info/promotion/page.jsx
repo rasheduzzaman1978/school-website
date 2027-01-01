@@ -117,6 +117,36 @@ export default function PromotionPage() {
   const [showUndo, setShowUndo] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
+  const [promotionEnabled, setPromotionEnabled] = useState(false);
+  const [toggleBusy, setToggleBusy] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/promotion-settings", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setPromotionEnabled(d?.enabled === true))
+      .catch(() => {});
+  }, []);
+
+  const togglePromotion = async () => {
+    const next = !promotionEnabled;
+    if (!window.confirm(next ? "প্রমোশন চালু করবেন? বার্ষিক পরীক্ষার পর চালু করা উচিত।" : "প্রমোশন বন্ধ করবেন? বন্ধ থাকলে কেউ প্রমোশন দিতে পারবেন না।")) return;
+    setToggleBusy(true);
+    try {
+      const res = await fetch("/api/promotion-settings", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled: next }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || "সুইচ বদলানো যায়নি।");
+      setPromotionEnabled(data.enabled === true);
+      toastSuccess(data.message || "সংরক্ষণ হয়েছে।");
+    } catch (e) {
+      toastError(e.message);
+    } finally {
+      setToggleBusy(false);
+    }
+  };
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -220,6 +250,7 @@ export default function PromotionPage() {
     /^\d{4}$/.test(normalizeDigits(fromYear)) &&
     /^\d{4}$/.test(normalizeDigits(toYear));
   const canSubmit =
+    promotionEnabled &&
     visibleRows.length > 0 && !hasDuplicates && !missingRoll && yearsValid;
 
   const summary = useMemo(() => {
@@ -377,6 +408,23 @@ export default function PromotionPage() {
             সর্বশেষ প্রমোশন বাতিল করুন
           </button>
         </div>
+      </div>
+
+      <div className={`mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-4 py-3 ${promotionEnabled ? "border-green-300 bg-green-50 dark:border-green-800 dark:bg-green-900/20" : "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-900/20"}`}>
+        <p className="font-bold">
+          {promotionEnabled ? "🟢 প্রমোশন চালু আছে" : "🔒 প্রমোশন বন্ধ আছে — প্রমোশন বার্ষিক পরীক্ষার পর চালু হবে"}
+        </p>
+        <button
+          type="button"
+          onClick={togglePromotion}
+          disabled={toggleBusy}
+          role="switch"
+          aria-checked={promotionEnabled}
+          aria-label="প্রমোশন চালু/বন্ধ"
+          className={`relative h-8 w-16 shrink-0 rounded-full transition disabled:opacity-50 ${promotionEnabled ? "bg-green-600" : "bg-slate-400"}`}
+        >
+          <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${promotionEnabled ? "left-9" : "left-1"}`} />
+        </button>
       </div>
 
       {notice && (

@@ -283,7 +283,7 @@ export default function Marksheet({
         className="relative overflow-x-auto print:overflow-hidden rounded-2xl border border-slate-300 bg-white p-6 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-[#04122d] dark:text-white sm:p-10 print:rounded-none print:border-0 print:bg-white print:px-[10mm] print:pb-[6mm] print:pt-[6mm] print:text-black print:shadow-none"
       >
         <DpeWatermark />
-        <div className="relative z-10 min-w-[640px] print:min-w-0">
+        <div className="relative z-10 min-w-[640px] print:flex print:min-h-[283mm] print:min-w-0 print:flex-col">
         {/* হেডার */}
         <div className="flex items-start gap-4">
           <div className="min-w-0 flex-1">
@@ -336,7 +336,7 @@ export default function Marksheet({
               <td className={labelCell}>রোল</td>
               <td className={cell}>{toBn(Number(roll) || roll)}</td>
               <td className={labelCell}>শাখা</td>
-              <td className={cell}>{current.section && current.section !== "প্রযোজ্য নয়" ? current.section : "—"}</td>
+              <td className={cell}>{current.section}</td>
             </tr>
             <tr>
               <td className={labelCell}>আইডি</td>
@@ -491,7 +491,7 @@ export default function Marksheet({
         )}
 
         {/* স্বাক্ষর */}
-        <div className="mt-40 grid grid-cols-3 gap-6 text-center text-xs [break-inside:avoid] sm:text-sm print:mt-[22mm] print:text-xs">
+        <div className="mt-40 grid grid-cols-3 gap-6 text-center text-xs [break-inside:avoid] sm:text-sm print:mt-auto print:pt-[60mm] print:text-xs">
           <div>
             <div className="mx-auto mb-2 w-full max-w-[160px] border-t border-slate-700 dark:border-slate-300 print:border-slate-700" />
             <p>অভিভাবকের স্বাক্ষর</p>

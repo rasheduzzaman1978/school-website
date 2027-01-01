@@ -128,7 +128,7 @@ export default function CustomNavbar() {
     "/admissions": [
       { name: "ভর্তি তথ্য", path: "/admissions" },
       { name: "অনলাইন ভর্তি ফরম", path: "/admissions/apply" },
-      { name: "আবেদনের তালিকা", path: "/admissions/applications", roles: ["admin"] },
+      { name: "অনলাইন আবেদনের তালিকা", path: "/admissions/applications", roles: ["admin"] },
     ],
     "/gallery": [
       { name: "ছবি", path: "/gallery" },

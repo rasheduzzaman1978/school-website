@@ -22,7 +22,7 @@ const MENUS = {
     { name: "প্রশংসাপত্র", path: "/certificates/testimonial", icon: "🏅", indent: true },
     { name: "প্রত্যয়নপত্র", path: "/certificates/certificate", icon: "📜", indent: true },
     { name: "ছাড়পত্র", path: "/certificates/transfer", icon: "📄", indent: true },
-    { name: "ভর্তি আবেদন", path: "/admissions/applications", icon: "📝" },
+    { name: "অনলাইন আবেদনের তালিকা", path: "/admissions/applications", icon: "📝" },
     { name: "প্রাপ্ত পরামর্শ বার্তা", path: "/advice/messages", icon: "💬" },
     { name: "ছুটির দরখাস্ত", path: "/leave", icon: "📝" },
     { name: "শিক্ষার্থী হাজিরা", path: "/attendance", icon: "✅" },

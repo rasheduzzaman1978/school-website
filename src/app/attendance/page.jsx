@@ -199,7 +199,7 @@ export default function AttendancePage() {
             ["কর্মদিবস", m?.workingDays ?? 0],
             ["উপস্থিত", m?.present ?? 0],
             ["অনুপস্থিত", m?.absent ?? 0],
-            ["উপস্থিতির হার", m?.percent === null || m?.percent === undefined ? "—" : `${bn(m.percent)}%`],
+            ["উপস্থিতির হার", !m || (m.present + m.absent === 0) || m.percent === null || m.percent === undefined ? "—" : `${bn(m.percent)}%`],
           ].map(([label, value]) => (
             <div key={label} className="rounded-2xl bg-white p-4 text-center shadow ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
               <div className="text-2xl font-bold text-green-700 dark:text-green-400">{typeof value === "number" ? bn(value) : value}</div>
@@ -207,7 +207,7 @@ export default function AttendancePage() {
             </div>
           ))}
         </div>
-        {!m?.workingDays && (
+        {(!m || m.present + m.absent === 0) && (
           <p className="mt-6 text-slate-600 dark:text-slate-300">এই মাসে এখনো আপনার হাজিরা নেওয়া হয়নি।</p>
         )}
       </div>

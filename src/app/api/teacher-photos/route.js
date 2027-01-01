@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { resolveRole } from "@/lib/roles";
+import { normalizePersonName } from "@/lib/user-profile";
+import { teachers } from "@/data/teachers";
 
 export const dynamic = "force-dynamic";
 
@@ -9,10 +11,13 @@ export async function GET() {
   try {
     const { authDb } = await import("@/lib/auth");
     const users = await authDb.collection("user").find({}).toArray();
+    // শুধু শিক্ষক তালিকার নামের সঙ্গে মেলা অ্যাকাউন্টের ছবি প্রকাশ্য
+    const teacherNames = new Set(teachers.map((t) => normalizePersonName(t.name)));
     const photos = users
       .filter(
         (u) =>
           ["admin", "teacher"].includes(resolveRole(u)) &&
+          teacherNames.has(normalizePersonName(u.name)) &&
           typeof u.image === "string" &&
           u.image.startsWith("data:image/")
       )

@@ -340,10 +340,19 @@ const EditResultForm = ({ result }) => {
           </select>
         </div>
 
-        <TextField name="section" defaultValue={result?.section}>
+        <div>
           <Label>শাখা <span className="text-red-500">*</span></Label>
-          <Input />
-        </TextField>
+          <select
+            name="section"
+            defaultValue={result?.section || "প্রযোজ্য নয়"}
+            required
+            className="w-full h-10 px-3 rounded-lg border border-default-300 bg-white dark:bg-[#1f2937] text-gray-900 dark:text-white outline-none focus:border-blue-500"
+          >
+            {[...new Set(["ক", "খ", "প্রযোজ্য নয়", result?.section].filter(Boolean))].map((s) => (
+              <option key={s} value={s}>{s}</option>
+            ))}
+          </select>
+        </div>
 
         <TextField name="examName" defaultValue={result?.examName}>
           <Label>পরীক্ষার নাম <span className="text-red-500">*</span></Label>

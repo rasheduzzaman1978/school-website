@@ -336,7 +336,7 @@ export default function CertificateGenerator({ type }) {
       village: s.village || "",
       dateOfBirth: toIsoDate(s.dateOfBirth),
       currentClass: classLabel(s.currentClass) || "পঞ্চম",
-      currentSection: s.currentSection || "ক",
+      currentSection: s.currentSection || "প্রযোজ্য নয়",
       currentRoll: toBengaliDigits(s.currentRoll ?? ""),
       academicYear: toBengaliDigits(
         s.academicYear || DEFAULT_ACADEMIC_YEAR
@@ -445,7 +445,7 @@ export default function CertificateGenerator({ type }) {
   const father = form.fatherName || "………………";
   const mother = form.motherName || "………………";
   const cls = form.currentClass;
-  const section = form.currentSection;
+  const section = form.currentSection === "প্রযোজ্য নয়" ? "—" : form.currentSection;
   const roll =
     toBengaliDigits(normalizeDigits(form.currentRoll) || form.currentRoll) ||
     "……";
@@ -613,7 +613,7 @@ export default function CertificateGenerator({ type }) {
                     className="block w-full px-4 py-2.5 text-left text-sm text-slate-800 hover:bg-green-50 dark:text-slate-100 dark:hover:bg-slate-700"
                   >
                     <b>{s.name}</b> — {classDisplayLabel(s.currentClass)},
-                    শাখা {s.currentSection}, রোল{" "}
+                    শাখা {s.currentSection === "প্রযোজ্য নয়" ? "—" : s.currentSection}, রোল{" "}
                     {toBengaliDigits(s.currentRoll)} (
                     {formatStudentId(s.studentId)})
                   </button>

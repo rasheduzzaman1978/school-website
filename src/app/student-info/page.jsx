@@ -15,6 +15,9 @@ import {
   classIndex,
   GENDER_OPTIONS,
   SECTIONS,
+  SECTION_NA,
+  sectionDisplay,
+  isPrePrimaryClass,
   STATUSES,
   STUDENT_ID_TOO_LONG_MESSAGE,
   apiFetch,
@@ -174,7 +177,15 @@ function StudentFields({
         <select
           className={inputCls}
           value={form.currentClass}
-          onChange={set("currentClass")}
+          onChange={(e) =>
+            setForm({
+              ...form,
+              currentClass: e.target.value,
+              currentSection: isPrePrimaryClass(e.target.value)
+                ? SECTION_NA
+                : form.currentSection,
+            })
+          }
         >
           {CLASS_OPTIONS.map((c) => (
             <option key={c.value} value={c.value}>
@@ -749,7 +760,7 @@ export default function StudentInfoPage() {
       remarks: student.remarks || "",
       dateOfBirth: toIsoDate(student.dateOfBirth),
       currentClass: classLabel(student.currentClass) || "প্রথম",
-      currentSection: student.currentSection || "ক",
+      currentSection: student.currentSection || SECTION_NA,
       currentRoll:
         student.currentRoll == null
           ? ""
@@ -853,7 +864,7 @@ export default function StudentInfoPage() {
       ? classLabel(student.currentClass)
       : CLASSES[Math.max(idx, 0) + 1];
     const newYear = (Number(student.academicYear) || currentYear) + 1;
-    const section = student.currentSection || "ক";
+    const section = student.currentSection || SECTION_NA;
     const taken = students
       .filter(
         (x) =>
@@ -1186,7 +1197,7 @@ export default function StudentInfoPage() {
                       ? "—"
                       : toBengaliDigits(s.currentRoll)}
                   </td>
-                  <td className="px-3 py-3">{s.currentSection || "—"}</td>
+                  <td className="px-3 py-3">{sectionDisplay(s.currentSection)}</td>
                   <td className="min-w-[180px] whitespace-nowrap px-3 py-3">{s.fatherName || "—"}</td>
                   <td className="whitespace-nowrap px-3 py-3">
                     <MobileLink value={s.fatherMobile} />
@@ -1387,7 +1398,7 @@ export default function StudentInfoPage() {
             <button type="button" aria-label="বন্ধ করুন" onClick={() => setPromoting(null)} className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full text-xl font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">✕</button>
             <h2 className="mb-1 pr-10 text-lg font-bold">প্রমোশন: {promoting.name}</h2>
             <p className="mb-4 text-sm text-slate-600 dark:text-slate-300">
-              বর্তমান: {classDisplayLabel(promoting.currentClass)}, {promoting.currentSection || "—"} শাখা, রোল {promoting.currentRoll == null ? "—" : toBengaliDigits(promoting.currentRoll)}, শিক্ষাবর্ষ {toBengaliDigits(promoting.academicYear || "—")}
+              বর্তমান: {classDisplayLabel(promoting.currentClass)}, শাখা {sectionDisplay(promoting.currentSection)}, রোল {promoting.currentRoll == null ? "—" : toBengaliDigits(promoting.currentRoll)}, শিক্ষাবর্ষ {toBengaliDigits(promoting.academicYear || "—")}
             </p>
             <div className="space-y-3">
               <div>
@@ -1490,7 +1501,7 @@ export default function StudentInfoPage() {
       <h2 className="mb-3 text-center text-lg font-bold">
         শিক্ষার্থীদের তথ্য — শিক্ষাবর্ষ {toBengaliDigits(effectiveYear)}
         {filterClass && `, ${classDisplayLabel(filterClass)}`}
-        {filterSection && `, শাখা ${filterSection}`} (মোট{" "}
+        {filterSection && `, শাখা ${sectionDisplay(filterSection)}`} (মোট{" "}
         {toBengaliDigits(filtered.length)} জন)
       </h2>
       <table className="w-full table-fixed border-collapse text-[10.5px]">
@@ -1533,7 +1544,7 @@ export default function StudentInfoPage() {
                 {s.currentRoll == null ? "—" : toBengaliDigits(s.currentRoll)}
               </td>
               <td className="border border-slate-300 px-1 py-1">
-                {s.currentSection || "—"}
+                {sectionDisplay(s.currentSection)}
               </td>
               <td className="whitespace-nowrap border border-slate-300 px-1 py-1">
                 {s.fatherName || "—"}

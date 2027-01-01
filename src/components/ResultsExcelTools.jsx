@@ -26,6 +26,7 @@ import {
   classDisplayLabel,
   classLabel,
 } from "@/lib/classes";
+import { normalizeSection } from "@/lib/sections";
 
 const SUBJECTS = [
   ["bangla", "বাংলা"],
@@ -180,7 +181,7 @@ export default function ResultsExcelTools({ results = [] }) {
               studentId,
               name,
               class: cls,
-              section: pick(r, ["শাখা", "section"]) || "ক",
+              section: normalizeSection(pick(r, ["শাখা", "section"])),
               roll: roll === "" ? undefined : Number(roll),
               examName,
               academicYear: Number(year),

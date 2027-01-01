@@ -200,7 +200,7 @@ export default function LoginClient() {
               <p className="mt-1 text-2xl font-extrabold text-emerald-800 dark:text-emerald-200">{foundStudent.name}?</p>
               <p className="mt-1 text-sm font-medium text-slate-600 dark:text-zinc-300">
                 {foundStudent.currentClass} শ্রেণি
-                {foundStudent.currentSection ? ` · শাখা: ${foundStudent.currentSection}` : ""}
+                {foundStudent.currentSection ? ` · শাখা: ${foundStudent.currentSection === "প্রযোজ্য নয়" ? "—" : foundStudent.currentSection}` : ""}
                 {foundStudent.currentRoll !== "" ? ` · রোল: ${toBengaliDigits(foundStudent.currentRoll)}` : ""}
                 {` · আইডি: ${toBengaliDigits(foundStudent.studentId)}`}
               </p>

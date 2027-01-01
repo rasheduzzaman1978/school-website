@@ -276,6 +276,7 @@ export default function UsersPage() {
             <select value={bulk.currentSection} onChange={(e) => setBulk({ ...bulk, currentSection: e.target.value })} className={inputCls}>
               <option value="">সব শাখা</option>
               {["ক", "খ", "গ", "ঘ"].map((s) => <option key={s} value={s}>{s} শাখা</option>)}
+              <option value="প্রযোজ্য নয়">প্রযোজ্য নয়</option>
             </select>
           </div>
           <button disabled={busy} onClick={bulkGenerate} className="mt-4 rounded-lg bg-emerald-600 px-5 py-2.5 font-semibold text-white disabled:opacity-50">
@@ -318,7 +319,7 @@ export default function UsersPage() {
               {generated.map((g) => (
                 <tr key={g.studentId}>
                   <td className="border border-slate-300 px-2 py-1.5">{g.currentClass}</td>
-                  <td className="border border-slate-300 px-2 py-1.5">{g.currentSection}</td>
+                  <td className="border border-slate-300 px-2 py-1.5">{g.currentSection === "প্রযোজ্য নয়" ? "—" : g.currentSection}</td>
                   <td className="border border-slate-300 px-2 py-1.5">{toBengaliDigits(g.currentRoll ?? "")}</td>
                   <td className="border border-slate-300 px-2 py-1.5">{g.name}</td>
                   <td className="border border-slate-300 px-2 py-1.5">{formatStudentId(g.studentId)}</td>
@@ -353,7 +354,7 @@ export default function UsersPage() {
                   </div>
                   {lookup && (
                     <p className="rounded-lg bg-emerald-50 p-3 font-medium text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200">
-                      ✅ {lookup.name} · {lookup.currentClass} শ্রেণি · শাখা {lookup.currentSection} · রোল {toBengaliDigits(lookup.currentRoll ?? "")} · আইডি {formatStudentId(lookup.studentId)}
+                      ✅ {lookup.name} · {lookup.currentClass} শ্রেণি · শাখা {lookup.currentSection === "প্রযোজ্য নয়" ? "—" : lookup.currentSection} · রোল {toBengaliDigits(lookup.currentRoll ?? "")} · আইডি {formatStudentId(lookup.studentId)}
                     </p>
                   )}
                 </>

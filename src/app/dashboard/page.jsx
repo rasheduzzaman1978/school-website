@@ -262,7 +262,7 @@ export default function DashboardPage() {
                 <p className="text-2xl font-bold">{student.profile.name}</p>
                 <p>আইডি: {formatStudentId(student.profile.studentId)}</p>
                 <p>
-                  শ্রেণি: {student.profile.currentClass} · শাখা: {student.profile.currentSection} · রোল:{" "}
+                  শ্রেণি: {student.profile.currentClass} · শাখা: {student.profile.currentSection === "প্রযোজ্য নয়" ? "—" : student.profile.currentSection} · রোল:{" "}
                   {toBengaliDigits(student.profile.currentRoll ?? "")}
                 </p>
                 <p>পিতা: {student.profile.fatherName} · মাতা: {student.profile.motherName}</p>

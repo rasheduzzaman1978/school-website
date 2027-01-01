@@ -15,7 +15,7 @@ export {
   normalizeGender,
 } from "../../lib/classes";
 import { classIndex } from "../../lib/classes";
-export const SECTIONS = ["ক", "খ"];
+export { SECTIONS, SECTION_NA, normalizeSection, isSectionNA, sectionDisplay, sectionLabel } from "../../lib/sections";
 export const STATUSES = [
   { value: "active", label: "অধ্যয়নরত" },
   { value: "graduated", label: "উত্তীর্ণ" },

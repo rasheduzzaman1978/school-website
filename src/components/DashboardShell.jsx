@@ -115,7 +115,7 @@ export default function DashboardShell({ children }) {
     role === "student" && studentProfile
       ? `${studentProfile.currentClass || ""} শ্রেণি${
           studentProfile.currentSection
-            ? `, শাখা ${studentProfile.currentSection}`
+            ? `, শাখা ${studentProfile.currentSection === "প্রযোজ্য নয়" ? "—" : studentProfile.currentSection}`
             : ""
         }`
       : ROLE_LABELS[role] || "";

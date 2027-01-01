@@ -274,6 +274,7 @@ const AddResultModal = ({ addResultAction }) => {
 
   const handleClassChange = (e) => {
     setSelectedClass(e.target.value);
+    if (isPrePrimaryClass(e.target.value)) setSection("প্রযোজ্য নয়");
 
     setSubjects({ ...emptySubjects });
   };
@@ -678,6 +679,7 @@ const AddResultModal = ({ addResultAction }) => {
 
                       <option value="ক">ক</option>
                       <option value="খ">খ</option>
+                      <option value="প্রযোজ্য নয়">প্রযোজ্য নয়</option>
                       <option value="গ">গ</option>
 
                     </select>

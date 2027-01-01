@@ -45,9 +45,11 @@ export async function PATCH(request, { params }) {
       return fail("এই দরখাস্তে আপনার নাম দেওয়া হয়নি।", 403);
     if (doc.status !== "pending_consent")
       return fail("এই দরখাস্তে সম্মতি দেওয়ার অবস্থা নেই।", 400);
-    const me = await authDb
-      .collection("user")
-      .findOne({ $or: [{ id: who.user.id }, { _id: who.user.id }] });
+    const or = [{ id: who.user.id }, { _id: who.user.id }];
+    if (ObjectId.isValid(who.user.id))
+      or.push({ _id: new ObjectId(who.user.id) });
+    if (who.user.email) or.push({ email: who.user.email });
+    const me = await authDb.collection("user").findOne({ $or: or });
     updates = {
       substituteSignature: me?.signature || null,
       consentAt: now,

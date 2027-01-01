@@ -14,8 +14,10 @@ import { authClient } from "@/lib/auth-client";
 import { classDisplayLabel } from "@/lib/classes";
 
 const bn = (n) => Number(n).toLocaleString("bn-BD");
+// বছর কমা ছাড়া বাংলা সংখ্যায় (যেমন ২০২৭, ২,০২৭ নয়)
+const bnYear = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
 
-export default function StudentsExplorer({ stats, currentYear = 2026 }) {
+export default function StudentsExplorer({ stats, currentYear = new Date().getFullYear() }) {
   const [year, setYear] = useState(String(currentYear));
   const [openIndex, setOpenIndex] = useState(0);
   const { data: session } = authClient.useSession();
@@ -53,9 +55,9 @@ export default function StudentsExplorer({ stats, currentYear = 2026 }) {
                 onChange={(e) => setYear(e.target.value)}
                 className="appearance-none rounded-full bg-white py-2 pl-5 pr-10 font-bold text-teal-700 shadow outline-none transition hover:bg-teal-50 focus:ring-2 focus:ring-white/70"
               >
-                <option value={currentYear}>{bn(currentYear)}</option>
+                <option value={currentYear}>{bnYear(currentYear)}</option>
                 <option value={currentYear + 1}>
-                  {bn(currentYear + 1)} (আসন্ন)
+                  {bnYear(currentYear + 1)} (আসন্ন)
                 </option>
               </select>
               <FiChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-teal-700" />
@@ -89,7 +91,7 @@ export default function StudentsExplorer({ stats, currentYear = 2026 }) {
           <section className="rounded-3xl border border-teal-200 bg-white p-10 text-center shadow-md dark:border-zinc-800 dark:bg-zinc-900">
             <p className="text-5xl">🎒</p>
             <h2 className="mt-4 text-2xl font-bold text-slate-800 dark:text-slate-100">
-              ২০২৭ শিক্ষাবর্ষ আসন্ন
+              {bnYear(year)} শিক্ষাবর্ষ আসন্ন
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-slate-600 dark:text-slate-300">
               নতুন শিক্ষাবর্ষের শিক্ষার্থী পরিসংখ্যান শীঘ্রই হালনাগাদ করা হবে।
@@ -107,7 +109,7 @@ export default function StudentsExplorer({ stats, currentYear = 2026 }) {
             {/* শ্রেণিভিত্তিক অ্যাকর্ডিয়ন */}
             <h2 className="mb-4 flex items-center gap-2 text-xl font-bold text-slate-800 dark:text-slate-100 md:text-2xl">
               <FiBookOpen className="text-teal-600" />
-              শ্রেণিভিত্তিক শিক্ষার্থী — ২০২৬ শিক্ষাবর্ষ
+              শ্রেণিভিত্তিক শিক্ষার্থী — {bnYear(year)} শিক্ষাবর্ষ
             </h2>
             <div className="space-y-3">
               {stats.map((stat, idx) => {
@@ -214,7 +216,7 @@ export default function StudentsExplorer({ stats, currentYear = 2026 }) {
                   শিক্ষার্থী পরিসংখ্যানের সারসংক্ষেপ
                 </h2>
                 <p className="text-slate-500 dark:text-slate-400">
-                  শিক্ষাবর্ষ ২০২৬
+                  শিক্ষাবর্ষ {bnYear(year)}
                 </p>
                 <div className="mx-auto mt-2 h-1 w-20 rounded-full bg-teal-500" />
               </div>

@@ -2,6 +2,8 @@ import StudentsExplorer from "@/components/StudentsExplorer";
 import { classLabel, normalizeGender } from "@/lib/classes";
 import { getCurrentAcademicYear } from "@/lib/current-academic-year";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "শিক্ষার্থীবৃন্দ | গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়",
 };

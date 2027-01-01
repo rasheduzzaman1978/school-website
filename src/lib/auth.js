@@ -11,7 +11,8 @@ const client = new MongoClient(process.env.MONGODB_URI);
 // Do not top-level await connect(): in serverless functions a failed/slow
 // connect at import time takes down every auth endpoint. The MongoDB
 // driver connects lazily on first operation.
-const baseURL = process.env.BETTER_AUTH_URL || "https://goyhatta-gps.netlify.app";
+// সাইটের নাম বদলেছে: পুরনো BETTER_AUTH_URL থাকলেও নতুন ঠিকানা ব্যবহার হবে
+const baseURL = (process.env.BETTER_AUTH_URL || "https://goyhatta-mgps.netlify.app").replace("goyhatta-gps.netlify.app", "goyhatta-mgps.netlify.app");
 const db = client.db("school-website");
 // ব্যবহারকারী ব্যবস্থাপনার জন্য (শুধু সার্ভারে, Admin যাচাইয়ের পর)
 export const authDb = db;
@@ -51,7 +52,9 @@ export const auth = betterAuth({
   // 🔥 ADD THIS (MOST IMPORTANT)
   trustedOrigins: [
     baseURL,
+    "https://goyhatta-mgps.netlify.app",
     "https://goyhatta-gps.netlify.app",
+    "https://deploy-preview-*--goyhatta-mgps.netlify.app",
     "https://deploy-preview-*--goyhatta-gps.netlify.app",
     "http://localhost:3000",
   ].filter(Boolean),

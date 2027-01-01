@@ -131,7 +131,7 @@ export default function ProfilePage() {
         </button>
       </form>
 
-      <form onSubmit={changePassword} className="mt-6 rounded-2xl border-t-4 border-amber-400 bg-white p-5 shadow-md dark:bg-white/[0.04]">
+      <form id="password" onSubmit={changePassword} className="mt-6 scroll-mt-28 rounded-2xl border-t-4 border-amber-400 bg-white p-5 shadow-md dark:bg-white/[0.04]">
         <h2 className="text-xl font-bold">পাসওয়ার্ড বদলান</h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <PasswordInput required placeholder="বর্তমান পাসওয়ার্ড" value={pwForm.currentPassword}

@@ -96,7 +96,7 @@ export default function FeedbackMessagesPage() {
     return (
       <main className="px-4 py-16 text-center">
         <p className="text-lg font-semibold text-slate-800 dark:text-slate-100">
-          প্রাপ্ত বার্তা দেখতে আগে লগইন করুন।
+          প্রাপ্ত পরামর্শ বার্তা দেখতে আগে লগইন করুন।
         </p>
         <Link
           href="/login"
@@ -112,10 +112,10 @@ export default function FeedbackMessagesPage() {
     <main className="min-h-screen bg-slate-50 px-4 py-10 dark:bg-[#020817]">
       <div className="mx-auto max-w-4xl">
         <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">
-          প্রাপ্ত বার্তা
+          প্রাপ্ত পরামর্শ বার্তা
         </h1>
         <p className="mt-1 text-slate-600 dark:text-slate-300">
-          মোট {toBengaliDigits(messages.length)}টি বার্তা। পরামর্শ পেজ থেকে
+          মোট {toBengaliDigits(messages.length)}টি বার্তা। পরামর্শ বাক্স থেকে
           পাঠানো মতামত এখানে জমা থাকে।
         </p>
 

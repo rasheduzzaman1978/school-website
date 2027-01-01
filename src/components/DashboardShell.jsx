@@ -21,7 +21,7 @@ const MENUS = {
     { name: "প্রত্যয়নপত্র", path: "/certificates/certificate", icon: "📜", indent: true },
     { name: "ছাড়পত্র", path: "/certificates/transfer", icon: "📄", indent: true },
     { name: "ভর্তি আবেদন", path: "/admissions/applications", icon: "📝" },
-    { name: "প্রাপ্ত বার্তা", path: "/advice/messages", icon: "💬" },
+    { name: "প্রাপ্ত পরামর্শ বার্তা", path: "/advice/messages", icon: "💬" },
     { name: "ছুটির দরখাস্ত", path: "/leave", icon: "📝" },
     { name: "হাজিরা", path: "/attendance", icon: "✅" },
     { name: "প্রমোশন", path: "/student-info/promotion", icon: "⬆️" },
@@ -223,7 +223,7 @@ export default function DashboardShell({ children }) {
 
       <div className="min-w-0 flex-1 print:w-full">
         {/* মোবাইল: মেনু খোলার বাটন */}
-        <div className="px-1 pt-3 lg:hidden print:hidden">
+        <div className="sticky top-[66px] z-40 -mx-1 bg-white/90 px-1 py-2 backdrop-blur dark:bg-[#04122d]/90 md:top-20 lg:hidden print:hidden">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}

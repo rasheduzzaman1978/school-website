@@ -122,7 +122,7 @@ const services = [
   { href: "/notices", label: "নোটিশ", icon: FiBell, color: "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300" },
   { href: "/gallery", label: "গ্যালারি", icon: FiCamera, color: "bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300" },
   { href: "/contact", label: "যোগাযোগ", icon: FiPhone, color: "bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300" },
-  { href: "/advice", label: "মতামত দিন", icon: FiMessageCircle, color: "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300" },
+  { href: "/advice", label: "পরামর্শ বাক্স", icon: FiMessageCircle, color: "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300" },
 ];
 
 /* ---------- সর্বশেষ নোটিশ (নোটিশ পেজের ডাটা থেকে সর্বশেষ ৩টি) ---------- */

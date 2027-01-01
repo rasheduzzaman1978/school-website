@@ -94,6 +94,8 @@ export default function AttendancePage() {
   const [summarySection, setSummarySection] = useState("all"); // all = সব শাখা
   const [monthlySummaryClass, setMonthlySummaryClass] = useState("all");
   const [monthlySummarySection, setMonthlySummarySection] = useState("all");
+  const [sheetClass, setSheetClass] = useState("all"); // all = সব শ্রেণি
+  const [sheetSection, setSheetSection] = useState("all"); // all = সব শাখা
   const [summaryPage, setSummaryPage] = useState(1);
   const [summaryPageSize, setSummaryPageSize] = useState("10");
   const sheetRef = useRef(null);
@@ -406,19 +408,65 @@ export default function AttendancePage() {
   const { working: monthlyDates, excluded: excludedDays } = monthWorkingDays(
     Number(my), Number(mmo), todayDhaka()
   );
-  const monthlyRows = classStudents.map((s) => {
-    const marks = monthlyDates.map((d) => {
-      const rec = monthly.find((r) => r.date === d);
-      const entry = (rec?.records || []).find(
-        (x) => String(x.studentId) === String(s.studentId)
-      );
-      return entry ? (entry.status === "present" ? "উ" : "অ") : "—";
+  // মাসিক শীট: সব শ্রেণি বা নির্দিষ্ট শ্রেণি-শাখা, শ্রেণি-শাখাভিত্তিক দল
+  const sheetRecords = monthlyAll.filter(
+    (r) =>
+      (sheetClass === "all" || classLabel(r.className) === sheetClass) &&
+      (sheetSection === "all" ||
+        effectiveSection(r.className, r.section) === sheetSection)
+  );
+  const sheetGroups = (() => {
+    const groups = new Map();
+    students
+      .filter((s) => studentYear(s) === effectiveYear)
+      .forEach((s) => {
+        const cls = classLabel(s.currentClass);
+        const sec = effectiveSection(cls, s.currentSection);
+        if (sheetClass !== "all" && cls !== sheetClass) return;
+        if (sheetSection !== "all" && sec !== sheetSection) return;
+        const key = `${cls}|${sec}`;
+        if (!groups.has(key))
+          groups.set(key, { className: cls, section: sec, students: [], records: [] });
+        groups.get(key).students.push(s);
+      });
+    sheetRecords.forEach((r) => {
+      const cls = classLabel(r.className);
+      const sec = effectiveSection(cls, r.section);
+      const key = `${cls}|${sec}`;
+      if (!groups.has(key))
+        groups.set(key, { className: cls, section: sec, students: [], records: [] });
+      groups.get(key).records.push(r);
     });
-    const present = marks.filter((x) => x === "উ").length;
-    const absent = marks.filter((x) => x === "অ").length;
-    const workingDays = monthlyDates.length;
-    return { student: s, marks, present, absent, percent: workingDays ? Math.round((present / workingDays) * 100) : null };
-  });
+    const classOrder = CLASS_OPTIONS.map((c) => c.value);
+    const sectionOrder = ["ক", "খ", "প্রযোজ্য নয়"];
+    return [...groups.values()]
+      .filter((g) => g.records.length > 0)
+      .sort(
+        (a, b) =>
+          classOrder.indexOf(a.className) - classOrder.indexOf(b.className) ||
+          sectionOrder.indexOf(a.section) - sectionOrder.indexOf(b.section)
+      )
+      .map((g) => ({
+        ...g,
+        split: genderSplit(g.records.flatMap((r) => r.records || []), genderById),
+        rows: g.students
+          .slice()
+          .sort((a, b) => Number(a.currentRoll || 0) - Number(b.currentRoll || 0))
+          .map((s) => {
+            const marks = monthlyDates.map((d) => {
+              const rec = g.records.find((r) => r.date === d);
+              const entry = (rec?.records || []).find(
+                (x) => String(x.studentId) === String(s.studentId)
+              );
+              return entry ? (entry.status === "present" ? "উ" : "অ") : "—";
+            });
+            const present = marks.filter((x) => x === "উ").length;
+            const absent = marks.filter((x) => x === "অ").length;
+            const workingDays = monthlyDates.length;
+            return { student: s, marks, present, absent, percent: workingDays ? Math.round((present / workingDays) * 100) : null };
+          }),
+      }));
+  })();
   const monthlySummaryFiltered = monthlyAll.filter(
     (r) =>
       (monthlySummaryClass === "all" ||
@@ -438,13 +486,13 @@ export default function AttendancePage() {
     genderById
   );
   const monthlyClassSplit = genderSplit(
-    monthly.flatMap((r) => r.records || []),
+    sheetRecords.flatMap((r) => r.records || []),
     genderById
   );
   const downloadSheet = async () => {
     try {
       await downloadElementAsPdf(sheetRef.current, {
-        filename: `hajira-${month}-${className}-${section}.pdf`,
+        filename: `hajira-${month}-${sheetClass === "all" ? "sob-shreni" : sheetClass}-${sheetSection === "all" ? "sob-shakha" : sheetSection}.pdf`,
         orientation: "landscape",
         width: 1123,
       });
@@ -954,6 +1002,37 @@ export default function AttendancePage() {
               </>
             )}
           </div>
+          <div className="mt-5 print:hidden">
+            <h2 className="text-lg font-bold">মাসিক হাজিরা শীট</h2>
+            <div className="mt-3 grid max-w-md grid-cols-2 gap-3">
+              <div>
+                <label className={labelCls}>শীটের শ্রেণি</label>
+                <select
+                  className={`${inputCls} w-full`}
+                  value={sheetClass}
+                  onChange={(e) => { setSheetClass(e.target.value); if (isPrePrimaryClass(e.target.value)) setSheetSection("প্রযোজ্য নয়"); }}
+                >
+                  <option value="all">সব শ্রেণি</option>
+                  {CLASS_OPTIONS.map((c) => (
+                    <option key={c.value} value={c.value}>{c.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>শীটের শাখা</label>
+                <select
+                  className={`${inputCls} w-full`}
+                  value={sheetSection}
+                  onChange={(e) => setSheetSection(e.target.value)}
+                >
+                  <option value="all">সব শাখা</option>
+                  {SECTIONS.map((s) => (
+                    <option key={s} value={s}>{s === "প্রযোজ্য নয়" ? s : `শাখা ${s}`}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
           <div ref={sheetRef} className="attendance-print-area mt-4 rounded-2xl bg-white p-4 text-slate-900 shadow ring-1 ring-slate-200">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={SCHOOL_BANNER} alt="বিদ্যালয়ের ব্যানার" className="mx-auto w-full max-w-3xl bg-white" />
@@ -961,52 +1040,64 @@ export default function AttendancePage() {
               মাসিক হাজিরা শীট — {MONTHS_BN[Number(mmo) - 1]} {bn(my)}
             </h2>
             <p className="text-center text-sm">
-              {classDisplayLabel(className)}, শাখা {sectionDisplay(section)} · শিক্ষাবর্ষ {bn(effectiveYear)} · কর্মদিবস {bn(monthlyDates.length)} দিন (শুক্র-শনি ও ছুটির তালিকার ছুটি বাদে)
+              {sheetClass === "all" ? "সব শ্রেণি" : classDisplayLabel(sheetClass)}, {sheetSection === "all" ? "সব শাখা" : `শাখা ${sectionDisplay(sheetSection)}`} · শিক্ষাবর্ষ {bn(effectiveYear)} · কর্মদিবস {bn(monthlyDates.length)} দিন (শুক্র-শনি ও ছুটির তালিকার ছুটি বাদে)
             </p>
-            {monthly.length > 0 && (
+            {sheetRecords.length > 0 && (
               <p className="text-center text-sm">
                 মাসে মোট উপস্থিত {splitText(monthlyClassSplit.present)} · অনুপস্থিত {splitText(monthlyClassSplit.absent)}
               </p>
             )}
-            {!monthly.length ? (
+            {!sheetGroups.length ? (
               <p className="mt-6 text-center text-slate-600">
-                এই মাসে এই শ্রেণি-শাখার হাজিরা এখনো নেওয়া হয়নি।
+                {sheetClass === "all"
+                  ? "এই মাসে এখনো কোনো শ্রেণির হাজিরা নেওয়া হয়নি।"
+                  : "এই মাসে এই শ্রেণি-শাখার হাজিরা এখনো নেওয়া হয়নি।"}
               </p>
             ) : (
-              <div className="mt-4 overflow-x-auto">
-                <table className="w-full border-collapse text-center text-sm">
-                  <thead>
-                    <tr>
-                      <th className="border border-slate-400 px-2 py-1.5">রোল</th>
-                      <th className="border border-slate-400 px-2 py-1.5 text-left">নাম</th>
-                      {monthlyDates.map((d) => (
-                        <th key={d} className="border border-slate-400 px-1 py-1.5">{bn(Number(d.slice(8, 10)))}</th>
-                      ))}
-                      <th className="border border-slate-400 px-2 py-1.5">উপস্থিত</th>
-                      <th className="border border-slate-400 px-2 py-1.5">অনুপস্থিত</th>
-                      <th className="border border-slate-400 px-2 py-1.5">শতকরা</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {monthlyRows.map(({ student: s, marks, present, absent, percent }) => (
-                      <tr key={s.studentId}>
-                        <td className="border border-slate-400 px-2 py-1">{bn(s.currentRoll)}</td>
-                        <td className="whitespace-nowrap border border-slate-400 px-2 py-1 text-left">{s.name}</td>
-                        {marks.map((mark, i) => (
-                          <td key={i} className={`border border-slate-400 px-1 py-1 ${mark === "অ" ? "font-bold text-red-600" : ""}`}>
-                            {mark}
-                          </td>
+              sheetGroups.map((g, gi) => (
+                <div key={`${g.className}-${g.section}`} className={gi > 0 ? "mt-8 print:break-before-page" : "mt-4"}>
+                  <h3 className="text-center font-bold">
+                    {classDisplayLabel(g.className)}, শাখা {sectionDisplay(g.section)} — মোট {bn(g.rows.length)} জন
+                  </h3>
+                  <p className="text-center text-sm">
+                    মাসে মোট উপস্থিত {splitText(g.split.present)} · অনুপস্থিত {splitText(g.split.absent)}
+                  </p>
+                  <div className="mt-3 overflow-x-auto">
+                    <table className="w-full border-collapse text-center text-sm">
+                      <thead>
+                        <tr>
+                          <th className="border border-slate-400 px-2 py-1.5">রোল</th>
+                          <th className="border border-slate-400 px-2 py-1.5 text-left">নাম</th>
+                          {monthlyDates.map((d) => (
+                            <th key={d} className="border border-slate-400 px-1 py-1.5">{bn(Number(d.slice(8, 10)))}</th>
+                          ))}
+                          <th className="border border-slate-400 px-2 py-1.5">উপস্থিত</th>
+                          <th className="border border-slate-400 px-2 py-1.5">অনুপস্থিত</th>
+                          <th className="border border-slate-400 px-2 py-1.5">শতকরা</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {g.rows.map(({ student: s, marks, present, absent, percent }) => (
+                          <tr key={s.studentId}>
+                            <td className="border border-slate-400 px-2 py-1">{bn(s.currentRoll)}</td>
+                            <td className="whitespace-nowrap border border-slate-400 px-2 py-1 text-left">{s.name}</td>
+                            {marks.map((mark, i) => (
+                              <td key={i} className={`border border-slate-400 px-1 py-1 ${mark === "অ" ? "font-bold text-red-600" : ""}`}>
+                                {mark}
+                              </td>
+                            ))}
+                            <td className="border border-slate-400 px-2 py-1 font-semibold">{bn(present)}</td>
+                            <td className="border border-slate-400 px-2 py-1 font-semibold text-red-600">{bn(absent)}</td>
+                            <td className="border border-slate-400 px-2 py-1">{percent === null ? "—" : `${bn(percent)}%`}</td>
+                          </tr>
                         ))}
-                        <td className="border border-slate-400 px-2 py-1 font-semibold">{bn(present)}</td>
-                        <td className="border border-slate-400 px-2 py-1 font-semibold text-red-600">{bn(absent)}</td>
-                        <td className="border border-slate-400 px-2 py-1">{percent === null ? "—" : `${bn(percent)}%`}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <p className="mt-2 text-xs text-slate-600">উ = উপস্থিত, অ = অনুপস্থিত। শতকরা হার = উপস্থিত ÷ কর্মদিবস। বাদ যাওয়া ছুটি: {excludedDays.map((e) => `${bn(Number(e.date.slice(8, 10)))} তারিখ (${e.name})`).join(", ") || "নেই"}।</p>
-              </div>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              ))
             )}
+            <p className="mt-2 text-xs text-slate-600">উ = উপস্থিত, অ = অনুপস্থিত। শতকরা হার = উপস্থিত ÷ কর্মদিবস। বাদ যাওয়া ছুটি: {excludedDays.map((e) => `${bn(Number(e.date.slice(8, 10)))} তারিখ (${e.name})`).join(", ") || "নেই"}।</p>
           </div>
         </div>
       )}

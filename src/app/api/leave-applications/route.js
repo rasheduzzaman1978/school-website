@@ -160,7 +160,7 @@ async function notifyAdmin(subject, lines) {
           "গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয় <onboarding@resend.dev>",
         to: [process.env.NOTIFY_EMAIL || "ggps1929@gmail.com"],
         subject,
-        text: `${lines.join("\n")}\n\nদেখুন: https://goyhatta-gps.netlify.app/leave`,
+        text: `${lines.join("\n")}\n\nদেখুন: https://goyhatta-mgps.netlify.app/leave`,
       }),
     });
   } catch {}

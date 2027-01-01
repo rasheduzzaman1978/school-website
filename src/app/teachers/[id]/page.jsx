@@ -1,10 +1,10 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import {
-  teachers,
+  teachers as seedTeachers,
   schoolInfo,
   periods,
   buildPhoneLink,
@@ -16,6 +16,13 @@ export default function TeacherDetailPage() {
   const params = useParams();
   const pageRef = useRef(null);
 
+  const [teachers, setTeachers] = useState(seedTeachers);
+  useEffect(() => {
+    fetch("/api/teachers", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((data) => { if (data?.teachers?.length) setTeachers(data.teachers); })
+      .catch(() => {});
+  }, []);
   const teacher = teachers.find((item) => String(item.id) === String(params?.id));
 
   if (!teacher) {
@@ -220,7 +227,7 @@ export default function TeacherDetailPage() {
                     >
                       {p.label}
                       <br />
-                      <span className="font-normal text-xs">{p.time}</span>
+                      <span className="font-normal text-xs">{teacher.periodTimes?.[periods.indexOf(p)] || p.time}</span>
                     </th>
                   ))}
                 </tr>

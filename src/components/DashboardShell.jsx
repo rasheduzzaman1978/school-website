@@ -27,6 +27,7 @@ const MENUS = {
     { name: "ছুটির দরখাস্ত", path: "/leave", icon: "📝" },
     { name: "শিক্ষার্থী হাজিরা", path: "/attendance", icon: "✅" },
     { name: "প্রমোশন", path: "/student-info/promotion", icon: "⬆️" },
+    { name: "শিক্ষক তথ্য ব্যবস্থাপনা", path: "/teacher-profile", icon: "🧑‍🏫" },
     { name: "বিদ্যালয় সেটিংস", path: "/school-settings", icon: "🏫" },
     { name: "প্রোফাইল", path: "/profile", icon: "👤" },
   ],
@@ -37,6 +38,7 @@ const MENUS = {
     { name: "শিশু জরিপ", path: "/child-survey", icon: "🧒" },
     { name: "ছুটির দরখাস্ত", path: "/leave", icon: "📝" },
     { name: "শিক্ষার্থী হাজিরা", path: "/attendance", icon: "✅" },
+    { name: "আমার তথ্য ও রুটিন", path: "/teacher-profile", icon: "🧑‍🏫" },
     { name: "প্রোফাইল", path: "/profile", icon: "👤" },
   ],
   student: [

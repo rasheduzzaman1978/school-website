@@ -50,7 +50,11 @@ export default function AdmissionApplicationsPage() {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.message || "হালনাগাদ করা যায়নি");
-      toast.success(`${app.studentNameBn}-এর আবেদন ${STATUS[status].label} করা হয়েছে`);
+      toast.success(
+        status === "approved" && data.studentId
+          ? `${app.studentNameBn}-এর আবেদন অনুমোদিত হয়েছে। শিক্ষার্থীর আইডি: ${toBengaliDigits(data.studentId)}`
+          : `${app.studentNameBn}-এর আবেদন ${STATUS[status].label} করা হয়েছে`
+      );
       load();
     } catch (e) { toast.error(e.message); }
   };
@@ -86,7 +90,7 @@ export default function AdmissionApplicationsPage() {
       <div className="mx-auto max-w-6xl">
         <div className="print:hidden">
           <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">অনলাইন ভর্তি আবেদনসমূহ</h1>
-          <p className="mt-1 text-slate-600 dark:text-slate-300">মোট {toBengaliDigits(apps.length)}টি আবেদন। আবেদনে ক্লিক করলে বিস্তারিত ফরম দেখা ও প্রিন্ট করা যাবে।</p>
+          <p className="mt-1 text-slate-600 dark:text-slate-300">মোট {toBengaliDigits(apps.length)}টি আবেদন। অনুমোদন করলে শিক্ষার্থীর তথ্যে অটো আইডিসহ এন্ট্রি তৈরি হবে। আবেদনে ক্লিক করলে বিস্তারিত ফরম দেখা ও প্রিন্ট করা যাবে।</p>
           <div className="mt-4 flex flex-wrap gap-2">
             {[["", "সবগুলো"], ["pending", "অপেক্ষমাণ"], ["approved", "অনুমোদিত"], ["rejected", "বাতিল"]].map(([v, l]) => (
               <button key={v} onClick={() => setFilter(v)}
@@ -97,7 +101,7 @@ export default function AdmissionApplicationsPage() {
           <div className="mt-5 overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-900">
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-100 dark:bg-slate-800">
-                <tr>{["আবেদন নম্বর", "শিক্ষার্থীর নাম", "শ্রেণি", "পিতার নাম", "মোবাইল", "জমার তারিখ", "অবস্থা", "কার্যক্রম"].map((h) => (
+                <tr>{["আবেদন নম্বর", "শিক্ষার্থীর নাম", "শ্রেণি", "পিতার নাম", "মোবাইল", "জমার তারিখ", "অবস্থা", "শিক্ষার্থী আইডি", "কার্যক্রম"].map((h) => (
                   <th key={h} className="px-3 py-2.5 font-bold text-slate-700 dark:text-slate-200">{h}</th>))}</tr>
               </thead>
               <tbody>
@@ -112,6 +116,7 @@ export default function AdmissionApplicationsPage() {
                     <td className="px-3 py-2.5">{toBengaliDigits(a.motherMobile || a.fatherMobile || "—")}</td>
                     <td className="px-3 py-2.5">{a.createdAt ? formatDobBn((() => { const dt = new Date(a.createdAt); return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`; })()) : "—"}</td>
                     <td className="px-3 py-2.5"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${STATUS[a.status]?.cls || ""}`}>{STATUS[a.status]?.label || a.status}</span></td>
+                    <td className="px-3 py-2.5 font-semibold">{a.studentId ? toBengaliDigits(a.studentId) : "—"}</td>
                     <td className="px-3 py-2.5">
                       <div className="flex flex-wrap gap-1.5">
                         <button onClick={() => setStatus(a, "approved")} className="rounded-lg bg-green-700 px-2.5 py-1 text-xs font-bold text-white">অনুমোদন</button>
@@ -122,7 +127,7 @@ export default function AdmissionApplicationsPage() {
                   </tr>
                 ))}
                 {shown.length === 0 && (
-                  <tr><td colSpan={8} className="px-3 py-8 text-center text-slate-500">কোনো আবেদন নেই।</td></tr>
+                  <tr><td colSpan={9} className="px-3 py-8 text-center text-slate-500">কোনো আবেদন নেই।</td></tr>
                 )}
               </tbody>
             </table>

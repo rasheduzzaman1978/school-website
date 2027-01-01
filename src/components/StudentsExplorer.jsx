@@ -14,16 +14,25 @@ import { authClient } from "@/lib/auth-client";
 import { classDisplayLabel } from "@/lib/classes";
 
 const bn = (n) => Number(n).toLocaleString("bn-BD");
+// বছর কমা ছাড়া বাংলা সংখ্যায় (যেমন ২০২৭, ২,০২৭ নয়)
+const bnYear = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
 
-export default function StudentsExplorer({ stats, currentYear = 2026 }) {
+export default function StudentsExplorer({
+  stats: currentStats,
+  statsByYear,
+  currentYear = new Date().getFullYear(),
+}) {
   const [year, setYear] = useState(String(currentYear));
   const [openIndex, setOpenIndex] = useState(0);
   const { data: session } = authClient.useSession();
 
-  const totalBoys = stats.reduce((s, x) => s + x.boys, 0);
-  const totalGirls = stats.reduce((s, x) => s + x.girls, 0);
+  // নির্বাচিত শিক্ষাবর্ষের পরিসংখ্যান (না থাকলে বর্তমান বছরের)
+  const stats = statsByYear?.[year] || (year === String(currentYear) ? currentStats : null);
+  const hasStats = stats && stats.some((x) => x.total > 0);
+  const totalBoys = (stats || []).reduce((s, x) => s + x.boys, 0);
+  const totalGirls = (stats || []).reduce((s, x) => s + x.girls, 0);
   const grandTotal = totalBoys + totalGirls;
-  const maxTotal = Math.max(...stats.map((s) => s.total));
+  const maxTotal = Math.max(1, ...(stats || []).map((s) => s.total));
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-10 transition-colors duration-300 dark:bg-zinc-950">
@@ -53,16 +62,18 @@ export default function StudentsExplorer({ stats, currentYear = 2026 }) {
                 onChange={(e) => setYear(e.target.value)}
                 className="appearance-none rounded-full bg-white py-2 pl-5 pr-10 font-bold text-teal-700 shadow outline-none transition hover:bg-teal-50 focus:ring-2 focus:ring-white/70"
               >
-                <option value={currentYear}>{bn(currentYear)}</option>
-                <option value={currentYear + 1}>
-                  {bn(currentYear + 1)} (আসন্ন)
-                </option>
+                {[2026, 2027, 2028, 2029, 2030].map((y) => (
+                  <option key={y} value={y}>
+                    {bnYear(y)}
+                    {y > currentYear ? " (আসন্ন)" : ""}
+                  </option>
+                ))}
               </select>
               <FiChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-teal-700" />
             </div>
           </div>
 
-          {year === String(currentYear) && (
+          {hasStats && (
             <div className="mt-6 grid grid-cols-3 gap-3 md:gap-4">
               {[
                 { label: "মোট শিক্ষার্থী", value: grandTotal },
@@ -85,15 +96,18 @@ export default function StudentsExplorer({ stats, currentYear = 2026 }) {
           )}
         </div>
 
-        {year === String(currentYear + 1) ? (
+        {!hasStats ? (
           <section className="rounded-3xl border border-teal-200 bg-white p-10 text-center shadow-md dark:border-zinc-800 dark:bg-zinc-900">
             <p className="text-5xl">🎒</p>
             <h2 className="mt-4 text-2xl font-bold text-slate-800 dark:text-slate-100">
-              ২০২৭ শিক্ষাবর্ষ আসন্ন
+              {Number(year) > currentYear
+                ? `${bnYear(year)} শিক্ষাবর্ষ আসন্ন`
+                : `${bnYear(year)} শিক্ষাবর্ষের পরিসংখ্যান পাওয়া যায়নি`}
             </h2>
             <p className="mx-auto mt-3 max-w-xl text-slate-600 dark:text-slate-300">
-              নতুন শিক্ষাবর্ষের শিক্ষার্থী পরিসংখ্যান শীঘ্রই হালনাগাদ করা হবে।
-              আপনার সন্তানকে ভর্তি করতে চাইলে ভর্তি পেজ থেকে বিস্তারিত জেনে নিন।
+{Number(year) > currentYear
+                ? "নতুন শিক্ষাবর্ষের শিক্ষার্থী পরিসংখ্যান শীঘ্রই হালনাগাদ করা হবে। আপনার সন্তানকে ভর্তি করতে চাইলে ভর্তি পেজ থেকে বিস্তারিত জেনে নিন।"
+                : "ওই শিক্ষাবর্ষের শ্রেণিভিত্তিক পরিসংখ্যান এখনো সংরক্ষিত নেই।"}
             </p>
             <Link
               href="/admissions"
@@ -107,7 +121,7 @@ export default function StudentsExplorer({ stats, currentYear = 2026 }) {
             {/* শ্রেণিভিত্তিক অ্যাকর্ডিয়ন */}
             <h2 className="mb-4 flex items-center gap-2 text-xl font-bold text-slate-800 dark:text-slate-100 md:text-2xl">
               <FiBookOpen className="text-teal-600" />
-              শ্রেণিভিত্তিক শিক্ষার্থী — ২০২৬ শিক্ষাবর্ষ
+              শ্রেণিভিত্তিক শিক্ষার্থী — {bnYear(year)} শিক্ষাবর্ষ
             </h2>
             <div className="space-y-3">
               {stats.map((stat, idx) => {
@@ -214,7 +228,7 @@ export default function StudentsExplorer({ stats, currentYear = 2026 }) {
                   শিক্ষার্থী পরিসংখ্যানের সারসংক্ষেপ
                 </h2>
                 <p className="text-slate-500 dark:text-slate-400">
-                  শিক্ষাবর্ষ ২০২৬
+                  শিক্ষাবর্ষ {bnYear(year)}
                 </p>
                 <div className="mx-auto mt-2 h-1 w-20 rounded-full bg-teal-500" />
               </div>

@@ -64,6 +64,16 @@ export default function TeacherProfilePage() {
 
   useEffect(() => { load(); }, []);
 
+  const decide = async (requestId, action) => {
+    const res = await fetch("/api/teacher-profiles/decide", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ requestId, action }),
+    });
+    const data = await res.json().catch(() => ({}));
+    setMessage(data.message || "");
+    if (res.ok) load();
+  };
+
   const save = async () => {
     setSaving(true); setMessage("");
     const res = await fetch("/api/teacher-profiles", {
@@ -109,7 +119,7 @@ export default function TeacherProfilePage() {
       <p className="mb-5 text-sm text-slate-600 dark:text-slate-300">
         {isAdmin
           ? "সব শিক্ষকের তথ্য ও রুটিন বদলাতে পারবেন। কে কখন আপডেট করেছেন তা নিচে দেখা যাবে।"
-          : "শুধু নিজের তথ্য ও নিজের ক্লাস রুটিন বদলাতে পারবেন। বদলালেই শিক্ষক পেজে দেখা যাবে।"}
+          : "শুধু নিজের তথ্য ও নিজের ক্লাস রুটিন বদলাতে পারবেন। প্রধান শিক্ষক অনুমোদন করলে শিক্ষক পেজে দেখা যাবে।"}
       </p>
 
       {isAdmin && (
@@ -127,6 +137,41 @@ export default function TeacherProfilePage() {
             ))}
           </select>
         </label>
+      )}
+
+      {!isAdmin && state.pending && (
+        <p className="mb-5 rounded-xl bg-amber-100 px-4 py-3 font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">
+          ⏳ আপনার হালনাগাদ অনুমোদনের অপেক্ষায় আছে (জমা: {bnDateTime(state.pending.submittedAt)})। অনুমোদন না হওয়া পর্যন্ত শিক্ষক পেজে আগের তথ্যই দেখাবে।
+        </p>
+      )}
+
+      {isAdmin && state.pending?.length > 0 && (
+        <section className="mb-6 rounded-2xl border-2 border-amber-400 bg-white p-4 shadow dark:bg-zinc-900 sm:p-6">
+          <h2 className="mb-3 text-lg font-bold">⏳ অনুমোদনের অপেক্ষায় ({state.pending.length}টি)</h2>
+          <div className="space-y-4">
+            {state.pending.map((r) => (
+              <div key={r.id} className="rounded-xl bg-amber-50 p-4 dark:bg-zinc-800">
+                <p className="font-bold">{r.teacherName}</p>
+                <p className="text-sm text-slate-600 dark:text-slate-300">
+                  জমা দিয়েছেন: {r.submittedByName} · {bnDateTime(r.submittedAt)} · বদল: {(r.fields || []).map((f) => FIELD_LABELS[f] || f).join(", ")}
+                </p>
+                <ul className="mt-2 list-inside list-disc text-sm">
+                  {Object.entries(r.updates || {})
+                    .filter(([k]) => FIELD_LABELS[k] && k !== "routine" && k !== "periodTimes")
+                    .map(([k, v]) => <li key={k}>{FIELD_LABELS[k]}: {String(v) || "—"}</li>)}
+                  {r.updates?.routine && <li>ক্লাস রুটিন বদলানো হয়েছে</li>}
+                  {r.updates?.periodTimes && <li>পিরিয়ডের সময়: {r.updates.periodTimes.join(" · ")}</li>}
+                </ul>
+                <div className="mt-3 flex gap-2">
+                  <button type="button" onClick={() => decide(r.id, "approve")}
+                    className="rounded-lg bg-emerald-700 px-4 py-2 font-bold text-white hover:bg-emerald-800">✅ অনুমোদন করুন</button>
+                  <button type="button" onClick={() => decide(r.id, "reject")}
+                    className="rounded-lg bg-red-600 px-4 py-2 font-bold text-white hover:bg-red-700">✕ বাতিল করুন</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       {form && (
@@ -236,6 +281,7 @@ export default function TeacherProfilePage() {
                         {a.updatedByName} ({a.updatedByRole === "admin" ? "Admin" : "সহকারী শিক্ষক"})
                       </td>
                       <td className="border border-slate-300 p-2">
+                        {{ submit: "জমা — ", approve: "অনুমোদন — ", reject: "বাতিল — ", direct: "" }[a.action] || ""}
                         {(a.fields || []).map((f) => FIELD_LABELS[f] || f).join(", ")}
                       </td>
                       <td className="border border-slate-300 p-2">{bnDateTime(a.at)}</td>

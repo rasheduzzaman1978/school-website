@@ -22,6 +22,7 @@ const MENUS = {
     { name: "ছাড়পত্র", path: "/certificates/transfer", icon: "📄", indent: true },
     { name: "ভর্তি আবেদন", path: "/admissions/applications", icon: "📝" },
     { name: "প্রাপ্ত বার্তা", path: "/advice/messages", icon: "💬" },
+    { name: "ছুটির দরখাস্ত", path: "/leave", icon: "📝" },
     { name: "প্রমোশন", path: "/student-info/promotion", icon: "⬆️" },
     { name: "বিদ্যালয় সেটিংস", path: "/school-settings", icon: "🏫" },
     { name: "প্রোফাইল", path: "/profile", icon: "👤" },
@@ -30,6 +31,7 @@ const MENUS = {
     { name: "ড্যাশবোর্ড", path: "/dashboard", icon: "🏠" },
     { name: "ফলাফল এন্ট্রি", path: "/results", icon: "✏️" },
     { name: "শিক্ষার্থী তথ্য", path: "/student-info", icon: "🧑‍🎓" },
+    { name: "ছুটির দরখাস্ত", path: "/leave", icon: "📝" },
     { name: "প্রোফাইল", path: "/profile", icon: "👤" },
   ],
   student: [
@@ -37,6 +39,7 @@ const MENUS = {
     { name: "আমার নম্বরপত্র / ফলাফল", path: "/results", icon: "📄" },
     { name: "পরীক্ষার সূচি", path: "/exam-routine", icon: "🗓️" },
     { name: "ছুটির তালিকা", path: "/holidays", icon: "🌴" },
+    { name: "ছুটির দরখাস্ত", path: "/leave", icon: "📝" },
   ],
   pending: [{ name: "ড্যাশবোর্ড", path: "/dashboard", icon: "🏠" }],
 };
@@ -54,6 +57,7 @@ const INTERNAL_PREFIXES = [
   "/results",
   "/exam-routine",
   "/holidays",
+  "/leave",
 ];
 
 const isInternalPath = (pathname) =>

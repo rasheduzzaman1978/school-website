@@ -36,17 +36,17 @@ async function getClassStats(currentYear) {
       cache: "no-store",
       signal: AbortSignal.timeout(20000),
     });
-    if (!res.ok) return { stats: [...prePrimaryStats, ...fallbackClassStats], year: currentYear };
+    if (!res.ok) return { stats: [...prePrimaryStats, ...fallbackClassStats], statsByYear: null, year: currentYear };
     const students = await res.json();
     if (!Array.isArray(students) || students.length === 0) {
-      return { stats: [...prePrimaryStats, ...fallbackClassStats], year: currentYear };
+      return { stats: [...prePrimaryStats, ...fallbackClassStats], statsByYear: null, year: currentYear };
     }
     // পঞ্চম শ্রেণি সমাপ্ত ও অন্যত্র চলে গেছে বাদে বর্তমান শিক্ষার্থী
     const active = students.filter(
       (s) => !s.status || ACTIVE_STATUSES.includes(s.status)
     );
     if (active.length === 0) {
-      return { stats: [...prePrimaryStats, ...fallbackClassStats], year: currentYear };
+      return { stats: [...prePrimaryStats, ...fallbackClassStats], statsByYear: null, year: currentYear };
     }
     // প্রমোশনের পর সেটিংসে বর্তমান শিক্ষাবর্ষ বদলানোর আগেও সঠিক বছর দেখাও:
     // বর্তমান শিক্ষাবর্ষে শিক্ষার্থী থাকলে সেটি, নইলে সর্বশেষ শিক্ষাবর্ষ
@@ -55,20 +55,31 @@ async function getClassStats(currentYear) {
     const inYear = active.filter(
       (s) => Number(s.academicYear || currentYear) === year
     );
-    const stats = classOrder.map((cls) => {
-      const inClass = inYear.filter((s) => classLabel(s.currentClass) === cls);
-      const boys = inClass.filter((s) => normalizeGender(s.gender) === "ছেলে").length;
-      const girls = inClass.filter((s) => normalizeGender(s.gender) === "মেয়ে").length;
-      return { class: cls, boys, girls, total: inClass.length };
-    });
-    return { stats, year };
+    const statsFor = (list) =>
+      classOrder.map((cls) => {
+        const inClass = list.filter((s) => classLabel(s.currentClass) === cls);
+        const boys = inClass.filter((s) => normalizeGender(s.gender) === "ছেলে").length;
+        const girls = inClass.filter((s) => normalizeGender(s.gender) === "মেয়ে").length;
+        return { class: cls, boys, girls, total: inClass.length };
+      });
+    const stats = statsFor(inYear);
+    // ড্রপডাউনের প্রতি শিক্ষাবর্ষের (২০২৬–২০৩০) পরিসংখ্যান
+    const statsByYear = {};
+    for (let y = 2026; y <= 2030; y++) {
+      statsByYear[y] = statsFor(
+        active.filter((s) => Number(s.academicYear || currentYear) === y)
+      );
+    }
+    return { stats, statsByYear, year };
   } catch {
-    return { stats: [...prePrimaryStats, ...fallbackClassStats], year: currentYear };
+    return { stats: [...prePrimaryStats, ...fallbackClassStats], statsByYear: null, year: currentYear };
   }
 }
 
 export default async function StudentsPage() {
   const currentYear = await getCurrentAcademicYear();
-  const { stats, year } = await getClassStats(currentYear);
-  return <StudentsExplorer stats={stats} currentYear={year} />;
+  const { stats, statsByYear, year } = await getClassStats(currentYear);
+  return (
+    <StudentsExplorer stats={stats} statsByYear={statsByYear} currentYear={year} />
+  );
 }

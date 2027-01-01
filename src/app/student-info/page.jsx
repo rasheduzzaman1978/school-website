@@ -445,6 +445,7 @@ const formToPayload = (form) => ({
 });
 
 
+// ID and name columns stay frozen while scrolling sideways.
 const TABLE_HEADERS = [
   "শিক্ষার্থীর আইডি",
   "নাম",

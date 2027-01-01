@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSessionUser, getStudentIdentity } from "@/lib/session-role";
 import { resolveRole } from "@/lib/roles";
-import { CLASSES, classLabel } from "@/lib/classes";
+import { CLASSES, classLabel, isPrePrimaryClass } from "@/lib/classes";
 import { monthWorkingDays, monthBreakdown, todayIsoDhaka } from "@/lib/holidays";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +40,12 @@ async function identify(request) {
 
 const isIsoDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ""));
 const clean = (doc) => (doc ? { ...doc, _id: String(doc._id) } : null);
+// প্রাক-প্রাথমিকে শাখা নেই: হাজিরা "প্রযোজ্য নয়" শাখায় থাকবে;
+// পুরনো "ক"/ফাঁকা শাখায় নেওয়া হাজিরাও খুঁজে পাওয়া যাবে।
+const sectionQuery = (className, section) =>
+  isPrePrimaryClass(className) && section === "প্রযোজ্য নয়"
+    ? { $in: ["প্রযোজ্য নয়", "ক", ""] }
+    : section;
 
 export async function GET(request) {
   const who = await identify(request);
@@ -125,7 +131,7 @@ export async function GET(request) {
   if (isIsoDate(from) && isIsoDate(to) && from <= to) {
     const query = { date: { $gte: from, $lte: to } };
     if (className) query.className = className;
-    if (section) query.section = section;
+    if (section) query.section = sectionQuery(className, section);
     const docs = await col.find(query).sort({ date: 1 }).toArray();
     return NextResponse.json({ success: true, records: docs.map(clean) });
   }
@@ -134,7 +140,7 @@ export async function GET(request) {
   if (/^\d{4}-\d{2}$/.test(month)) {
     const query = { date: { $regex: `^${month}-` } };
     if (className) query.className = className;
-    if (section) query.section = section;
+    if (section) query.section = sectionQuery(className, section);
     const docs = await col.find(query).sort({ date: 1 }).toArray();
     return NextResponse.json({ success: true, records: docs.map(clean) });
   }
@@ -148,7 +154,7 @@ export async function GET(request) {
 
   // নির্দিষ্ট শ্রেণি-শাখার এক দিনের হাজিরা (সম্পাদনার জন্য)
   if (className && section) {
-    const doc = await col.findOne({ date, className, section });
+    const doc = await col.findOne({ date, className, section: sectionQuery(className, section) });
     return NextResponse.json({ success: true, record: clean(doc) });
   }
 
@@ -165,7 +171,9 @@ export async function POST(request) {
   const body = await request.json().catch(() => null);
   const date = String(body?.date || "");
   const className = classLabel(body?.className || "");
-  const section = String(body?.section || "").trim();
+  const section = isPrePrimaryClass(className)
+    ? "প্রযোজ্য নয়"
+    : String(body?.section || "").trim();
   const academicYear = Number(body?.academicYear) || null;
   const records = Array.isArray(body?.records) ? body.records : [];
 
@@ -208,7 +216,7 @@ export async function POST(request) {
 
   const col = await getCollection();
   const now = new Date();
-  const existing = await col.findOne({ date, className, section });
+  const existing = await col.findOne({ date, className, section: sectionQuery(className, section) });
   const doc = {
     date,
     className,
@@ -223,11 +231,15 @@ export async function POST(request) {
     createdAt: existing?.createdAt || now,
     updatedAt: now,
   };
-  await col.updateOne(
-    { date, className, section },
-    { $set: doc },
-    { upsert: true }
-  );
+  if (existing) {
+    await col.updateOne({ _id: existing._id }, { $set: doc });
+  } else {
+    await col.updateOne(
+      { date, className, section },
+      { $set: doc },
+      { upsert: true }
+    );
+  }
   const saved = await col.findOne({ date, className, section });
   return NextResponse.json({
     success: true,
@@ -301,7 +313,8 @@ export async function DELETE(request) {
   const body = await request.json().catch(() => null);
   const date = String(body?.date || url.searchParams.get("date") || "");
   const className = classLabel(body?.className || url.searchParams.get("class") || "");
-  const section = String(body?.section || url.searchParams.get("section") || "").trim();
+  const rawSection = String(body?.section || url.searchParams.get("section") || "").trim();
+  const section = isPrePrimaryClass(className) ? "প্রযোজ্য নয়" : rawSection;
   if (!isIsoDate(date) || !CLASSES.includes(className) || !section) {
     return NextResponse.json(
       { success: false, message: "তারিখ, শ্রেণি ও শাখা ঠিকমতো দিন।" },
@@ -309,7 +322,7 @@ export async function DELETE(request) {
     );
   }
   const col = await getCollection();
-  const existing = await col.findOne({ date, className, section });
+  const existing = await col.findOne({ date, className, section: sectionQuery(className, section) });
   if (!existing) {
     return NextResponse.json(
       { success: false, message: "এই দিনের হাজিরা পাওয়া যায়নি।" },
@@ -322,7 +335,7 @@ export async function DELETE(request) {
       { status: 403 }
     );
   }
-  await col.deleteOne({ date, className, section });
+  await col.deleteOne({ _id: existing._id });
   return NextResponse.json({
     success: true,
     message: "হাজিরা মুছে ফেলা হয়েছে।",

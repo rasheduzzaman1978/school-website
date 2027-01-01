@@ -10,7 +10,7 @@ import PaginationControls, { paginate } from "@/components/PaginationControls";
 import { PageLoader, ButtonSpinner } from "@/components/Loader";
 import { toastSuccess, toastError } from "@/lib/toast";
 import { useCurrentAcademicYear } from "@/lib/useCurrentAcademicYear";
-import { CLASS_OPTIONS, classDisplayLabel, classLabel } from "@/lib/classes";
+import { CLASS_OPTIONS, classDisplayLabel, classLabel, isPrePrimaryClass } from "@/lib/classes";
 import { toBengaliDigits, normalizeDigits } from "@/lib/studentId";
 import { formatDobBn } from "@/lib/bengaliDateWords";
 import { SCHOOL_BANNER } from "@/lib/schoolBanner";
@@ -19,6 +19,10 @@ import { monthWorkingDays, dayOffName, monthBreakdown, rangeBreakdown } from "@/
 
 const SECTIONS = ["ক", "খ", "প্রযোজ্য নয়"];
 const sectionDisplay = (v) => (!v || v === "প্রযোজ্য নয়" ? "—" : v);
+// প্রাক-প্রাথমিকে শাখা নেই: পুরনো ডাটায় শাখা "ক" থাকলেও
+// হাজিরায় সব শিক্ষার্থী আসবে, শাখা ধরা হবে "প্রযোজ্য নয়"।
+const effectiveSection = (className, section) =>
+  isPrePrimaryClass(className) ? "প্রযোজ্য নয়" : String(section || "প্রযোজ্য নয়");
 const MONTHS_BN = [
   "জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন",
   "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর",
@@ -142,7 +146,8 @@ export default function AttendancePage() {
         .filter(
           (s) =>
             classLabel(s.currentClass) === className &&
-            String(s.currentSection || "প্রযোজ্য নয়") === section &&
+            (isPrePrimaryClass(className) ||
+              String(s.currentSection || "প্রযোজ্য নয়") === section) &&
             studentYear(s) === effectiveYear
         )
         .sort((a, b) => Number(a.currentRoll || 0) - Number(b.currentRoll || 0)),
@@ -311,9 +316,10 @@ export default function AttendancePage() {
   const monthlyByClass = useMemo(() => {
     const groups = new Map();
     monthlyAll.forEach((r) => {
-      const key = `${r.className}|${r.section}`;
+      const sec = effectiveSection(r.className, r.section);
+      const key = `${r.className}|${sec}`;
       if (!groups.has(key))
-        groups.set(key, { className: r.className, section: r.section, records: [], days: 0 });
+        groups.set(key, { className: r.className, section: sec, records: [], days: 0 });
       const g = groups.get(key);
       g.records.push(...(r.records || []));
       g.days += 1;
@@ -383,7 +389,7 @@ export default function AttendancePage() {
   const summaryFiltered = summary.filter(
     (r) =>
       (summaryClass === "all" || classLabel(r.className) === summaryClass) &&
-      (summarySection === "all" || String(r.section) === summarySection)
+      (summarySection === "all" || effectiveSection(r.className, r.section) === summarySection)
   );
   const summarySplit = genderSplit(
     summaryFiltered.flatMap((r) => r.records || []),
@@ -418,14 +424,14 @@ export default function AttendancePage() {
       (monthlySummaryClass === "all" ||
         classLabel(r.className) === monthlySummaryClass) &&
       (monthlySummarySection === "all" ||
-        String(r.section) === monthlySummarySection)
+        effectiveSection(r.className, r.section) === monthlySummarySection)
   );
   const monthlyByClassFiltered = monthlyByClass.filter(
     (g) =>
       (monthlySummaryClass === "all" ||
         classLabel(g.className) === monthlySummaryClass) &&
       (monthlySummarySection === "all" ||
-        String(g.section) === monthlySummarySection)
+        effectiveSection(g.className, g.section) === monthlySummarySection)
   );
   const monthlyAllSplit = genderSplit(
     monthlySummaryFiltered.flatMap((r) => r.records || []),
@@ -572,7 +578,7 @@ export default function AttendancePage() {
               <select
                 className={`${inputCls} w-full`}
                 value={summaryClass}
-                onChange={(e) => { setSummaryClass(e.target.value); setSummaryPage(1); }}
+                onChange={(e) => { setSummaryClass(e.target.value); if (isPrePrimaryClass(e.target.value)) setSummarySection("প্রযোজ্য নয়"); setSummaryPage(1); }}
               >
                 <option value="all">সব শ্রেণি</option>
                 {CLASS_OPTIONS.map((c) => (
@@ -864,7 +870,7 @@ export default function AttendancePage() {
                 <select
                   className={`${inputCls} w-full`}
                   value={monthlySummaryClass}
-                  onChange={(e) => setMonthlySummaryClass(e.target.value)}
+                  onChange={(e) => { setMonthlySummaryClass(e.target.value); if (isPrePrimaryClass(e.target.value)) setMonthlySummarySection("প্রযোজ্য নয়"); }}
                 >
                   <option value="all">সব শ্রেণি</option>
                   {CLASS_OPTIONS.map((c) => (

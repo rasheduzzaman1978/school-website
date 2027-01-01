@@ -36,13 +36,15 @@ import {
 import { formatDobBn, toIsoDate } from "@/lib/bengaliDateWords";
 import DateInput from "@/components/DateInput";
 import { sanitizeDigits } from "@/lib/marks";
+import { DEFAULT_ACADEMIC_YEAR } from "@/lib/academic-year-default";
+import { useCurrentAcademicYear } from "@/lib/useCurrentAcademicYear";
 
 const inputCls =
   "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 outline-none focus:border-green-600 dark:border-slate-600 dark:bg-slate-800 dark:text-white";
 const labelCls =
   "mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-200";
 
-const emptyForm = () => ({
+const emptyForm = (year = DEFAULT_ACADEMIC_YEAR) => ({
   studentId: "",
   name: "",
   gender: "",
@@ -58,16 +60,15 @@ const emptyForm = () => ({
   currentSection: "ক",
   currentRoll: "",
   status: "active",
-  academicYear: toBengaliDigits(new Date().getFullYear()),
-  admissionYear: toBengaliDigits(new Date().getFullYear()),
+  academicYear: toBengaliDigits(year),
+  admissionYear: toBengaliDigits(year),
 });
 
 // ভর্তির শিক্ষাবর্ষের অপশন: আগের বছর থেকে আগামী কয়েক বছর পর্যন্ত,
 // যাতে ডিসেম্বরে এন্ট্রি দিয়েও আগামী শিক্ষাবর্ষ বাছা যায়
 const ADMISSION_YEARS = (() => {
-  const now = new Date().getFullYear();
-  const start = Math.min(2026, now - 1);
-  const end = Math.max(2030, now + 2);
+  const start = Math.min(2026, DEFAULT_ACADEMIC_YEAR - 1);
+  const end = Math.max(2030, DEFAULT_ACADEMIC_YEAR + 4);
   return Array.from({ length: end - start + 1 }, (_, i) => start + i);
 })();
 
@@ -347,7 +348,7 @@ function StudentFields({
             {ADMISSION_YEARS.map((y) => (
               <option key={y} value={toBengaliDigits(y)}>
                 {toBengaliDigits(y)}
-                {y === new Date().getFullYear() + 1
+                {y === DEFAULT_ACADEMIC_YEAR + 1
                   ? " (আগামী শিক্ষাবর্ষ)"
                   : ""}
               </option>
@@ -467,6 +468,7 @@ function MobileLink({ value }) {
 const studentYear = (s) => Number(s.academicYear ?? s.year ?? 2026);
 
 export default function StudentInfoPage() {
+  const currentYear = useCurrentAcademicYear();
   const { data: session, isPending } = authClient.useSession();
   const user = session?.user;
 
@@ -636,13 +638,12 @@ export default function StudentInfoPage() {
   const years = useMemo(() => {
     const present = students.map(studentYear).filter(Boolean);
     const start = Math.min(2026, ...(present.length ? present : [2026]));
-    const end = Math.max(2030, new Date().getFullYear() + 2, ...present);
+    const end = Math.max(2030, currentYear + 2, ...present);
     return Array.from({ length: end - start + 1 }, (_, i) => start + i);
-  }, [students]);
-  const latestYear = students.length
-    ? Math.max(...students.map(studentYear))
-    : new Date().getFullYear();
-  const effectiveYear = filterYear || String(latestYear);
+  }, [students, currentYear]);
+  // ডিফল্ট শিক্ষাবর্ষ = Admin-এর সেট করা বর্তমান শিক্ষাবর্ষ (২০২৬);
+  // নতুন ভর্তির শিক্ষার্থী থাকলেও প্রমোশনের আগে তালিকা বদলাবে না
+  const effectiveYear = filterYear || String(currentYear);
 
   const filtered = useMemo(() => {
     const query = search.trim();
@@ -722,7 +723,7 @@ export default function StudentInfoPage() {
       );
       addIdManualRef.current = false;
       setAddAutoId(false);
-      setAddForm(emptyForm());
+      setAddForm(emptyForm(currentYear));
       setShowAdd(false);
       await load();
     } catch {
@@ -757,7 +758,7 @@ export default function StudentInfoPage() {
       academicYear:
         student.academicYear ?? student.year
           ? toBengaliDigits(student.academicYear ?? student.year)
-          : toBengaliDigits(new Date().getFullYear()),
+          : toBengaliDigits(currentYear),
     });
   };
 
@@ -851,7 +852,7 @@ export default function StudentInfoPage() {
     const newClass = isLast
       ? classLabel(student.currentClass)
       : CLASSES[Math.max(idx, 0) + 1];
-    const newYear = (Number(student.academicYear) || new Date().getFullYear()) + 1;
+    const newYear = (Number(student.academicYear) || currentYear) + 1;
     const section = student.currentSection || "ক";
     const taken = students
       .filter(
@@ -977,7 +978,7 @@ export default function StudentInfoPage() {
               if (!showAdd) {
                 addIdManualRef.current = false;
                 setAddAutoId(false);
-                setAddForm(emptyForm());
+                setAddForm(emptyForm(currentYear));
               }
               setShowAdd(!showAdd);
               setAddError("");

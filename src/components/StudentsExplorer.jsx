@@ -15,8 +15,8 @@ import { classDisplayLabel } from "@/lib/classes";
 
 const bn = (n) => Number(n).toLocaleString("bn-BD");
 
-export default function StudentsExplorer({ stats }) {
-  const [year, setYear] = useState("2026");
+export default function StudentsExplorer({ stats, currentYear = 2026 }) {
+  const [year, setYear] = useState(String(currentYear));
   const [openIndex, setOpenIndex] = useState(0);
   const { data: session } = authClient.useSession();
 
@@ -53,14 +53,16 @@ export default function StudentsExplorer({ stats }) {
                 onChange={(e) => setYear(e.target.value)}
                 className="appearance-none rounded-full bg-white py-2 pl-5 pr-10 font-bold text-teal-700 shadow outline-none transition hover:bg-teal-50 focus:ring-2 focus:ring-white/70"
               >
-                <option value="2026">২০২৬</option>
-                <option value="2027">২০২৭ (আসন্ন)</option>
+                <option value={currentYear}>{bn(currentYear)}</option>
+                <option value={currentYear + 1}>
+                  {bn(currentYear + 1)} (আসন্ন)
+                </option>
               </select>
               <FiChevronDown className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-teal-700" />
             </div>
           </div>
 
-          {year === "2026" && (
+          {year === String(currentYear) && (
             <div className="mt-6 grid grid-cols-3 gap-3 md:gap-4">
               {[
                 { label: "মোট শিক্ষার্থী", value: grandTotal },
@@ -83,7 +85,7 @@ export default function StudentsExplorer({ stats }) {
           )}
         </div>
 
-        {year === "2027" ? (
+        {year === String(currentYear + 1) ? (
           <section className="rounded-3xl border border-teal-200 bg-white p-10 text-center shadow-md dark:border-zinc-800 dark:bg-zinc-900">
             <p className="text-5xl">🎒</p>
             <h2 className="mt-4 text-2xl font-bold text-slate-800 dark:text-slate-100">

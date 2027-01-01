@@ -7,6 +7,7 @@ import { toast } from "react-toastify";
 import { authClient } from "@/lib/auth-client";
 import { toBengaliDigits, formatStudentId } from "@/lib/studentId";
 import PasswordInput from "@/components/PasswordInput";
+import { useCurrentAcademicYear } from "@/lib/useCurrentAcademicYear";
 
 const ICONS = {
   "শিক্ষার্থী তথ্য": "🧑‍🎓", "ব্যবহারকারী ব্যবস্থাপনা": "👥", "ভর্তি আবেদন": "📝",
@@ -36,6 +37,7 @@ const Card = ({ title, desc, href, badge }) => (
 );
 
 export default function DashboardPage() {
+  const currentYear = useCurrentAcademicYear();
   const router = useRouter();
   const [me, setMe] = useState(null);
   const [counts, setCounts] = useState({});
@@ -64,8 +66,19 @@ export default function DashboardPage() {
           for (const k of keys) if (Array.isArray(d?.[k])) return d[k].length;
           return null;
         };
+        const studentList = Array.isArray(students)
+          ? students
+          : students?.students || students?.data || null;
         setCounts({
-          students: list(students, ["students", "data"]),
+          // বর্তমান শিক্ষাবর্ষের (ডিফল্ট ২০২৬) অধ্যয়নরত শিক্ষার্থী
+          students: Array.isArray(studentList)
+            ? studentList.filter(
+                (s) =>
+                  Number(s.academicYear ?? s.year ?? currentYear) ===
+                    currentYear &&
+                  (!s.status || s.status === "active")
+              ).length
+            : list(students, ["students", "data"]),
           applications: list(applications, ["applications", "data"]),
           messages: list(messages, ["messages", "feedback", "data"]),
         });
@@ -75,7 +88,7 @@ export default function DashboardPage() {
         if (sres.ok) setStudent(await sres.json());
       }
     })();
-  }, [router]);
+  }, [router, currentYear]);
 
   useEffect(() => {
     if (me?.role !== "admin") return;

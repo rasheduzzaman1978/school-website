@@ -31,6 +31,7 @@ import {
 import { Spinner, ButtonSpinner } from "@/components/Loader";
 import { toastSuccess, toastError } from "@/lib/toast";
 import { sanitizeDigits, sanitizeMark, isFailMark } from "@/lib/marks";
+import { useCurrentAcademicYear } from "@/lib/useCurrentAcademicYear";
 
 // ======================================
 // SUBJECT CONFIGURATION
@@ -96,6 +97,7 @@ const normalizeName = (value) =>
 // ======================================
 
 const AddResultModal = ({ addResultAction }) => {
+  const currentYear = useCurrentAcademicYear();
   const router = useRouter();
 
   const [selectedClass, setSelectedClass] =
@@ -626,7 +628,8 @@ const AddResultModal = ({ addResultAction }) => {
                       name="academicYear"
                       type="text"
                       inputMode="numeric"
-                      defaultValue="2026"
+                      key={currentYear}
+                      defaultValue={currentYear}
                       required
                       disabled={isSubmitting}
                     />

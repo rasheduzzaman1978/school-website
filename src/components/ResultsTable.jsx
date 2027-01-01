@@ -28,6 +28,7 @@ import {
 import { toastSuccess, toastError } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/Loader";
 import { hasFailSubject, sanitizeDigits } from "@/lib/marks";
+import { useCurrentAcademicYear } from "@/lib/useCurrentAcademicYear";
 
 const toBengaliNumber = (value) => {
   if (value === null || value === undefined || value === "") return "—";
@@ -77,7 +78,9 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
   const [selectedClass, setSelectedClass] = useState("সব শ্রেণি");
   const [selectedSection, setSelectedSection] = useState("সব শাখা");
   const [selectedExam, setSelectedExam] = useState("সব পরীক্ষা");
-  const [selectedYear, setSelectedYear] = useState("সব শিক্ষাবর্ষ");
+  const currentYear = useCurrentAcademicYear();
+  const [selectedYear, setSelectedYear] = useState(null); // null = বর্তমান শিক্ষাবর্ষ
+  const effectiveYear = selectedYear ?? String(currentYear);
   const [sortBy, setSortBy] = useState("position");
   const [deletingId, setDeletingId] = useState(null);
   const [page, setPage] = useState(1);
@@ -127,8 +130,8 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
       const matchesExam =
         selectedExam === "সব পরীক্ষা" || result.examName === selectedExam;
       const matchesYear =
-        selectedYear === "সব শিক্ষাবর্ষ" ||
-        String(result.academicYear) === String(selectedYear);
+        effectiveYear === "সব শিক্ষাবর্ষ" ||
+        String(result.academicYear) === String(effectiveYear);
 
       return (
         matchesSearch &&
@@ -153,7 +156,7 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
     selectedClass,
     selectedSection,
     selectedExam,
-    selectedYear,
+    effectiveYear,
     sortBy,
   ]);
 
@@ -180,7 +183,7 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
     selectedExam !== "সব পরীক্ষা" ? selectedExam : "সব পরীক্ষা",
     selectedClass !== "সব শ্রেণি" ? classDisplayLabel(selectedClass) : "সব শ্রেণি",
     selectedSection !== "সব শাখা" ? `শাখা ${selectedSection}` : "সব শাখা",
-    selectedYear !== "সব শিক্ষাবর্ষ" ? `শিক্ষাবর্ষ ${toBengaliNumber(selectedYear)}` : "সব শিক্ষাবর্ষ",
+    effectiveYear !== "সব শিক্ষাবর্ষ" ? `শিক্ষাবর্ষ ${toBengaliNumber(effectiveYear)}` : "সব শিক্ষাবর্ষ",
   ].join(" • ");
 
   const handleDownloadPdf = async () => {
@@ -390,7 +393,7 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
             </span>
           <select
             aria-label="শিক্ষাবর্ষ বেছে নিন"
-            value={selectedYear}
+            value={effectiveYear}
             onChange={(event) => setSelectedYear(event.target.value)}
             className={selectClassName}
           >

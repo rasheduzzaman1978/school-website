@@ -95,11 +95,12 @@ export default function StudentExcelTools({ students, exportStudents, onImported
   const exportAll = async (includePrivate) => {
     setError("");
     try {
+      const exportYear = (exportStudents ?? students)[0]?.academicYear;
       await downloadXlsx(
         (exportStudents ?? students).map((s) => toExportRow(s, includePrivate)),
         includePrivate
-          ? "শিক্ষার্থীর-তথ্য-সবসহ.xlsx"
-          : "শিক্ষার্থীর-তথ্য-পাবলিক.xlsx",
+          ? `শিক্ষার্থীর-তথ্য-${exportYear || ""}-সবসহ.xlsx`
+          : `শিক্ষার্থীর-তথ্য-${exportYear || ""}-পাবলিক.xlsx`,
         "শিক্ষার্থী"
       );
     } catch {

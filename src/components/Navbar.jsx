@@ -120,9 +120,9 @@ export default function CustomNavbar() {
       },
     ],
     "/results": [
-      { name: "ফলাফল", path: "/results" },
+      { name: "ফলাফল চেক করুন", path: "/results/check" },
       { name: "ফলাফলের আর্কাইভ", path: "/results/archive" },
-      { name: "বৃত্তি", path: "/scholarship" },
+      { name: "বৃত্তির ফলাফল", path: "/scholarship" },
     ],
     "/admissions": [
       { name: "ভর্তি তথ্য", path: "/admissions" },

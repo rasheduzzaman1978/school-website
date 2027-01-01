@@ -1176,7 +1176,16 @@ export default function StudentInfoPage() {
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-slate-800">
                 {TABLE_HEADERS.map((h, i) => (
-                  <th key={`${h}-${i}`} className="whitespace-nowrap px-3 py-3 font-bold">
+                  <th
+                    key={`${h}-${i}`}
+                    className={
+                      i === 0
+                        ? "sticky left-0 z-30 w-[132px] min-w-[132px] whitespace-nowrap bg-slate-50 px-3 py-3 font-bold dark:bg-slate-800"
+                        : i === 1
+                          ? "sticky left-[132px] z-30 w-[190px] min-w-[190px] whitespace-nowrap bg-slate-50 px-3 py-3 font-bold shadow-[8px_0_12px_-8px_rgba(0,0,0,0.25)] dark:bg-slate-800"
+                          : "whitespace-nowrap px-3 py-3 font-bold"
+                    }
+                  >
                     {h}
                   </th>
                 ))}
@@ -1189,12 +1198,12 @@ export default function StudentInfoPage() {
               {paged.map((s) => (
                 <tr
                   key={s.studentId}
-                  className="border-b border-slate-100 last:border-0 hover:bg-green-50/50 dark:border-slate-800 dark:hover:bg-slate-800/60"
+                  className="group border-b border-slate-100 last:border-0 hover:bg-green-50/50 dark:border-slate-800 dark:hover:bg-slate-800/60"
                 >
-                  <td className="whitespace-nowrap px-3 py-3 font-semibold">
+                  <td className="sticky left-0 z-20 w-[132px] min-w-[132px] whitespace-nowrap bg-white px-3 py-3 font-semibold group-hover:bg-green-50 dark:bg-slate-900 dark:group-hover:bg-slate-800">
                     {formatStudentId(s.studentId)}
                   </td>
-                  <td className="px-3 py-3 font-medium">{s.name}</td>
+                  <td className="sticky left-[132px] z-20 w-[190px] min-w-[190px] whitespace-nowrap bg-white px-3 py-3 font-medium shadow-[8px_0_12px_-8px_rgba(0,0,0,0.25)] group-hover:bg-green-50 dark:bg-slate-900 dark:group-hover:bg-slate-800">{s.name}</td>
                   <td className="whitespace-nowrap px-3 py-3">
                     {classDisplayLabel(s.currentClass)}
                   </td>

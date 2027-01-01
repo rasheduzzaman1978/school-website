@@ -45,7 +45,7 @@ async function getClassStats(currentYear) {
       const inClass = students.filter(
         (s) =>
           classLabel(s.currentClass) === cls &&
-          (s.status === "active" || !s.status) &&
+          (!s.status || ["active","promoted","repeat"].includes(s.status)) &&
           Number(s.academicYear || currentYear) === currentYear
       );
       const boys = inClass.filter(

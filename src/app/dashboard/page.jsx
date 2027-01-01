@@ -77,7 +77,7 @@ export default function DashboardPage() {
                 (s) =>
                   Number(s.academicYear ?? s.year ?? currentYear) ===
                     currentYear &&
-                  (!s.status || s.status === "active")
+                  (!s.status || ["active","promoted","repeat"].includes(s.status))
               ).length
             : list(students, ["students", "data"]),
           applications: list(applications, ["applications", "data"]),

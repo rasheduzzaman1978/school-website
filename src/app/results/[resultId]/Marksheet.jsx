@@ -57,7 +57,13 @@ const toBn = (value) => {
   return String(value).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
 };
 
-export default function Marksheet({ current, allResults }) {
+export default function Marksheet({
+  current,
+  allResults,
+  selectedExams = null,
+  backHref = "/results",
+  backLabel = "← ফলাফলের তালিকা",
+}) {
   const [view, setView] = useState("single"); // single | two | combined
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const printRef = useRef(null);
@@ -154,24 +160,31 @@ export default function Marksheet({ current, allResults }) {
     return { total: mine.sum, position, count: complete.length };
   };
 
-  const viewExams =
-    view === "two" ? EXAM_ORDER.slice(0, 2) : EXAM_ORDER;
+  // ফলাফল চেক পেজ থেকে বেছে দেওয়া পরীক্ষা থাকলে সেগুলোই (১, ২ বা ৩টি)
+  const viewExams = selectedExams?.length
+    ? EXAM_ORDER.filter((exam) => selectedExams.includes(exam))
+    : view === "two"
+      ? EXAM_ORDER.slice(0, 2)
+      : view === "single"
+        ? [current.examName]
+        : EXAM_ORDER;
+  const isSingle = viewExams.length === 1;
+  const singleResult = byExam[viewExams[0]] || current;
   const combined = useMemo(
     () => computeCombined(viewExams),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [allResults, current, view]
+    [allResults, current, view, selectedExams]
   );
 
   const handleDownloadPdf = async () => {
     if (downloadingPdf || !printRef.current) return;
     setDownloadingPdf(true);
     try {
-      const viewLabel =
-        view === "single"
-          ? current.examName
-          : view === "two"
-            ? "দুই-পরীক্ষা-একত্রে"
-            : "তিন-পরীক্ষা-একত্রে";
+      const viewLabel = isSingle
+        ? viewExams[0]
+        : viewExams.length === 2
+          ? "দুই-পরীক্ষা-একত্রে"
+          : "তিন-পরীক্ষা-একত্রে";
       await downloadElementAsPdf(printRef.current, {
         filename: `marksheet-${canonicalStudentId(current.studentId) || "student"}-${viewLabel}.pdf`,
         orientation: "portrait",
@@ -200,13 +213,15 @@ export default function Marksheet({ current, allResults }) {
       {/* নিয়ন্ত্রণ বোতাম (প্রিন্টে আসবে না) */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link
-          href="/results"
+          href={backHref}
           className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
         >
-          ← ফলাফলের তালিকা
+          {backLabel}
         </Link>
 
         <div className="flex flex-wrap gap-2">
+          {!selectedExams && (
+            <>
           <button
             onClick={() => setView("single")}
             className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${
@@ -237,6 +252,8 @@ export default function Marksheet({ current, allResults }) {
           >
             তিন পরীক্ষা একত্রে
           </button>
+            </>
+          )}
           <button
             onClick={() => window.print()}
             className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
@@ -299,9 +316,7 @@ export default function Marksheet({ current, allResults }) {
             <span className="h-[2px] w-16 bg-gradient-to-r from-green-800 to-transparent print:w-12" />
           </span>
           <p className="mt-2 font-semibold text-red-600 print:mt-1.5 print:text-sm">
-            {view === "single"
-              ? `${current.examName} • ${toBn(current.academicYear)}`
-              : `${viewExams.join(" + ")} • ${toBn(current.academicYear)}`}
+            {`${viewExams.join(" + ")} • ${toBn(current.academicYear)}`}
           </p>
         </div>
 
@@ -344,12 +359,12 @@ export default function Marksheet({ current, allResults }) {
         </table>
 
         {/* নম্বর */}
-        {view === "single" ? (
+        {isSingle ? (
           <table className="mt-4 w-full border-collapse text-sm sm:text-base print:mt-3 print:text-sm">
             <thead>
               <tr>
                 <th className={labelCell}>বিষয়সমূহ</th>
-                <th className={labelCell}>{current.examName}</th>
+                <th className={labelCell}>{viewExams[0]}</th>
               </tr>
             </thead>
             <tbody>
@@ -361,24 +376,24 @@ export default function Marksheet({ current, allResults }) {
                   <td
                     className={`${cell} ${
                       isFailMark(
-                        current.subjects?.[subject],
-                        current.attendance
+                        singleResult.subjects?.[subject],
+                        singleResult.attendance
                       )
                         ? FAIL_MARK_CLASS
                         : ""
                     }`}
                   >
-                    {toBn(current.subjects?.[subject] ?? "—")}
+                    {toBn(singleResult.subjects?.[subject] ?? "—")}
                   </td>
                 </tr>
               ))}
               <tr className="font-bold">
                 <td className={`${cell} text-left`}>মোট</td>
-                <td className={cell}>{toBn(current.total)}</td>
+                <td className={cell}>{toBn(singleResult.total)}</td>
               </tr>
               <tr className="font-bold">
                 <td className={`${cell} text-left`}>বর্তমান অবস্থান</td>
-                <td className={cell}>{toBn(current.position)}</td>
+                <td className={cell}>{toBn(singleResult.position)}</td>
               </tr>
             </tbody>
           </table>
@@ -462,7 +477,8 @@ export default function Marksheet({ current, allResults }) {
             </table>
             {!hasAllExams && (
               <p className="mt-3 text-center text-sm text-amber-600 print:hidden">
-                এই শিক্ষার্থীর {view === "two" ? "দুই" : "তিন"} পরীক্ষার সব
+                এই শিক্ষার্থীর{" "}
+                {viewExams.length === 2 ? "দুই" : "তিন"} পরীক্ষার সব
                 ফলাফল এখনো যোগ হয়নি, তাই সম্মিলিত মেধাক্রম দেখানো যাচ্ছে না।
               </p>
             )}

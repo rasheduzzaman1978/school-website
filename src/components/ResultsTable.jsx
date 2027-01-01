@@ -92,13 +92,14 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
   const classes = CLASS_OPTIONS;
   const sections = useMemo(() => uniqueValues(results, "section"), [results]);
   const exams = useMemo(() => uniqueValues(results, "examName"), [results]);
-  const years = useMemo(
-    () =>
-      uniqueValues(results, "academicYear").sort(
-        (a, b) => Number(b) - Number(a)
-      ),
-    [results]
-  );
+  // শিক্ষাবর্ষের অপশন নির্দিষ্ট: ২০২৬–২০৩০ (তথ্যে অন্য বছর থাকলে তাও যোগ হবে)
+  const years = useMemo(() => {
+    const fixed = [2026, 2027, 2028, 2029, 2030];
+    const extra = uniqueValues(results, "academicYear")
+      .map(Number)
+      .filter((y) => Number.isInteger(y) && !fixed.includes(y));
+    return [...fixed, ...extra].sort((a, b) => a - b);
+  }, [results]);
 
   const filteredResults = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -397,12 +398,12 @@ export default function ResultsTable({ results = [], deleteResultAction }) {
             onChange={(event) => setSelectedYear(event.target.value)}
             className={selectClassName}
           >
-            <option>সব শিক্ষাবর্ষ</option>
             {years.map((year) => (
               <option key={year} value={year}>
                 {toBengaliNumber(year)}
               </option>
             ))}
+            <option>সব শিক্ষাবর্ষ</option>
           </select>
           </label>
 

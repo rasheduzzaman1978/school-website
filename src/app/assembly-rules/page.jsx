@@ -1,7 +1,7 @@
 import InfoPage, { InfoImage } from "@/components/InfoPage";
 
 export const metadata = {
-  title: "দৈনিক সমাবেশের নিয়মাবলি | গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়",
+  title: "দৈনিক সমাবেশের নিয়মাবলি",
 };
 
 const images = [

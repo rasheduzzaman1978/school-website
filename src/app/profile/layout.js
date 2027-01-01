@@ -1,4 +1,4 @@
-export const metadata = { title: "আমার প্রোফাইল" };
+export const metadata = { title: { absolute: "আমার প্রোফাইল | গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়" } };
 
 export default function Layout({ children }) {
   return children;

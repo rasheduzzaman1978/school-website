@@ -5,7 +5,7 @@ import { getCurrentAcademicYear } from "@/lib/current-academic-year";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "শিক্ষার্থীবৃন্দ | গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়",
+  title: "শিক্ষার্থীবৃন্দ",
 };
 
 // প্রাক-প্রাথমিকের সংখ্যা প্রধান শিক্ষকের দেওয়া (২০২৬ শিক্ষাবর্ষ);

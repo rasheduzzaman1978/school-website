@@ -20,7 +20,7 @@ import { getResultPublishEntries } from "@/lib/result-publish";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "ফলাফল | গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়",
+  title: "ফলাফল",
   description:
     "গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়ের শিক্ষার্থীদের পরীক্ষার ফলাফল ও মেধাক্রম।",
 };

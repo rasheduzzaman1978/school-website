@@ -1,7 +1,7 @@
 import GalleryAlbums from "@/components/GalleryAlbums";
 
 export const metadata = {
-  title: "গ্যালারি | গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়",
+  title: "গ্যালারি",
 };
 
 

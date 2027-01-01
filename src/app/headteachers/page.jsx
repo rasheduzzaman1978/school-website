@@ -1,7 +1,7 @@
 import InfoPage, { InfoImage } from "@/components/InfoPage";
 
 export const metadata = {
-  title: "প্রধান শিক্ষকদের তালিকা | গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়",
+  title: "প্রধান শিক্ষকদের তালিকা",
 };
 
 export default function Page() {

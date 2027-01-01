@@ -1,7 +1,7 @@
 import InfoPage from "@/components/InfoPage";
 
 export const metadata = {
-  title: "শপথ বাক্য | গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়",
+  title: "শপথ বাক্য",
 };
 
 export default function OathPage() {

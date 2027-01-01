@@ -1,7 +1,7 @@
 import LoginClient from "./LoginClient";
 
 export const metadata = {
-  title: "Login",
+  title: "লগইন",
 };
 
 export default function LoginPage() {

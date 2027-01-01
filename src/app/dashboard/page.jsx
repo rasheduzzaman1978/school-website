@@ -293,6 +293,18 @@ export default function DashboardPage() {
             <Card title="পরীক্ষার সূচি" desc="পরীক্ষার সময়সূচি" href="/exam-routine" />
             <Card title="ছুটির তালিকা" desc="২০২৭ সালের ছুটি" href="/holidays" />
           </div>
+          {student?.publishNotices?.length > 0 && (
+            <div className="grid gap-2">
+              {student.publishNotices.map((notice) => (
+                <p
+                  key={`${notice.year}-${notice.examName}`}
+                  className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-3.5 font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100"
+                >
+                  {notice.label} ({toBengaliDigits(notice.year)}): {notice.message}
+                </p>
+              ))}
+            </div>
+          )}
           {student?.results?.length > 0 && (
             <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.04]">
               <h3 className="font-bold">আমার ফলাফল</h3>

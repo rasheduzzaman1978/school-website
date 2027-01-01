@@ -16,6 +16,7 @@ const MENUS = {
     { name: "ব্যবহারকারী ব্যবস্থাপনা", path: "/users", icon: "👥" },
     { name: "শিক্ষার্থী তথ্য", path: "/student-info", icon: "🧑‍🎓" },
     { name: "ফলাফল এন্ট্রি", path: "/results", icon: "✏️" },
+    { name: "ফলাফল প্রকাশ", path: "/results/publish", icon: "📢" },
     { heading: "সনদপত্র" },
     { name: "প্রশংসাপত্র", path: "/certificates/testimonial", icon: "🏅", indent: true },
     { name: "প্রত্যয়নপত্র", path: "/certificates/certificate", icon: "📜", indent: true },

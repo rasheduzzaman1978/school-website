@@ -15,19 +15,23 @@ import {
 import { classDisplayLabel } from "@/lib/classes";
 import { useCurrentAcademicYear } from "@/lib/useCurrentAcademicYear";
 
-// প্রদর্শনের নাম ↔ তথ্যে সংরক্ষিত পরীক্ষার নাম
-const EXAM_OPTIONS = [
-  { label: "প্রথম প্রান্তিক মূল্যায়ন", value: "১ম প্রান্তিক মূল্যায়ন" },
-  { label: "দ্বিতীয় প্রান্তিক মূল্যায়ন", value: "২য় প্রান্তিক মূল্যায়ন" },
-  { label: "চূড়ান্ত/বার্ষিক মূল্যায়ন", value: "চূড়ান্ত মূল্যায়ন" },
-];
+import {
+  RESULT_EXAMS as EXAM_OPTIONS,
+  isResultPublished,
+  resultPublishMessage,
+} from "@/lib/result-exams";
 
 const YEARS = [2026, 2027, 2028, 2029, 2030];
 
 const toBn = (value) =>
   String(value ?? "").replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
 
-export default function ResultsCheck({ results = [], loadError = false }) {
+export default function ResultsCheck({
+  results = [],
+  loadError = false,
+  publishEntries = {},
+  canSeeUnpublished = false,
+}) {
   const currentYear = useCurrentAcademicYear();
   const [query, setQuery] = useState("");
   const [selectedExams, setSelectedExams] = useState(
@@ -205,6 +209,21 @@ export default function ResultsCheck({ results = [], loadError = false }) {
             </p>
           )}
         </div>
+
+        {!canSeeUnpublished &&
+          EXAM_OPTIONS.filter(
+            (e) =>
+              selectedExams.includes(e.value) &&
+              !isResultPublished(effectiveYear, e.value, publishEntries)
+          ).map((exam) => (
+            <p
+              key={exam.value}
+              className="mt-6 rounded-3xl border border-amber-200 bg-amber-50 px-6 py-5 text-center font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100 print:hidden"
+            >
+              {exam.label} ({toBn(effectiveYear)}):{" "}
+              {resultPublishMessage(effectiveYear, exam.value, publishEntries)}
+            </p>
+          ))}
 
         {loadError ? (
           <p className="mt-8 rounded-3xl border border-amber-200 bg-amber-50 px-6 py-10 text-center font-semibold text-slate-700 dark:border-amber-800 dark:bg-amber-950/30 dark:text-slate-200 print:hidden">

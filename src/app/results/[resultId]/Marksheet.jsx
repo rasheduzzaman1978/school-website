@@ -210,6 +210,11 @@ export default function Marksheet({
 
   return (
     <div className="mx-auto w-full max-w-4xl px-4 py-8 print:max-w-none print:p-0">
+      {current.published === false && (
+        <p className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-5 py-3 text-center font-bold text-red-700 dark:border-red-800 dark:bg-red-950/30 dark:text-red-200 print:hidden">
+          🔒 এই ফলাফল অপ্রকাশিত — শুধু শিক্ষক ও Admin দেখতে পাচ্ছেন।
+        </p>
+      )}
       {/* নিয়ন্ত্রণ বোতাম (প্রিন্টে আসবে না) */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link

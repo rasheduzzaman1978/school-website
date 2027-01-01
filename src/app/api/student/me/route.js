@@ -1,5 +1,11 @@
 import { NextResponse } from "next/server";
 import { getStudentIdentity } from "@/lib/session-role";
+import { getResultPublishEntries } from "@/lib/result-publish";
+import {
+  RESULT_EXAMS,
+  isResultPublished,
+  resultPublishMessage,
+} from "@/lib/result-exams";
 
 export const dynamic = "force-dynamic";
 const API_URL =
@@ -50,6 +56,25 @@ export async function GET(request) {
     const results = all.filter(
       (r) => String(r.studentId) === String(student.studentId)
     );
+    // অপ্রকাশিত ফলাফল backend-ই বাদ দেয়; এখানে শুধু প্রকাশের বার্তা
+    const publishEntries = await getResultPublishEntries();
+    const noticeYears = [
+      ...new Set(
+        [profile?.academicYear, new Date().getFullYear()]
+          .map(Number)
+          .filter((y) => Number.isInteger(y))
+      ),
+    ];
+    const publishNotices = noticeYears.flatMap((year) =>
+      RESULT_EXAMS.filter(
+        (e) => !isResultPublished(year, e.value, publishEntries)
+      ).map((e) => ({
+        year,
+        examName: e.value,
+        label: e.label,
+        message: resultPublishMessage(year, e.value, publishEntries),
+      }))
+    );
     return NextResponse.json({
       success: true,
       studentId: student.studentId,
@@ -57,6 +82,7 @@ export async function GET(request) {
       viaAccount: !!student.viaAccount,
       profile,
       results,
+      publishNotices,
     });
   } catch {
     return NextResponse.json(

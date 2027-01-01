@@ -68,6 +68,19 @@ const ageText = (c, year) => {
 const genderText = (g) =>
   g === "ছেলে" ? "ছাত্র" : g === "মেয়ে" ? "ছাত্রী" : "—";
 
+const VILLAGES = [
+  "পারকুল",
+  "কামালপুর",
+  "সেনগাঁতী",
+  "ভাগলগাছি",
+  "ফরিদপুর",
+  "হাটএকান্নপুর",
+  "চকরহিম",
+  "কোনাগাঁতী",
+  "খোশালপুর",
+  "কালাশিংবাড়ি",
+];
+
 const emptyForm = (year) => ({
   name: "",
   gender: "",
@@ -77,6 +90,7 @@ const emptyForm = (year) => ({
   motherName: "",
   guardianMobile: "",
   village: "",
+  villageChoice: "",
   remarks: "",
   surveyYear: String(year),
   enrolled: false,
@@ -152,8 +166,12 @@ export default function ChildSurveyPage() {
     [items, year]
   );
   const villages = useMemo(
-    () =>
-      [...new Set(yearItems.map((c) => c.village).filter(Boolean))].sort(),
+    () => [
+      ...VILLAGES,
+      ...[...new Set(yearItems.map((c) => c.village).filter(Boolean))]
+        .filter((v) => !VILLAGES.includes(v))
+        .sort(),
+    ],
     [yearItems]
   );
   const filtered = useMemo(
@@ -271,8 +289,13 @@ export default function ChildSurveyPage() {
     if (mErr) return toastError(mErr);
     setSaving(true);
     try {
+      const { villageChoice, ...formData } = form;
       const payload = {
-        ...form,
+        ...formData,
+        village:
+          villageChoice === "অন্যান্য"
+            ? form.village.trim()
+            : villageChoice || "",
         dateOfBirth: toIsoDate(form.dateOfBirth) || "",
         guardianMobile: normalizeMobile(form.guardianMobile),
         surveyYear: Number(normalizeDigits(form.surveyYear)) || year,
@@ -614,7 +637,7 @@ export default function ChildSurveyPage() {
                     </td>
                     <td className="px-3 py-2">
                       <div className="flex flex-wrap gap-1.5">
-                        <button className="rounded-lg bg-blue-600 px-2.5 py-1 font-semibold text-white" onClick={() => { setEditing(c); setForm({ ...emptyForm(year), ...c, surveyYear: String(c.surveyYear), ageYears: c.ageYears ?? "" }); }}>সম্পাদনা</button>
+                        <button className="rounded-lg bg-blue-600 px-2.5 py-1 font-semibold text-white" onClick={() => { setEditing(c); setForm({ ...emptyForm(year), ...c, surveyYear: String(c.surveyYear), ageYears: c.ageYears ?? "", villageChoice: !c.village ? "" : VILLAGES.includes(c.village) ? c.village : "অন্যান্য" }); }}>সম্পাদনা</button>
                         {!c.studentId && (
                           <button
                             className="rounded-lg bg-green-600 px-2.5 py-1 font-semibold text-white"
@@ -810,10 +833,40 @@ export default function ChildSurveyPage() {
               </div>
               <div>
                 <label className={labelCls}>গ্রাম</label>
-                <input className={inputCls} value={form.village} onChange={(e) => setForm({ ...form, village: e.target.value })} list="survey-villages" />
-                <datalist id="survey-villages">
-                  {villages.map((v) => <option key={v} value={v} />)}
-                </datalist>
+                <select
+                  className={inputCls}
+                  value={form.villageChoice || ""}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      villageChoice: e.target.value,
+                      village:
+                        e.target.value === "অন্যান্য"
+                          ? VILLAGES.includes(form.village)
+                            ? ""
+                            : form.village
+                          : e.target.value,
+                    })
+                  }
+                >
+                  <option value="">বেছে নিন</option>
+                  {VILLAGES.map((v) => (
+                    <option key={v} value={v}>
+                      {v}
+                    </option>
+                  ))}
+                  <option value="অন্যান্য">অন্যান্য</option>
+                </select>
+                {form.villageChoice === "অন্যান্য" && (
+                  <input
+                    className={`${inputCls} mt-2`}
+                    value={form.village}
+                    onChange={(e) =>
+                      setForm({ ...form, village: e.target.value })
+                    }
+                    placeholder="গ্রামের নাম লিখুন"
+                  />
+                )}
               </div>
               <div>
                 <label className={labelCls}>জরিপের বছর</label>

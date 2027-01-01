@@ -489,6 +489,9 @@ export default function StudentInfoPage() {
   const user = session?.user;
 
   const [students, setStudents] = useState([]);
+  const [yearStudents, setYearStudents] = useState(null);
+  const [historyMeta, setHistoryMeta] = useState(null);
+  const effectiveYearRef = useRef(String(DEFAULT_ACADEMIC_YEAR));
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [notice, setNotice] = useState("");
@@ -548,6 +551,19 @@ export default function StudentInfoPage() {
         return;
       }
       setStudents(sortStudents(extractStudents(data)));
+      try {
+        const hist = await apiFetch(`/year-history?year=${effectiveYearRef.current}`);
+        if (hist.ok) {
+          setYearStudents(sortStudents(extractStudents(hist.data)));
+          setHistoryMeta(hist.data);
+        } else {
+          setYearStudents(null);
+          setHistoryMeta(null);
+        }
+      } catch {
+        setYearStudents(null);
+        setHistoryMeta(null);
+      }
     } catch {
       setLoadError(
         "সার্ভারের সঙ্গে যোগাযোগ করা যায়নি। একটু পরে আবার চেষ্টা করুন।"
@@ -662,16 +678,23 @@ export default function StudentInfoPage() {
   // ডিফল্ট শিক্ষাবর্ষ = Admin-এর সেট করা বর্তমান শিক্ষাবর্ষ (২০২৬);
   // নতুন ভর্তির শিক্ষার্থী থাকলেও প্রমোশনের আগে তালিকা বদলাবে না
   const effectiveYear = filterYear || String(currentYear);
+  effectiveYearRef.current = effectiveYear;
+  const isHistoricalYear = Number(effectiveYear) !== Number(currentYear);
+  useEffect(() => {
+    if (user) load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [effectiveYear]);
 
   const filtered = useMemo(() => {
     const query = search.trim();
     const queryId = canonicalStudentId(query);
     const queryDigits = normalizeDigits(query).replace(/[-–—\s]/g, "");
-    return students.filter((s) => {
+    return (yearStudents ?? students).filter((s) => {
       if (filterClass && classLabel(s.currentClass) !== filterClass)
         return false;
       if (filterSection && s.currentSection !== filterSection) return false;
       if (filterStatus && normalizeStatus(s.status) !== filterStatus) return false;
+      if (!filterStatus && !isCurrentStatus(normalizeStatus(s.status))) return false;
       if (studentYear(s) !== Number(effectiveYear)) return false;
       if (!query) return true;
       if (String(s.name || "").includes(query)) return true;
@@ -679,7 +702,7 @@ export default function StudentInfoPage() {
       const idDigits = normalizeDigits(s.studentId).replace(/[-–—\s]/g, "");
       return queryDigits !== "" && idDigits.includes(queryDigits);
     });
-  }, [students, search, filterClass, filterSection, filterStatus, effectiveYear]);
+  }, [students, yearStudents, search, filterClass, filterSection, filterStatus, effectiveYear]);
 
   const totalPages =
     pageSize === "all"
@@ -981,6 +1004,9 @@ export default function StudentInfoPage() {
           <p className="mt-1 text-slate-600 dark:text-slate-300">
             শিক্ষাবর্ষ {toBengaliDigits(effectiveYear)}:{" "}
             {toBengaliDigits(filtered.length)} জন শিক্ষার্থী
+            {isHistoricalYear && " (ঐ শিক্ষাবর্ষের তালিকা)"}
+            {historyMeta?.reconstructedCount > 0 &&
+              ` — ${toBengaliDigits(historyMeta.reconstructedCount)} জনের তথ্য আগের রেকর্ড থেকে পুনর্গঠিত`}
           </p>
         </div>
         <div className="flex gap-2">
@@ -1212,7 +1238,7 @@ export default function StudentInfoPage() {
                   <td className="sticky left-0 z-20 w-[132px] min-w-[132px] whitespace-nowrap bg-white px-3 py-3 font-semibold group-hover:bg-green-50 dark:bg-slate-900 dark:group-hover:bg-slate-800">
                     {formatStudentId(s.studentId)}
                   </td>
-                  <td className="sticky left-[132px] z-20 w-[190px] min-w-[190px] whitespace-nowrap bg-white px-3 py-3 font-medium shadow-[8px_0_12px_-8px_rgba(0,0,0,0.25)] group-hover:bg-green-50 dark:bg-slate-900 dark:group-hover:bg-slate-800">{s.name}</td>
+                  <td className="sticky left-[132px] z-20 w-[190px] min-w-[190px] whitespace-nowrap bg-white px-3 py-3 font-medium shadow-[8px_0_12px_-8px_rgba(0,0,0,0.25)] group-hover:bg-green-50 dark:bg-slate-900 dark:group-hover:bg-slate-800">{s.name}{s.historyReconstructed && <span className="ml-1 rounded bg-amber-100 px-1 text-[10px] font-bold text-amber-800" title="আগের রেকর্ড থেকে পুনর্গঠিত">পুনর্গঠিত</span>}</td>
                   <td className="whitespace-nowrap px-3 py-3">
                     {classDisplayLabel(s.currentClass)}
                   </td>
@@ -1254,6 +1280,9 @@ export default function StudentInfoPage() {
                   </td>
                   <td className="sticky right-0 whitespace-nowrap bg-white px-3 py-3 shadow-[-8px_0_12px_-8px_rgba(0,0,0,0.25)] dark:bg-slate-900">
                     <div className="flex gap-2">
+                      {isHistoricalYear ? (
+                        <span className="px-2 py-1.5 text-sm font-semibold text-slate-500">ইতিহাস</span>
+                      ) : (<>
                       <button
                         onClick={() => openEdit(s)}
                         className="rounded-lg bg-blue-700 px-3 py-1.5 text-sm font-bold text-white hover:bg-blue-800"
@@ -1277,6 +1306,7 @@ export default function StudentInfoPage() {
                         মুছুন
                       </button>
                       )}
+                      </>)}
                     </div>
                   </td>
                 </tr>

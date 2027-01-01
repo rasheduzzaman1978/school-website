@@ -76,6 +76,7 @@ export default function DashboardShell({ children }) {
   const [me, setMe] = useState(null);
   const [studentProfile, setStudentProfile] = useState(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [promotionEnabled, setPromotionEnabled] = useState(false);
 
   const internal = isInternalPath(pathname || "");
 
@@ -91,6 +92,12 @@ export default function DashboardShell({ children }) {
       .then((d) => {
         if (cancelled) return;
         setMe(d);
+        if (d?.role === "admin" || d?.role === "teacher") {
+          fetch("/api/promotion-settings", { cache: "no-store" })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((s) => { if (!cancelled) setPromotionEnabled(s?.enabled === true); })
+            .catch(() => {});
+        }
         if (d?.role === "student") {
           fetch("/api/student/me", { cache: "no-store" })
             .then((r) => (r.ok ? r.json() : null))
@@ -196,7 +203,7 @@ export default function DashboardShell({ children }) {
               }`}
             >
               <span className="text-lg leading-none">{item.icon}</span>
-              <span>{item.name}</span>
+              <span>{item.path === "/student-info/promotion" && !promotionEnabled ? `🔒 ${item.name}` : item.name}</span>
             </Link>
           )
         )}

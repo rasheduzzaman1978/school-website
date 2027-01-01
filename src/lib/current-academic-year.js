@@ -28,3 +28,5 @@ export async function setCurrentAcademicYear(year, byName = "") {
   );
   return year;
 }
+
+// বর্তমান শিক্ষাবর্ষ ডিফল্ট ২০২৬

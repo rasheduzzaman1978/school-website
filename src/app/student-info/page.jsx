@@ -62,6 +62,15 @@ const emptyForm = () => ({
   admissionYear: toBengaliDigits(new Date().getFullYear()),
 });
 
+// ভর্তির শিক্ষাবর্ষের অপশন: আগের বছর থেকে আগামী কয়েক বছর পর্যন্ত,
+// যাতে ডিসেম্বরে এন্ট্রি দিয়েও আগামী শিক্ষাবর্ষ বাছা যায়
+const ADMISSION_YEARS = (() => {
+  const now = new Date().getFullYear();
+  const start = Math.min(2026, now - 1);
+  const end = Math.max(2030, now + 2);
+  return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+})();
+
 // ছবি ছোট করে (সর্বোচ্চ 400px, JPEG) base64 বানানো — সার্ভারে হালকা থাকে
 function compressPhoto(file) {
   return new Promise((resolve, reject) => {
@@ -321,16 +330,33 @@ function StudentFields({
       </div>
       {form.admissionYear !== undefined && !idReadOnly && (
         <div>
-          <label className={labelCls}>ভর্তির বছর</label>
-          <input
+          <label className={labelCls}>
+            ভর্তির শিক্ষাবর্ষ <span className="text-red-500">*</span>
+          </label>
+          <select
             className={inputCls}
             value={form.admissionYear}
-            onChange={set("admissionYear")}
-            placeholder="যেমন: ২০২৭"
-          />
+            onChange={(e) =>
+              setForm({
+                ...form,
+                admissionYear: e.target.value,
+                academicYear: e.target.value,
+              })
+            }
+          >
+            {ADMISSION_YEARS.map((y) => (
+              <option key={y} value={toBengaliDigits(y)}>
+                {toBengaliDigits(y)}
+                {y === new Date().getFullYear() + 1
+                  ? " (আগামী শিক্ষাবর্ষ)"
+                  : ""}
+              </option>
+            ))}
+          </select>
           <p className="mt-1 text-xs text-slate-500">
-            আইডি হবে ভর্তির বছর + ক্রমিক (শ্রেণি যাই হোক); বছর বদলালে
-            অটো আইডিও বদলে যাবে।
+            এন্ট্রির তারিখ যাই হোক, যে শিক্ষাবর্ষে ভর্তি সেই বছর বাছুন
+            (যেমন ডিসেম্বরে এন্ট্রি দিয়ে আগামী শিক্ষাবর্ষ)। আইডি হবে
+            ভর্তির শিক্ষাবর্ষ + ক্রমিক; বছর বদলালে অটো আইডিও বদলে যাবে।
           </p>
         </div>
       )}
@@ -340,8 +366,14 @@ function StudentFields({
           className={inputCls}
           value={form.academicYear}
           onChange={set("academicYear")}
+          readOnly={form.admissionYear !== undefined && !idReadOnly}
           placeholder="যেমন: ২০২৬"
         />
+        {form.admissionYear !== undefined && !idReadOnly && (
+          <p className="mt-1 text-xs text-slate-500">
+            ভর্তির শিক্ষাবর্ষ অনুযায়ী নিজে থেকে বসবে।
+          </p>
+        )}
       </div>
       <div>
         <label className={labelCls}>জন্ম তারিখ</label>

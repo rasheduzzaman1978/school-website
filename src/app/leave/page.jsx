@@ -181,12 +181,16 @@ export default function LeavePage() {
   const printLetter = () => window.print();
   const downloadPdf = async (ref, name) => {
     if (!ref.current) return;
+    // PDF-তেও প্রিন্টের মতো বামে ১.৫ ইঞ্চি মার্জিন রাখতে capture class
+    ref.current.classList.add("leave-pdf-capture");
     try {
       await downloadElementAsPdf(ref.current, {
         filename: `ছুটির-দরখাস্ত-${name || ""}.pdf`,
       });
     } catch {
       toast.error("PDF তৈরি করা যায়নি। প্রিন্ট করে PDF সংরক্ষণ করুন।");
+    } finally {
+      ref.current?.classList.remove("leave-pdf-capture");
     }
   };
 
@@ -335,13 +339,28 @@ export default function LeavePage() {
   return (
     <main className="mx-auto w-full max-w-6xl px-3 py-6 sm:px-4">
       <style>{`
+        .leave-letter { padding: 2rem 1.25rem; }
+        @media (min-width: 640px) {
+          .leave-letter { padding: 0.7in 0.6in 0.6in 1.5in; }
+        }
+        .leave-pdf-capture .leave-letter {
+          padding: 0.7in 0.6in 0.6in 1.5in !important;
+        }
         @media print {
           @page { size: A4 portrait; margin: 0; }
           body * { visibility: hidden !important; }
           .leave-print-area, .leave-print-area * { visibility: visible !important; }
           .leave-print-area {
             position: absolute !important; inset: 0 auto auto 0 !important;
-            width: 100% !important; padding: 18mm 16mm !important;
+            width: 210mm !important; max-width: 210mm !important;
+            margin: 0 !important; padding: 0 !important;
+            box-shadow: none !important; border-radius: 0 !important;
+            background: #fff !important;
+          }
+          .leave-letter {
+            width: 210mm !important; max-width: 210mm !important;
+            /* বাম মার্জিন কমপক্ষে ১.৫ ইঞ্চি */
+            padding: 0.7in 0.6in 0.6in 1.5in !important;
             box-shadow: none !important;
           }
         }
@@ -435,8 +454,8 @@ export default function LeavePage() {
       )}
 
       {!selected && tab === "new" && (
-        <section className="mt-6 grid items-start gap-6 print:hidden lg:grid-cols-[minmax(0,420px)_1fr]">
-          <div className="rounded-3xl bg-white p-5 shadow ring-1 ring-emerald-100">
+        <section className="mt-6 grid items-start gap-6 print:mt-0 print:block lg:grid-cols-[minmax(0,420px)_1fr]">
+          <div className="rounded-3xl bg-white p-5 shadow ring-1 ring-emerald-100 print:hidden">
             <h2 className="text-xl font-extrabold text-emerald-950">
               নতুন দরখাস্ত লিখুন
             </h2>

@@ -10,9 +10,9 @@ import { daysLabelBn, formatDateLongBn } from "@/lib/leave";
 const SCHOOL = "গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়";
 const PLACE = "উল্লাপাড়া, সিরাজগঞ্জ";
 
-function SignatureBlock({ signature, lines, boldFirst = false }) {
+function SignatureBlock({ signature, lines, boldFirst = false, className = "w-64" }) {
   return (
-    <div className="w-64 max-w-full">
+    <div className={`${className} max-w-full`}>
       <div className="flex h-16 items-end">
         {signature ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -24,7 +24,14 @@ function SignatureBlock({ signature, lines, boldFirst = false }) {
         ) : null}
       </div>
       {lines.map((line, i) => (
-        <p key={i} className={boldFirst && i === 0 ? "font-bold" : ""}>
+        <p
+          key={i}
+          className={`${boldFirst && i === 0 ? "font-bold" : ""} ${
+            line === SCHOOL
+              ? "whitespace-nowrap text-[15px] leading-7 tracking-tight"
+              : ""
+          }`}
+        >
           {line}
         </p>
       ))}
@@ -122,13 +129,18 @@ export default function LeaveApplicationLetter({ app }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[794px] bg-white px-6 py-8 text-[17px] text-gray-900 sm:px-12">
+    <div className="leave-letter mx-auto w-full max-w-[794px] bg-white text-[17px] text-gray-900">
       <p>তারিখঃ {formatDateLongBn(app.applicationDate)} খ্রিষ্টাব্দ</p>
 
       <div className="mt-8 leading-7">
         <p>বরাবর,</p>
         {addressee.map((line, i) => (
-          <p key={i}>{line}</p>
+          <p
+            key={i}
+            className={line === SCHOOL ? "whitespace-nowrap" : ""}
+          >
+            {line}
+          </p>
         ))}
       </div>
 
@@ -145,11 +157,12 @@ export default function LeaveApplicationLetter({ app }) {
       <p className="mt-10">নিবেদক,</p>
       <p className="mt-6">আপনার একান্ত অনুগত,</p>
 
-      <div className="mt-4 flex flex-wrap items-start justify-between gap-8">
+      <div className="mt-4 flex flex-wrap items-start justify-between gap-x-6 gap-y-8">
         <SignatureBlock
           signature={app.applicantSignature}
           lines={applicantLines}
           boldFirst={app.type !== "teacher"}
+          className="min-w-[300px] flex-1"
         />
         {app.type !== "student" && (
           <div>

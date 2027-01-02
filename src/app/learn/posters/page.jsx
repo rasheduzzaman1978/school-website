@@ -5,6 +5,9 @@ import { useState } from "react";
 const BN = (n) => String(n).replace(/\d/g, (d) => "০১২৩৪৫৬৭৮৯"[d]);
 const SWARA = ["অ","আ","ই","ঈ","উ","ঊ","ঋ","এ","ঐ","ও","ঔ"];
 const BANJAN = ["ক","খ","গ","ঘ","ঙ","চ","ছ","জ","ঝ","ঞ","ট","ঠ","ড","ঢ","ণ","ত","থ","দ","ধ","ন","প","ফ","ব","ভ","ম","য","র","ল","শ","ষ","স","হ","ড়","ঢ়","য়","ৎ","ং","ঃ","ঁ"];
+const KAR = ["া আ-কার","ি ই-কার","ী ঈ-কার","ু উ-কার","ূ ঊ-কার","ৃ ঋ-কার","ে এ-কার","ৈ ঐ-কার","ো ও-কার","ৌ ঔ-কার"];
+const CAP = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+const SMALL = "abcdefghijklmnopqrstuvwxyz".split("");
 const COLORS = ["bg-rose-100 text-rose-700","bg-amber-100 text-amber-700","bg-emerald-100 text-emerald-700","bg-sky-100 text-sky-700","bg-violet-100 text-violet-700","bg-pink-100 text-pink-700"];
 
 function Letters({ title, letters }) {
@@ -13,7 +16,7 @@ function Letters({ title, letters }) {
       <h2 className="text-center text-3xl font-extrabold text-emerald-700">{title}</h2>
       <div className="mt-4 grid grid-cols-5 gap-3 sm:grid-cols-8">
         {letters.map((l, i) => (
-          <div key={l + i} className={`flex aspect-square items-center justify-center rounded-2xl text-4xl font-extrabold shadow-sm ${COLORS[i % COLORS.length]}`}>{l}</div>
+          <div key={l + i} className={`flex aspect-square items-center justify-center rounded-2xl ${l.length > 2 ? "text-xl" : "text-4xl"} font-extrabold shadow-sm ${COLORS[i % COLORS.length]}`}>{l}</div>
         ))}
       </div>
     </section>
@@ -41,7 +44,7 @@ function Namta({ from, to }) {
 
 export default function PostersPage() {
   const [tab, setTab] = useState("bornomala");
-  const tabs = [["bornomala", "🔤 বর্ণমালা"], ["namta1", "✖️ নামতা ১–১০"], ["namta2", "✖️ নামতা ১১–২০"]];
+  const tabs = [["bornomala", "🔤 বর্ণমালা"], ["kar", "✍️ কার-চিহ্ন"], ["cap", "🔠 Capital Letters"], ["small", "🔡 Small Letters"], ["namta1", "✖️ নামতা ১–১০"], ["namta2", "✖️ নামতা ১১–২০"]];
   return (
     <main className="mx-auto max-w-6xl space-y-5 px-4 py-8">
       <style>{`@media print { body * { visibility: hidden; } .poster, .poster * { visibility: visible; } .poster { position: absolute; inset: 0; } @page { size: A4 portrait; margin: 10mm; } }`}</style>
@@ -53,6 +56,9 @@ export default function PostersPage() {
         <button onClick={() => window.print()} className="rounded-full bg-amber-500 px-5 py-2 font-bold text-white shadow">🖨️ প্রিন্ট করো</button>
       </div>
       {tab === "bornomala" && (<div className="space-y-5"><Letters title="স্বরবর্ণ" letters={SWARA} /><Letters title="ব্যঞ্জনবর্ণ" letters={BANJAN} /></div>)}
+      {tab === "kar" && <Letters title="বাংলা কার-চিহ্ন" letters={KAR} />}
+      {tab === "cap" && <Letters title="English Capital Letters" letters={CAP} />}
+      {tab === "small" && <Letters title="English Small Letters" letters={SMALL} />}
       {tab === "namta1" && <Namta from={1} to={10} />}
       {tab === "namta2" && <Namta from={11} to={20} />}
     </main>

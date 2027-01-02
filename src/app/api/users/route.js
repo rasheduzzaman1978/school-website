@@ -18,6 +18,7 @@ const publicUser = (u) => ({
   role: resolveRole(u),
   linkedStudentId: u.linkedStudentId || null,
   disabled: !!u.disabled,
+  mustChangePassword: !!u.mustChangePassword,
   photo: u.image || null,
   signature: u.signature || null,
   createdAt: u.createdAt || null,

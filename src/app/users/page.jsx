@@ -323,6 +323,9 @@ export default function UsersPage() {
                     {u.id === meId && (
                       <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-bold text-white">আপনি</span>
                     )}
+                    {u.mustChangePassword && (
+                      <span className="rounded-full bg-red-600 px-2.5 py-0.5 text-xs font-bold text-white">🔑 পাসওয়ার্ড বদল বাকি</span>
+                    )}
                   </p>
                   <p className="text-sm text-slate-500">{u.mobile ? `মোবাইল: ${toBengaliDigits(u.mobile)}` : u.email} · {ROLE_LABELS[u.role] || u.role}{u.role === "student" && u.linkedStudentId ? ` · আইডি: ${formatStudentId(u.linkedStudentId)}` : ""}</p>
                 </div>
@@ -361,6 +364,17 @@ export default function UsersPage() {
                     onClick={() => { setResetUser(u); setResetPw(""); }}
                     className="rounded bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white"
                   >পাসওয়ার্ড রিসেট</button>
+                  <button
+                    onClick={() => {
+                      const next = !u.mustChangePassword;
+                      const ok = window.confirm(next
+                        ? `${u.name}-এর পরের লগইনে নিজের নতুন পাসওয়ার্ড বসানো বাধ্যতামূলক করবেন? নতুন পাসওয়ার্ড না বসালে তিনি সাইট ব্যবহার করতে পারবেন না।`
+                        : `${u.name}-এর পাসওয়ার্ড বদলের শর্ত তুলে নেবেন? তাহলে তিনি বর্তমান পাসওয়ার্ড দিয়েই সাইট ব্যবহার করতে পারবেন।`);
+                      if (!ok) return;
+                      patchUser(u.id, { mustChangePassword: next }, next ? "পরের লগইনে পাসওয়ার্ড বদল বাধ্যতামূলক করা হয়েছে।" : "পাসওয়ার্ড বদলের শর্ত তুলে নেওয়া হয়েছে।");
+                    }}
+                    className={`rounded px-3 py-1.5 text-sm font-semibold text-white ${u.mustChangePassword ? "bg-slate-500" : "bg-orange-600"}`}
+                  >{u.mustChangePassword ? "বদলের শর্ত তুলুন" : "পাসওয়ার্ড বদল বাধ্যতামূলক করুন"}</button>
                   <button
                     onClick={() => { if (!u.disabled && u.role === "admin" && adminCount <= 1) return toast.error("শেষ Admin-কে বন্ধ করা যাবে না। আগে আরেকজনকে Admin করুন।"); if (!u.disabled && !window.confirm(`${u.name}-এর অ্যাকাউন্ট বন্ধ করবেন? তিনি আর লগইন করতে পারবেন না।`)) return; patchUser(u.id, { disabled: !u.disabled }, u.disabled ? "অ্যাকাউন্ট চালু হয়েছে।" : "অ্যাকাউন্ট বন্ধ হয়েছে।"); }}
                     className={`rounded px-3 py-1.5 text-sm font-semibold text-white ${u.disabled ? "bg-emerald-600" : "bg-red-600"}`}

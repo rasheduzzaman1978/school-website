@@ -33,6 +33,20 @@ export async function requireRole(request, roles) {
       ),
     };
   }
+  // অস্থায়ী/কমন পাসওয়ার্ডে ঢুকলে নতুন পাসওয়ার্ড না বসানো পর্যন্ত
+  // কোনো তথ্যের API ব্যবহার করা যাবে না (শুধু পাসওয়ার্ড বদল ও লগআউট)।
+  if (user.mustChangePassword) {
+    return {
+      error: NextResponse.json(
+        {
+          success: false,
+          mustChangePassword: true,
+          message: "প্রথমে নিজের নতুন পাসওয়ার্ড বসান, তারপর সাইট ব্যবহার করা যাবে।",
+        },
+        { status: 403 }
+      ),
+    };
+  }
   if (!roles.includes(role)) {
     return {
       error: NextResponse.json(
@@ -50,6 +64,7 @@ export async function requireRole(request, roles) {
 export async function getStudentIdentity(request, sessionUser) {
   const user =
     sessionUser === undefined ? await getSessionUser(request) : sessionUser;
+  if (user?.mustChangePassword) return null;
   if (user && resolveRole(user) === "student" && user.linkedStudentId) {
     return {
       studentId: String(user.linkedStudentId),

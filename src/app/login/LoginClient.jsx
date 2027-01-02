@@ -75,6 +75,12 @@ export default function LoginClient() {
       setLoading(false);
       return;
     }
+    if (me?.mustChangePassword) {
+      toast.info("প্রথমে নিজের নতুন পাসওয়ার্ড বসান।");
+      router.replace("/change-password");
+      router.refresh();
+      return;
+    }
     toast.success("লগইন সফল হয়েছে।");
     router.replace("/dashboard");
     router.refresh();

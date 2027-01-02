@@ -3,7 +3,7 @@ import dns from "dns";
 try { dns.setServers(["8.8.8.8", "8.8.4.4"]); } catch {}
 
 import { betterAuth } from "better-auth";
-import { MongoClient } from "mongodb";
+import { MongoClient, ObjectId } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt, username } from "better-auth/plugins";
 import { fixLocalhostUrl, getSiteBaseUrl, getTrustedOrigins } from "./site-url";
@@ -62,6 +62,19 @@ export const auth = betterAuth({
     // পাসওয়ার্ড ভুলে গেলে ইমেইলে রিসেট লিংক যাবে
     sendResetPassword: async ({ user, url }) => {
       await sendResetPasswordEmail({ user, url });
+    },
+    // ইমেইল লিংকে নতুন পাসওয়ার্ড বসালে বাধ্যতামূলক বদলের শর্তও সরে যাবে
+    onPasswordReset: async ({ user }) => {
+      try {
+        const ids = [user.id];
+        if (ObjectId.isValid(String(user.id))) ids.push(new ObjectId(String(user.id)));
+        await db.collection("user").updateOne(
+          { $or: [{ id: user.id }, { _id: { $in: ids } }] },
+          { $set: { mustChangePassword: false, updatedAt: new Date() } }
+        );
+      } catch (error) {
+        console.error("[auth] পাসওয়ার্ড রিসেটের পর পতাকা সরানো যায়নি:", error);
+      }
     },
     resetPasswordTokenExpiresIn: 60 * 60, // ১ ঘণ্টা
     revokeSessionsOnPasswordReset: true,

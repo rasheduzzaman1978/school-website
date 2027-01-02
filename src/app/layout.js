@@ -9,6 +9,7 @@ import PrintBadgeGuard from "@/components/PrintBadgeGuard";
 import PresenceHeartbeat from "@/components/PresenceHeartbeat";
 import AutoLogout from "@/components/AutoLogout";
 import DashboardShell from "@/components/DashboardShell";
+import PasswordChangeGate from "@/components/PasswordChangeGate";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
@@ -60,6 +61,7 @@ export default function RootLayout({ children }) {
           <Footer />
           <FaqChatbot />
           <PrintBadgeGuard />
+          <PasswordChangeGate />
           <PresenceHeartbeat />
           <AutoLogout />
 

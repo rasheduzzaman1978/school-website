@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { authClient } from "@/lib/auth-client";
 import { ROLE_LABELS } from "@/lib/roles";
 import { mobileError } from "@/lib/mobile";
 import { toBengaliDigits, normalizePasswordDigits } from "@/lib/studentId";
@@ -80,16 +79,15 @@ export default function ProfilePage() {
       return toast.error("নতুন পাসওয়ার্ড দুইবার একই হতে হবে।");
     if (pwForm.newPassword.length < 8)
       return toast.error("পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।");
-    const current = normalizePasswordDigits(pwForm.currentPassword);
-    const attempt = (cur) => authClient.changePassword({
-      currentPassword: cur,
-      newPassword: normalizePasswordDigits(pwForm.newPassword),
-      revokeOtherSessions: true,
+    if (normalizePasswordDigits(pwForm.newPassword) === normalizePasswordDigits(pwForm.currentPassword))
+      return toast.error("নতুন পাসওয়ার্ড আগের পাসওয়ার্ডের মতোই দেওয়া যাবে না।");
+    const res = await fetch("/api/me/password-changed", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ currentPassword: pwForm.currentPassword, newPassword: pwForm.newPassword }),
     });
-    let res = await attempt(current);
-    if (res?.error && current !== pwForm.currentPassword) res = await attempt(pwForm.currentPassword);
-    if (res?.error) return toast.error("বর্তমান পাসওয়ার্ড সঠিক নয়।");
-    await fetch("/api/me/password-changed", { method: "POST" });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) return toast.error(data?.message || "বর্তমান পাসওয়ার্ড সঠিক নয়।");
     toast.success("পাসওয়ার্ড বদলানো হয়েছে।");
     setPwForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
   };

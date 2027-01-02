@@ -1,4 +1,5 @@
-import InfoPage, { OLD_SITE } from "@/components/InfoPage";
+import InfoPage from "@/components/InfoPage";
+import ScholarshipGallery from "@/components/ScholarshipGallery";
 
 export const metadata = {
   title: "বৃত্তি",
@@ -21,55 +22,31 @@ const questionStructure = [
   "schoolarship-question-form/4.jpg",
 ];
 
-function ImageCard({ src, alt, caption }) {
-  const url = `${OLD_SITE}/${src}`;
-  return (
-    <figure className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-[#04122d]">
-      <a href={url} target="_blank" rel="noopener noreferrer">
-        {/* পুরনো সাইট থেকে সরাসরি ছবি; বড় করে দেখতে ক্লিক করুন */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={url} alt={alt} loading="lazy" className="w-full" />
-      </a>
-      <figcaption className="px-5 py-3 text-center text-sm font-semibold text-slate-600 dark:text-slate-300">
-        {caption} · 🔍 বড় করে দেখতে ক্লিক করুন
-      </figcaption>
-    </figure>
-  );
-}
-
 export default function ScholarshipPage() {
   return (
     <InfoPage
       title="🎓 বৃত্তি"
-      subtitle="বিভিন্ন সালে বৃত্তিপ্রাপ্ত শিক্ষার্থীদের তালিকা ও বৃত্তি পরীক্ষার প্রশ্নকাঠামো"
+      subtitle="বিভিন্ন সালে বৃত্তিপ্রাপ্ত শিক্ষার্থীদের তালিকা ও বৃত্তি পরীক্ষার প্রশ্নকাঠামো — বড় করে দেখতে ছবিতে ক্লিক করুন"
     >
       <h2 className="mb-6 text-2xl font-extrabold text-slate-800 dark:text-slate-100">
         বিভিন্ন সালে বৃত্তিপ্রাপ্ত শিক্ষার্থীদের তালিকা
       </h2>
-      <div className="grid gap-6 md:grid-cols-2">
-        {recipientLists.map((item) => (
-          <ImageCard
-            key={item.src}
-            src={item.src}
-            alt={`${item.period} বৃত্তিপ্রাপ্তদের তালিকা`}
-            caption={`${item.period} বৃত্তিপ্রাপ্তদের তালিকা`}
-          />
-        ))}
-      </div>
+      <ScholarshipGallery
+        images={recipientLists.map((item) => ({
+          src: item.src,
+          title: `${item.period} বৃত্তিপ্রাপ্তদের তালিকা`,
+        }))}
+      />
 
       <h2 className="mb-6 mt-14 text-2xl font-extrabold text-slate-800 dark:text-slate-100">
         প্রাথমিক বিদ্যালয়ের বৃত্তি পরীক্ষার প্রশ্নকাঠামো ২০২৬
       </h2>
-      <div className="grid gap-6 md:grid-cols-2">
-        {questionStructure.map((src, i) => (
-          <ImageCard
-            key={src}
-            src={src}
-            alt={`বৃত্তি পরীক্ষার প্রশ্নকাঠামো — পৃষ্ঠা ${i + 1}`}
-            caption={`প্রশ্নকাঠামো — পৃষ্ঠা ${["১", "২", "৩", "৪"][i]}`}
-          />
-        ))}
-      </div>
+      <ScholarshipGallery
+        images={questionStructure.map((src, i) => ({
+          src,
+          title: `প্রশ্নকাঠামো — পৃষ্ঠা ${["১", "২", "৩", "৪"][i]}`,
+        }))}
+      />
 
       <div className="mt-14 rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-sm dark:border-slate-700 dark:bg-[#04122d]">
         <h2 className="mb-2 text-lg font-bold text-slate-800 dark:text-slate-100">

@@ -5,7 +5,8 @@ import { resolveRole } from "@/lib/roles";
 import { validateProfileImage } from "@/lib/user-profile";
 import { normalizeStudentId, normalizePasswordDigits } from "@/lib/studentId";
 import { ObjectId } from "mongodb";
-import { repairAuthRecordShape } from "@/lib/identity-normalize";
+import { repairAuthRecordShape, userIdQueryValues, storedUserId } from "@/lib/identity-normalize";
+import crypto from "crypto";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,9 @@ async function findTarget(authDb, id) {
 // session/account-এ userId কোন রূপে আছে তা অ্যাকাউন্টভেদে বদলায় —
 // সব সম্ভাব্য রূপেই পরিষ্কার করতে হবে।
 function userIdVariants(target, id) {
-  return [...new Set([target.id, String(target._id), id].filter(Boolean))];
+  // account/session userId may be string (hand-made) or ObjectId
+  // (Better Auth) — match both forms.
+  return userIdQueryValues([target.id, String(target._id), id]);
 }
 
 function isSelf(target, admin) {
@@ -193,10 +196,25 @@ export async function PATCH(request, { params }) {
       );
     }
     const { hashPassword } = await import("better-auth/crypto");
-    await authDb.collection("account").updateOne(
+    const hashed = await hashPassword(normalizePasswordDigits(body.password));
+    const reset = await authDb.collection("account").updateOne(
       { userId: { $in: userIdVariants(target, id) }, providerId: "credential" },
-      { $set: { password: await hashPassword(normalizePasswordDigits(body.password)), updatedAt: new Date() } }
+      { $set: { password: hashed, updatedAt: new Date() } }
     );
+    if (!reset.matchedCount) {
+      // No credential account yet (e.g. Google-only): create one so
+      // the reset password actually works for mobile/email login.
+      const now = new Date();
+      await authDb.collection("account").insertOne({
+        _id: new ObjectId(crypto.randomUUID().replace(/-/g, "").slice(0, 24)),
+        accountId: String(target._id),
+        providerId: "credential",
+        userId: storedUserId(String(target._id)),
+        password: hashed,
+        createdAt: now,
+        updatedAt: now,
+      });
+    }
     await authDb
       .collection("user")
       .updateOne({ _id: target._id }, { $set: { mustChangePassword: true } });
@@ -246,7 +264,7 @@ export async function DELETE(request, { params }) {
   }
   const userIds = userIdVariants(target, id);
   await authDb.collection("session").deleteMany({ userId: { $in: userIds } });
-  await authDb.collection("account").deleteMany({ userId: { $in: userIds } });
+  await authDb.collection("account").deleteMany({ $or: [{ userId: { $in: userIds } }, { providerId: "credential", accountId: { $in: [target.id, String(target._id), id].filter(Boolean) } }] });
   await authDb.collection("user").deleteOne({ _id: target._id });
   return NextResponse.json({
     success: true,

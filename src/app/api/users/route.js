@@ -83,8 +83,9 @@ export async function POST(request) {
   const { hashPassword } = await import("better-auth/crypto");
   const now = new Date();
   const id = crypto.randomUUID().replace(/-/g, "").slice(0, 24);
-  // The Better Auth adapter reads _id as id: a separate id field
-  // would not match account.userId and login would fail.
+  // Better Auth Mongo adapter: _id is the id and account.userId
+  // (a reference to it) is stored/queried as ObjectId, while
+  // accountId stays a string. A string userId never matches.
   const user = {
     _id: new ObjectId(id),
     name,
@@ -105,7 +106,7 @@ export async function POST(request) {
     _id: new ObjectId(crypto.randomUUID().replace(/-/g, "").slice(0, 24)),
     accountId: id,
     providerId: "credential",
-    userId: id,
+    userId: new ObjectId(id),
     password: await hashPassword(password),
     createdAt: now,
     updatedAt: now,

@@ -46,6 +46,7 @@ export default function LoginClient() {
     if (res?.error && password !== form.password) res = await attempt(form.password);
     // তবু না হলে সার্ভারে মোবাইল/পাসওয়ার্ডের বাংলা-ইংরেজি সব রূপ মিলিয়ে
     // দেখা হবে (পুরনো অ্যাকাউন্টে মোবাইল বাংলা সংখ্যায় থাকলেও চলবে)
+    let fallbackMessage = "";
     if (res?.error) {
       const fallback = await fetch("/api/teacher-login", {
         method: "POST",
@@ -53,9 +54,13 @@ export default function LoginClient() {
         body: JSON.stringify({ identifier, password: form.password }),
       }).catch(() => null);
       if (fallback?.ok) res = {};
+      else {
+        const data = await fallback?.json().catch(() => null);
+        if (data?.message) fallbackMessage = data.message;
+      }
     }
     if (res?.error) {
-      toast.error("মোবাইল নম্বর/ইমেইল বা পাসওয়ার্ড সঠিক নয়।");
+      toast.error(fallbackMessage || "মোবাইল নম্বর/ইমেইল বা পাসওয়ার্ড সঠিক নয়।");
       setLoading(false);
       return;
     }

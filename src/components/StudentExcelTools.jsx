@@ -38,7 +38,7 @@ const HEADERS = {
   section: ["শাখা", "currentSection", "section"],
   roll: ["রোল", "currentRoll", "roll"],
   gender: ["লিঙ্গ", "gender"],
-  status: ["অবস্থা", "status"],
+  status: ["বর্তমান অবস্থা", "অবস্থা", "status"],
   year: ["শিক্ষাবর্ষ", "academicYear", "year"],
   fatherName: ["পিতার নাম", "fatherName"],
   fatherMobile: ["পিতার মোবাইল", "fatherMobile"],
@@ -56,6 +56,7 @@ const statusValue = (raw) => {
   if (["repeat", "repeater", "পুনরাবৃত্তি"].includes(value)) return "repeat";
   if (["completed", "graduated", "পঞ্চম শ্রেণি সমাপ্ত", "উত্তীর্ণ"].includes(value)) return "completed";
   if (["left", "অন্যত্র চলে গেছে", "চলে গেছে", "বিদ্যালয় ত্যাগ"].includes(value)) return "left";
+  if (["inactive", "নিষ্ক্রিয়", "নিষ্ক্রিয়"].includes(value)) return "inactive";
   return "active";
 };
 
@@ -68,7 +69,7 @@ const toExportRow = (s, includePrivate) => {
     শাখা: s.currentSection || "",
     রোল: s.currentRoll == null ? "" : toBengaliDigits(s.currentRoll),
     লিঙ্গ: s.gender || "",
-    অবস্থা: statusLabel(s.status || "active"),
+    "বর্তমান অবস্থা": statusLabel(s.status || "active"),
     শিক্ষাবর্ষ:
       s.academicYear ?? s.year
         ? toBengaliDigits(s.academicYear ?? s.year)

@@ -238,7 +238,7 @@ function StudentFields({
         </select>
       </div>
       <div>
-        <label className={labelCls}>অবস্থা</label>
+        <label className={labelCls}>বর্তমান অবস্থা</label>
         <select className={inputCls} value={form.status} onChange={set("status")}>
           {STATUSES.map((s) => (
             <option key={s.value} value={s.value}>
@@ -1482,7 +1482,7 @@ export default function StudentInfoPage() {
                   <input className={inputCls} value={promoteForm.newYear} inputMode="numeric" onChange={(e) => setPromoteForm({ ...promoteForm, newYear: sanitizeDigits(e.target.value) })} />
                 </div>
                 <div>
-                  <label className={labelCls}>অবস্থা</label>
+                  <label className={labelCls}>বর্তমান অবস্থা</label>
                   <select className={inputCls} value={promoteForm.status} onChange={(e) => setPromoteForm({ ...promoteForm, status: e.target.value })}>
                     {STATUSES.map((st) => (<option key={st.value} value={st.value}>{st.label}</option>))}
                   </select>
@@ -1497,7 +1497,7 @@ export default function StudentInfoPage() {
             {promoteError && (
               <p className="mt-3 rounded-xl bg-red-50 px-4 py-3 font-semibold text-red-700 dark:bg-red-900/30 dark:text-red-200">{promoteError}</p>
             )}
-            <p className="mt-3 text-sm text-slate-500">প্রমোশনের পরেও সম্পাদনা করে শ্রেণি/শাখা/রোল/শিক্ষাবর্ষ/অবস্থা বদলানো যাবে; শেষ ব্যাচ প্রমোশন পেজ থেকে বাতিলও করা যাবে।</p>
+            <p className="mt-3 text-sm text-slate-500">প্রমোশনের পরেও সম্পাদনা করে শ্রেণি/শাখা/রোল/শিক্ষাবর্ষ/বর্তমান অবস্থা বদলানো যাবে; শেষ ব্যাচ প্রমোশন পেজ থেকে বাতিলও করা যাবে।</p>
             <div className="mt-5 flex gap-2">
               <button type="submit" disabled={saving || !!promoteDuplicate} className="rounded-xl bg-green-700 px-6 py-2.5 font-bold text-white hover:bg-green-800 disabled:opacity-50">
                 {saving ? <ButtonSpinner label="প্রমোশন হচ্ছে…" /> : "প্রমোশন দিন"}

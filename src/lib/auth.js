@@ -53,6 +53,8 @@ export const auth = betterAuth({
   trustedOrigins: [
     baseURL,
     "https://goyhatta-mgps.netlify.app",
+    "https://goyhatta-mgps.vercel.app",
+    "https://goyhatta-mgps-*-rasheduzzaman1978s-projects.vercel.app",
     "https://goyhatta-gps.netlify.app",
     "https://deploy-preview-*--goyhatta-mgps.netlify.app",
     "https://deploy-preview-*--goyhatta-gps.netlify.app",

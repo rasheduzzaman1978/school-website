@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import { authClient } from "@/lib/auth-client";
+import { performLogout } from "@/lib/logout";
 import { toBengaliDigits, formatStudentId, normalizePasswordDigits } from "@/lib/studentId";
 import PasswordInput from "@/components/PasswordInput";
 import LeaveHonoreeCard from "@/components/LeaveHonoreeCard";
@@ -128,10 +129,7 @@ export default function DashboardPage() {
   }
 
   const logoutStudent = async () => {
-    if (me?.viaAccount) await authClient.signOut().catch(() => {});
-    await fetch("/api/student-pin/logout", { method: "POST" });
-    router.replace("/login");
-    router.refresh();
+    await performLogout();
   };
 
   const changePin = async (e) => {

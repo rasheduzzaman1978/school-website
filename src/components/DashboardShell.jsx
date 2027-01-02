@@ -8,6 +8,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { performLogout } from "@/lib/logout";
 import { ROLE_LABELS, GENERAL_ROLES } from "@/lib/roles";
 
 const MENUS = {
@@ -157,14 +158,9 @@ export default function DashboardShell({ children }) {
     .sort((a, b) => b.path.length - a.path.length)[0]?.path;
 
   const handleLogout = async () => {
-    try {
-      await authClient.signOut();
-    } catch {}
-    await fetch("/api/student-pin/logout", { method: "POST" }).catch(() => {});
     setMe(null);
     setStudentProfile(null);
-    router.replace("/login");
-    router.refresh();
+    await performLogout();
   };
 
   const sidebarContent = (

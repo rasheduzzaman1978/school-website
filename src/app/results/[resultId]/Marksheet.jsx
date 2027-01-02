@@ -205,7 +205,7 @@ export default function Marksheet({
   const hasAllExams = viewExams.every((exam) => byExam[exam]);
 
   const cell =
-    "border border-slate-400 px-3 py-2 text-center dark:border-slate-600 print:border-slate-400 print:px-2 print:py-1";
+    "border border-slate-400 px-3 py-2 text-center dark:border-slate-600 print:border-slate-400 print:px-2 print:py-[0.8mm] print:leading-5";
   const labelCell = `${cell} bg-slate-50 font-semibold dark:bg-slate-800 print:bg-slate-50`;
 
   return (
@@ -280,10 +280,10 @@ export default function Marksheet({
       <div
         id="print-area"
         ref={printRef}
-        className="relative overflow-x-auto print:overflow-hidden rounded-2xl border border-slate-300 bg-white p-6 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-[#04122d] dark:text-white sm:p-10 print:rounded-none print:border-0 print:bg-white print:px-[10mm] print:pb-[6mm] print:pt-[6mm] print:text-black print:shadow-none"
+        className="relative overflow-x-auto print:overflow-hidden rounded-2xl border border-slate-300 bg-white p-6 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-[#04122d] dark:text-white sm:p-10 print:rounded-none print:border-0 print:bg-white print:px-[10mm] print:pb-[4mm] print:pt-[4mm] print:text-black print:shadow-none"
       >
         <DpeWatermark />
-        <div className="relative z-10 min-w-[640px] print:flex print:min-h-[283mm] print:min-w-0 print:flex-col">
+        <div className="relative z-10 min-w-[640px] print:flex print:h-[282mm] print:min-w-0 print:flex-col print:overflow-hidden">
         {/* হেডার */}
         <div className="flex items-start gap-4">
           <div className="min-w-0 flex-1">
@@ -310,7 +310,7 @@ export default function Marksheet({
 
         <div className="mt-3 border-t-[3px] border-green-800 print:mt-2" />
 
-        <div className="mt-16 text-center print:mt-[28mm]">
+        <div className="mt-10 text-center print:mt-[10mm]">
           <span className="inline-flex items-center justify-center gap-3">
             <span className="h-[2px] w-16 bg-gradient-to-l from-green-800 to-transparent print:w-12" />
             <span className="h-2.5 w-2.5 rotate-45 bg-amber-500 [print-color-adjust:exact]" />
@@ -320,8 +320,10 @@ export default function Marksheet({
             <span className="h-2.5 w-2.5 rotate-45 bg-amber-500 [print-color-adjust:exact]" />
             <span className="h-[2px] w-16 bg-gradient-to-r from-green-800 to-transparent print:w-12" />
           </span>
-          <p className="mt-2 font-semibold text-red-600 print:mt-1.5 print:text-sm">
-            {`${viewExams.join(" + ")} • ${toBn(current.academicYear)}`}
+          <p className="mb-3 mt-4 text-center print:mb-[3mm] print:mt-[4mm]">
+            <span className="inline-block rounded-full border border-red-200 bg-red-50 px-6 py-1.5 text-xl font-extrabold tracking-wide text-red-700 shadow-sm [print-color-adjust:exact] dark:border-red-800 dark:bg-red-950/40 dark:text-red-200 sm:text-2xl print:px-7 print:py-1 print:text-[20px] print:leading-7">
+              {`${viewExams.join(" + ")} • ${toBn(current.academicYear)}`}
+            </span>
           </p>
         </div>
 
@@ -491,7 +493,7 @@ export default function Marksheet({
         )}
 
         {/* স্বাক্ষর */}
-        <div className="mt-40 grid grid-cols-3 gap-6 text-center text-xs [break-inside:avoid] sm:text-sm print:mt-auto print:pt-[60mm] print:text-xs">
+        <div className="mt-24 grid grid-cols-3 gap-6 text-center text-xs [break-inside:avoid] sm:text-sm print:mt-auto print:pb-[2mm] print:pt-[14mm] print:text-xs">
           <div>
             <div className="mx-auto mb-2 w-full max-w-[160px] border-t border-slate-700 dark:border-slate-300 print:border-slate-700" />
             <p>অভিভাবকের স্বাক্ষর</p>

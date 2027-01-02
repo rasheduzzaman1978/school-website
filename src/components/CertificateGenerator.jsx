@@ -6,12 +6,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { isAdmin } from "@/lib/roles";
 import { PageLoader, Spinner } from "@/components/Loader";
-import { toastInfo } from "@/lib/toast";
+import { toastInfo, toastError, toastSuccess } from "@/lib/toast";
 import DpeWatermark from "@/components/DpeWatermark";
 import DateInput from "@/components/DateInput";
 import { sanitizeDigits } from "@/lib/marks";
 import { DEFAULT_ACADEMIC_YEAR } from "@/lib/academic-year-default";
 import { SCHOOL_BANNER } from "@/lib/schoolBanner";
+import { downloadElementAsPdf } from "@/lib/downloadPdf";
 import { GOV_LOGO } from "@/lib/govLogo";
 import { SCHOOL_LOGO } from "@/lib/schoolLogo";
 import {
@@ -79,13 +80,13 @@ const classPhrase = (cls) => {
   return canonical;
 };
 
-function CertTitle({ title }) {
+function CertTitle({ title, landscape = false }) {
   return (
-    <div className="mt-9 flex items-center justify-center gap-3">
+    <div className={`${landscape ? "mt-4 print:mt-3" : "mt-9"} flex items-center justify-center gap-3`}>
       <span className="h-[2px] w-16 bg-gradient-to-l from-green-800 to-transparent" />
       <span className="h-2 w-2 rotate-45 bg-amber-500" />
       <p
-        className="rounded-full border-2 border-green-800 bg-green-50 px-9 py-1.5 text-[24px] font-extrabold tracking-wide text-green-900 shadow-sm"
+        className={`rounded-full border-2 border-green-800 bg-gradient-to-b from-green-50 to-amber-50 px-10 py-1.5 font-extrabold tracking-wide text-green-900 shadow-sm ${landscape ? "text-[27px] print:text-[26px]" : "text-[24px]"}`}
         style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}
       >
         {title}
@@ -98,16 +99,16 @@ function CertTitle({ title }) {
 
 // বিদ্যালয়ের হেডার: সেটিংস ডিফল্ট থাকলে আগের ব্যানার ছবি হুবহু;
 // তথ্য/লোগো বদলালে সেটিংস থেকে হেডার তৈরি হয়
-function SchoolHeader({ settings }) {
+function SchoolHeader({ settings, landscape = false }) {
   const info = settings || DEFAULT_SCHOOL_SETTINGS;
   if (isDefaultSchoolSettings(info)) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={SCHOOL_BANNER} alt={info.name} className="mx-auto w-full max-w-[720px] object-contain bg-white [print-color-adjust:exact]" />
+      <img src={SCHOOL_BANNER} alt={info.name} className={`mx-auto w-full object-contain bg-white [print-color-adjust:exact] ${landscape ? "max-w-[860px] print:max-w-[205mm]" : "max-w-[720px]"}`} />
     );
   }
   return (
-    <div className="mx-auto flex max-w-[720px] items-center justify-center gap-3 bg-white [print-color-adjust:exact]">
+    <div className={`mx-auto flex items-center justify-center gap-3 bg-white [print-color-adjust:exact] ${landscape ? "max-w-[860px]" : "max-w-[720px]"}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={info.logo || SCHOOL_LOGO}
@@ -130,7 +131,7 @@ function SchoolHeader({ settings }) {
   );
 }
 
-function GovHeader({ title, showGradeTable = false, withLogo = false, withEmblem = false, settings }) {
+function GovHeader({ title, showGradeTable = false, withLogo = false, withEmblem = false, settings, landscape = false }) {
   return (
     <div className="relative text-center">
       {showGradeTable && (
@@ -166,16 +167,16 @@ function GovHeader({ title, showGradeTable = false, withLogo = false, withEmblem
         <img
           src={GOV_LOGO}
           alt="গণপ্রজাতন্ত্রী বাংলাদেশ সরকার"
-          className="mx-auto mb-1 h-[56px] w-[56px] object-contain bg-white [print-color-adjust:exact]"
+          className={`mx-auto mb-1 object-contain bg-white [print-color-adjust:exact] ${landscape ? "h-[42px] w-[42px] print:h-[11mm] print:w-[11mm]" : "h-[56px] w-[56px]"}`}
         />
       )}
-      <p className="text-[15px] font-semibold">গণপ্রজাতন্ত্রী বাংলাদেশ সরকার</p>
-      <p className="text-[15px]">প্রাথমিক ও গণশিক্ষা মন্ত্রণালয়</p>
-      <p className="text-[15px]">প্রাথমিক শিক্ষা অধিদপ্তর</p>
+      <p className={`${landscape ? "text-[14px] leading-5 print:text-[13px]" : "text-[15px]"} font-semibold`}>গণপ্রজাতন্ত্রী বাংলাদেশ সরকার</p>
+      <p className={landscape ? "text-[14px] leading-5 print:text-[13px]" : "text-[15px]"}>প্রাথমিক ও গণশিক্ষা মন্ত্রণালয়</p>
+      <p className={landscape ? "text-[14px] leading-5 print:text-[13px]" : "text-[15px]"}>প্রাথমিক শিক্ষা অধিদপ্তর</p>
       <div className="mt-2">
-        <SchoolHeader settings={settings} />
+        <SchoolHeader settings={settings} landscape={landscape} />
       </div>
-      <div className="mx-auto mt-2 h-[2px] w-full bg-green-800" style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }} />
+      <div className="mx-auto mt-2 h-[3px] w-full bg-gradient-to-r from-transparent via-green-800 to-transparent" style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }} />
     </div>
   );
 }
@@ -191,6 +192,26 @@ function TransferHeader({ title, settings }) {
       />
       <SchoolHeader settings={settings} />
     </div>
+  );
+}
+
+function CertificateFrameOrnaments() {
+  const corner =
+    "pointer-events-none absolute z-20 h-14 w-14 border-amber-500 [print-color-adjust:exact]";
+  const diamond =
+    "pointer-events-none absolute z-20 h-3 w-3 rotate-45 border border-amber-600 bg-green-800 [print-color-adjust:exact]";
+  return (
+    <>
+      <span className={`${corner} left-1.5 top-1.5 rounded-tl-[22px] border-l-4 border-t-4`} />
+      <span className={`${corner} right-1.5 top-1.5 rounded-tr-[22px] border-r-4 border-t-4`} />
+      <span className={`${corner} bottom-1.5 left-1.5 rounded-bl-[22px] border-b-4 border-l-4`} />
+      <span className={`${corner} bottom-1.5 right-1.5 rounded-br-[22px] border-b-4 border-r-4`} />
+      <span className={`${diamond} left-[26px] top-[26px]`} />
+      <span className={`${diamond} right-[26px] top-[26px]`} />
+      <span className={`${diamond} bottom-[26px] left-[26px]`} />
+      <span className={`${diamond} bottom-[26px] right-[26px]`} />
+      <span className="pointer-events-none absolute inset-2 z-0 rounded-[18px] border border-amber-500/50 [print-color-adjust:exact]" />
+    </>
   );
 }
 
@@ -219,6 +240,9 @@ function HeadTeacherSignature({
 
 export default function CertificateGenerator({ type }) {
   const title = TITLES[type] || "সনদপত্র";
+  const isLandscape = type === "testimonial" || type === "certificate";
+  const certRef = useRef(null);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
   const { data: session, isPending } = authClient.useSession();
 
   const [students, setStudents] = useState([]);
@@ -565,13 +589,14 @@ export default function CertificateGenerator({ type }) {
             left: 0;
             top: 0;
             width: 100%;
-            height: 296mm;
+            height: ${isLandscape ? "209mm" : "296mm"};
             box-shadow: none !important;
             border-radius: 0 !important;
-            padding: 8mm !important;
+            padding: ${isLandscape ? "5mm" : "8mm"} !important;
+            overflow: hidden !important;
           }
           @page {
-            size: A4;
+            size: A4 ${isLandscape ? "landscape" : "portrait"};
             margin: 0;
           }
         }
@@ -585,7 +610,7 @@ export default function CertificateGenerator({ type }) {
         শিক্ষার্থী না পাওয়া গেলে হাতে লিখেও তথ্য বসানো যাবে।
       </p>
 
-      <div className="grid gap-8 lg:grid-cols-2">
+      <div className={isLandscape ? "grid gap-8" : "grid gap-8 lg:grid-cols-2"}>
         {/* ফর্ম */}
         <div className="space-y-5 print:hidden">
           <div className="relative">
@@ -938,22 +963,46 @@ export default function CertificateGenerator({ type }) {
             </div>
           </div>
 
-          <button
-            onClick={() => {
-              toastInfo("প্রিন্টের জন্য তৈরি হচ্ছে…");
-              window.print();
-            }}
-            className="w-full rounded-xl bg-green-600 px-6 py-3 font-bold text-white hover:bg-green-700 sm:w-auto"
-          >
-            🖨️ প্রিন্ট করুন
-          </button>
+          <div className="flex flex-wrap gap-3">
+            <button
+              onClick={() => {
+                toastInfo("প্রিন্টের জন্য তৈরি হচ্ছে…");
+                window.print();
+              }}
+              className="w-full rounded-xl bg-green-600 px-6 py-3 font-bold text-white hover:bg-green-700 sm:w-auto"
+            >
+              🖨️ প্রিন্ট করুন
+            </button>
+            <button
+              disabled={downloadingPdf}
+              onClick={async () => {
+                if (!certRef.current || downloadingPdf) return;
+                setDownloadingPdf(true);
+                try {
+                  await downloadElementAsPdf(certRef.current, {
+                    filename: `${title}.pdf`,
+                    orientation: isLandscape ? "landscape" : "portrait",
+                    width: isLandscape ? 1123 : 794,
+                  });
+                  toastSuccess("PDF ডাউনলোড হয়েছে।");
+                } catch (e) {
+                  toastError(`PDF তৈরি করা যায়নি। ${e?.message || "আবার চেষ্টা করুন।"}`);
+                } finally {
+                  setDownloadingPdf(false);
+                }
+              }}
+              className="w-full rounded-xl bg-emerald-700 px-6 py-3 font-bold text-white hover:bg-emerald-800 disabled:opacity-60 sm:w-auto"
+            >
+              ⬇️ PDF ডাউনলোড
+            </button>
+          </div>
         </div>
 
         {/* প্রিভিউ — PDF ফরম্যাট অনুযায়ী */}
         <div>
-          <div className="certificate-print relative overflow-hidden border-2 border-green-900 bg-white p-2 text-slate-900 shadow-lg">
+          <div ref={certRef} className={`certificate-print relative overflow-hidden border-[3px] border-green-900 bg-white p-2 text-slate-900 shadow-lg ${isLandscape ? "print:h-[209mm]" : ""}`}>
             <div
-              className="relative flex min-h-[760px] flex-col border border-amber-600/80 px-7 py-6 print:h-full print:min-h-0"
+              className={`relative flex flex-col overflow-hidden rounded-[20px] border-2 border-amber-500/90 print:h-full print:min-h-0 ${isLandscape ? "aspect-[297/210] px-12 py-6 print:aspect-auto print:px-[10mm] print:py-[6mm]" : "min-h-[760px] px-7 py-6"}`}
               style={{
                 outline: "1px solid rgba(22,101,52,0.55)",
                 outlineOffset: "3px",
@@ -961,6 +1010,7 @@ export default function CertificateGenerator({ type }) {
                 WebkitPrintColorAdjust: "exact",
               }}
             >
+            <CertificateFrameOrnaments />
             <DpeWatermark />
             <div className="relative z-10 flex flex-1 flex-col">
               {type === "transfer" ? (
@@ -972,10 +1022,11 @@ export default function CertificateGenerator({ type }) {
                   withLogo
                   withEmblem
                   settings={schoolSettings}
+                  landscape={isLandscape}
                 />
               )}
 
-              <div className="mt-5 flex items-start justify-between text-[14px]">
+              <div className={`${isLandscape ? "mt-3 print:mt-2" : "mt-5"} flex items-start justify-between text-[14px]`}>
                 <div>
                   <p>সূত্র: {extra.refNo}</p>
                   <p>শিক্ষার্থীর আইডি: {sid}</p>
@@ -983,15 +1034,15 @@ export default function CertificateGenerator({ type }) {
                 <p>তারিখ: {extra.date} খ্রিষ্টাব্দ</p>
               </div>
 
-              <div className="mb-6 mt-2">
-                <CertTitle title={title} />
+              <div className={isLandscape ? "mb-4 mt-1 print:mb-3" : "mb-6 mt-2"}>
+                <CertTitle title={title} landscape={isLandscape} />
               </div>
 
-              <div className="space-y-4 text-justify text-[16.5px] leading-8">
+              <div className={`text-justify ${isLandscape ? "space-y-3 text-[17px] leading-8 print:text-[16px] print:leading-7" : "space-y-4 text-[16.5px] leading-8"}`}>
                 {body}
               </div>
 
-              <div className="mt-auto flex items-end justify-between pb-40 pt-10 print:pb-[46mm]">
+              <div className={`mt-auto flex items-end justify-between [break-inside:avoid] ${isLandscape ? "pb-4 pt-6 print:pb-[4mm] print:pt-[8mm]" : "pb-40 pt-10 print:pb-[46mm]"}`}>
                 <div className="text-center">
                   <div className="mb-1 flex h-12 w-48 items-end justify-center border-b border-slate-600">
                     {classTeacherSignature && (

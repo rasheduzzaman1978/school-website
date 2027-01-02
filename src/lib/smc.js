@@ -23,3 +23,4 @@ export const SMC_SEED_MEMBERS = [
   { name: "মোছাঃ সাহেরা খাতুন", fatherOrHusband: "এ.কে.এম. মনিরুজ্জামান", address: "বেতুয়া", mobile: "01723059841", category: "শিক্ষক প্রতিনিধি", designation: "সদস্য" },
   { name: "মোঃ রাশেদুজ্জামান", fatherOrHusband: "আলী আহমাদ", address: "কামালপুর", mobile: "01716651946", category: "প্রধান শিক্ষক (ভারপ্রাপ্ত)", designation: "সদস্য সচিব" },
 ];
+

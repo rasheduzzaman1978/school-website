@@ -46,9 +46,69 @@ export async function getStudentDashboardData(studentId) {
   const all = Array.isArray(resultsData)
     ? resultsData
     : resultsData?.results || resultsData?.data || [];
-  const results = all.filter(
-    (r) => String(r.studentId) === String(studentId)
-  );
+  // backend public /results অপ্রকাশিত ফলাফল বাদ দেয়, তাই মেধাক্রমও
+  // শুধু প্রকাশিত ফলাফলের ভিত্তিতেই হিসাব হয় — অপ্রকাশিতের মোট/ক্রম ফাঁস হয় না।
+  const results = all
+    .filter((r) => String(r.studentId) === String(studentId))
+    .map((r) => {
+      const group = all.filter(
+        (x) =>
+          x.className === r.className &&
+          x.section === r.section &&
+          String(x.academicYear) === String(r.academicYear) &&
+          x.examName === r.examName
+      );
+      const total = Number(r.total) || 0;
+      // সমান নম্বরে একই মেধাক্রম (নম্বরপত্রের হিসাবের মতোই)
+      const meritPosition =
+        group.filter((x) => (Number(x.total) || 0) > total).length + 1;
+      return { ...r, meritPosition, meritCount: group.length };
+    });
+
+  // সম্মিলিত মেধাক্রম: কোনো শিক্ষাবর্ষে শিক্ষার্থীর ২ বা ৩ পরীক্ষার
+  // প্রকাশিত ফলাফল থাকলে, ওই পরীক্ষাগুলোর সবকটিতে যাদের ফলাফল আছে
+  // তাদের সর্বমোটের ভিত্তিতে (নম্বরপত্রের computeCombined-এর মতোই)।
+  const combinedMerits = [];
+  const years = [...new Set(results.map((r) => String(r.academicYear)))];
+  for (const year of years) {
+    const mine = results.filter((r) => String(r.academicYear) === year);
+    const exams = [...new Set(mine.map((r) => r.examName))];
+    if (exams.length < 2) continue;
+    const base = mine[0];
+    const group = all.filter(
+      (x) =>
+        x.className === base.className &&
+        x.section === base.section &&
+        String(x.academicYear) === year &&
+        exams.includes(x.examName)
+    );
+    const totalsByStudent = new Map();
+    for (const x of group) {
+      const key = String(x.studentId);
+      if (!totalsByStudent.has(key))
+        totalsByStudent.set(key, { exams: new Set(), sum: 0 });
+      const entry = totalsByStudent.get(key);
+      if (!entry.exams.has(x.examName)) {
+        entry.exams.add(x.examName);
+        entry.sum += Number(x.total) || 0;
+      }
+    }
+    const complete = [...totalsByStudent.entries()]
+      .filter(([, v]) => v.exams.size === exams.length)
+      .map(([id, v]) => ({ id, sum: v.sum }));
+    const myEntry = complete.find((s) => s.id === String(studentId));
+    if (!myEntry) continue;
+    combinedMerits.push({
+      academicYear: base.academicYear,
+      className: base.className,
+      section: base.section,
+      examCount: exams.length,
+      total: myEntry.sum,
+      meritPosition:
+        complete.filter((s) => s.sum > myEntry.sum).length + 1,
+      meritCount: complete.length,
+    });
+  }
 
   // অপ্রকাশিত ফলাফল backend-ই বাদ দেয়; এখানে শুধু প্রকাশের বার্তা
   const publishEntries = await getResultPublishEntries();
@@ -74,7 +134,7 @@ export async function getStudentDashboardData(studentId) {
     () => null
   );
 
-  return { profile, results, publishNotices, attendance };
+  return { profile, results, combinedMerits, publishNotices, attendance };
 }
 
 // চলতি মাসের হাজিরার সারসংক্ষেপ (শিক্ষার্থীর নিজের পেজের হিসাবের মতোই)

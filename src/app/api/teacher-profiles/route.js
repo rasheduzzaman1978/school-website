@@ -6,6 +6,7 @@ import {
   getAllTeachers, ensureSeeded, matchOwnTeacher,
   TEACHER_FIELDS, ADMIN_ONLY_FIELDS, ROUTINE_DAYS,
 } from "@/lib/teacher-profiles";
+import { createNotification } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -134,7 +135,7 @@ export async function PUT(request) {
       { $set: {
           teacherId, teacherName: target.name, updates,
           fields: changed.length ? changed : ["(কোনো পরিবর্তন নেই)"],
-          submittedByName: updatedByName, submittedByRole: role,
+          submittedByName: updatedByName, submittedByRole: role, submittedById: String(user.id),
           status: "pending", submittedAt: now,
         } },
       { upsert: true }
@@ -142,6 +143,14 @@ export async function PUT(request) {
     await authDb.collection("teacher-profile-audit").insertOne({
       teacherId, teacherName: target.name, updatedByName, updatedByRole: role,
       action: "submit", fields: changed.length ? changed : ["(কোনো পরিবর্তন নেই)"], at: now,
+    });
+    await createNotification({
+      type: "teacher-profile",
+      title: "শিক্ষকের তথ্য/রুটিন হালনাগাদের অনুরোধ",
+      body: `${updatedByName} নিজের তথ্য হালনাগাদ জমা দিয়েছেন — অনুমোদন অপেক্ষমাণ`,
+      href: "/teacher-profile",
+      roles: ["admin"],
+      actorKey: `user:${user.id}`,
     });
     return NextResponse.json({
       success: true, pending: true,
@@ -159,6 +168,14 @@ export async function PUT(request) {
     action: "direct",
     fields: changed.length ? changed : ["(কোনো পরিবর্তন নেই)"],
     at: now,
+  });
+  await createNotification({
+    type: "teacher-profile",
+    title: "শিক্ষকের তথ্য/রুটিন হালনাগাদ হয়েছে",
+    body: `${updates.name || target.name}-এর তথ্য হালনাগাদ করা হয়েছে`,
+    href: "/teachers",
+    roles: ["teacher"],
+    actorKey: `user:${user.id}`,
   });
   return NextResponse.json({ success: true, message: "তথ্য হালনাগাদ হয়েছে।" });
 }

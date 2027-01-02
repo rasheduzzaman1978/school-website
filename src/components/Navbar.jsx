@@ -9,6 +9,7 @@ import { FaBars, FaChevronDown, FaLock, FaTimes } from "react-icons/fa";
 import { FiLogIn } from "react-icons/fi";
 
 import ThemeToggle from "@/components/ThemeToggle";
+import NotificationBell from "@/components/NotificationBell";
 
 import {
   Navbar,
@@ -451,6 +452,9 @@ export default function CustomNavbar() {
           >
 
             <ThemeToggle />
+
+            {/* নোটিফিকেশন ঘণ্টা: লগইন ব্যক্তির বাম পাশে */}
+            {(user || studentSession) && <NotificationBell />}
 
             {/* লগইন ব্যক্তি: ডেস্কটপে ছবি+নাম, মোবাইলে শুধু ছবি; হোভার/ক্লিকে প্রোফাইল মেনু */}
             {!user && !studentSession ? (

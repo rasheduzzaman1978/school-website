@@ -3,6 +3,7 @@ import { ObjectId } from "mongodb";
 import { getSessionUser } from "@/lib/session-role";
 import { resolveRole } from "@/lib/roles";
 import { verifyStudentToken, STUDENT_COOKIE } from "@/lib/student-pin-token";
+import { createNotification } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -76,6 +77,26 @@ export async function PATCH(request, { params }) {
 
   updates.updatedAt = now;
   await col.updateOne({ _id: doc._id }, { $set: updates });
+
+  // নোটিফিকেশন: সম্মতি হলে Admin+আবেদনকারী, সিদ্ধান্ত হলে আবেদনকারী
+  const applicantStudentId = String(doc.applicantId || "").startsWith("student:")
+    ? String(doc.applicantId).slice(8)
+    : null;
+  await createNotification({
+    type: "leave",
+    title:
+      action === "consent"
+        ? "ছুটির দরখাস্তে সম্মতি দেওয়া হয়েছে"
+        : action === "approve"
+          ? "ছুটির দরখাস্ত অনুমোদিত হয়েছে"
+          : "ছুটির দরখাস্ত বাতিল করা হয়েছে",
+    body: `${doc.applicantName} — ${doc.days} দিনের ছুটির আবেদন`,
+    href: "/leave",
+    roles: action === "consent" && doc.type !== "head" ? ["admin"] : [],
+    userIds: applicantStudentId ? [] : [doc.applicantId],
+    studentIds: applicantStudentId ? [applicantStudentId] : [],
+    actorKey: `user:${who.user.id}`,
+  });
   return NextResponse.json({
     success: true,
     message:

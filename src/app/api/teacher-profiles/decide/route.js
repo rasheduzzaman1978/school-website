@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { requireRole } from "@/lib/session-role";
 import { ensureSeeded } from "@/lib/teacher-profiles";
+import { createNotification } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -41,6 +42,23 @@ export async function POST(request) {
     updatedByName: req.submittedByName, updatedByRole: req.submittedByRole,
     decidedByName: user.name || "", action,
     fields: req.fields || [], at: now, submittedAt: req.submittedAt,
+  });
+  // সিদ্ধান্তের নোটিফিকেশন সংশ্লিষ্ট শিক্ষককে (আইডি না থাকলে নামে খোঁজা)
+  let targetUserId = req.submittedById || null;
+  if (!targetUserId && req.submittedByName) {
+    const u = await authDb.collection("user").findOne({ name: req.submittedByName });
+    targetUserId = u ? String(u.id || u._id) : null;
+  }
+  await createNotification({
+    type: "teacher-profile",
+    title: action === "approve"
+      ? "আপনার তথ্য/রুটিন হালনাগাদ অনুমোদিত হয়েছে"
+      : "আপনার তথ্য/রুটিন হালনাগাদ বাতিল করা হয়েছে",
+    body: req.teacherName || "",
+    href: "/teacher-profile",
+    userIds: targetUserId ? [targetUserId] : [],
+    roles: targetUserId ? [] : ["teacher"],
+    actorKey: `user:${user.id}`,
   });
   return NextResponse.json({
     success: true,

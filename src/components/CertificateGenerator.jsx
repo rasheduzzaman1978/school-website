@@ -84,6 +84,32 @@ const normalizeBn = (value) =>
     .toLowerCase();
 
 // শ্রেণির বাক্যাংশ: "পঞ্চম" / "প্রাক-প্রাথমিক (৫+ বয়সী)"
+
+// শিক্ষার্থীর রেকর্ডের নানা আকার (currentRoll/roll ইত্যাদি) একরূপ করা,
+// যাতে আইডি দিয়ে বাছলেই রোলসহ সব ঘর অটো বসে
+const pickField = (s, keys) => {
+  for (const k of keys) {
+    const v = s?.[k];
+    if (v !== undefined && v !== null && String(v).trim() !== "") return v;
+  }
+  return "";
+};
+const studentRoll = (s) =>
+  pickField(s, ["currentRoll", "roll", "rollNumber", "classRoll", "studentRoll"]);
+const studentClass = (s) =>
+  pickField(s, ["currentClass", "className", "class", "studentClass"]);
+const studentSection = (s) =>
+  pickField(s, ["currentSection", "section", "studentSection"]);
+const mergeStudent = (selected, base) => {
+  if (!base) return selected;
+  const merged = { ...base };
+  for (const [k, v] of Object.entries(selected || {})) {
+    if (v !== undefined && v !== null && String(v).trim() !== "") merged[k] = v;
+  }
+  if (!studentRoll(merged)) merged.currentRoll = studentRoll(base);
+  return merged;
+};
+
 const classPhrase = (cls) => {
   const canonical = classLabel(cls);
   if (isPrePrimaryClass(canonical)) {
@@ -396,9 +422,9 @@ export default function CertificateGenerator({ type }) {
           normalizeBn(s.name).includes(qBn);
         return (
           matchesQuery &&
-          (!filterClass || classLabel(s.currentClass) === classLabel(filterClass)) &&
-          (!filterSection || normalizeSection(s.currentSection) === normalizeSection(filterSection)) &&
-          (!rollNorm || normalizeDigits(s.currentRoll) === rollNorm) &&
+          (!filterClass || classLabel(studentClass(s)) === classLabel(filterClass)) &&
+          (!filterSection || normalizeSection(studentSection(s)) === normalizeSection(filterSection)) &&
+          (!rollNorm || normalizeDigits(studentRoll(s)) === rollNorm) &&
           (!filterYear ||
             String(s.academicYear || "") === String(filterYear))
         );
@@ -406,8 +432,12 @@ export default function CertificateGenerator({ type }) {
       .slice(0, 20);
   }, [query, students, yearStudents, filterClass, filterSection, filterRoll, filterYear]);
 
-  const selectStudent = (s) => {
+  const selectStudent = (selected) => {
     gradeTouchedRef.current = false;
+    const base = students.find(
+      (x) => canonicalStudentId(x.studentId) === canonicalStudentId(selected.studentId)
+    );
+    const s = mergeStudent(selected, base);
     setForm({
       studentId: formatStudentId(s.studentId),
       name: s.name || "",
@@ -418,9 +448,9 @@ export default function CertificateGenerator({ type }) {
       upazila: s.upazila || "উল্লাপাড়া",
       district: s.district || "সিরাজগঞ্জ",
       dateOfBirth: toIsoDate(s.dateOfBirth),
-      currentClass: classLabel(s.currentClass) || "পঞ্চম",
-      currentSection: s.currentSection || "প্রযোজ্য নয়",
-      currentRoll: toBengaliDigits(s.currentRoll ?? ""),
+      currentClass: classLabel(studentClass(s)) || "পঞ্চম",
+      currentSection: studentSection(s) || "প্রযোজ্য নয়",
+      currentRoll: toBengaliDigits(studentRoll(s)),
       academicYear: toBengaliDigits(
         s.academicYear || DEFAULT_ACADEMIC_YEAR
       ),
@@ -430,7 +460,7 @@ export default function CertificateGenerator({ type }) {
       ...prev,
       grade: "",
       gradeLevel: "",
-      studiedUpTo: classLabel(s.currentClass) || prev.studiedUpTo,
+      studiedUpTo: classLabel(studentClass(s)) || prev.studiedUpTo,
     }));
     setVillageCustom(!!s.village && !VILLAGES.includes(s.village));
     setQuery("");
@@ -760,9 +790,9 @@ export default function CertificateGenerator({ type }) {
                     onClick={() => selectStudent(s)}
                     className="block w-full px-4 py-2.5 text-left text-sm text-slate-800 hover:bg-green-50 dark:text-slate-100 dark:hover:bg-slate-700"
                   >
-                    <b>{s.name}</b> — {classDisplayLabel(s.currentClass)},
-                    শাখা {s.currentSection === "প্রযোজ্য নয়" ? "—" : s.currentSection}, রোল{" "}
-                    {toBengaliDigits(s.currentRoll)}, শিক্ষাবর্ষ{" "}
+                    <b>{s.name}</b> — {classDisplayLabel(studentClass(s))},
+                    শাখা {studentSection(s) === "প্রযোজ্য নয়" ? "—" : studentSection(s)}, রোল{" "}
+                    {toBengaliDigits(studentRoll(s))}, শিক্ষাবর্ষ{" "}
                     {toBengaliDigits(s.academicYear || "")} (
                     {formatStudentId(s.studentId)})
                   </button>

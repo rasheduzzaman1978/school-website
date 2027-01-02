@@ -5,7 +5,7 @@
 // শিক্ষার্থী নিজের ফলাফল/ছুটি ও নোটিশ। লেখায় গোপন তথ্য (মোবাইল/জন্মতারিখ) থাকে না।
 import { resolveRole } from "@/lib/roles";
 import { getSessionUser, getStudentIdentity } from "@/lib/session-role";
-import { notices } from "@/lib/notices";
+import { activeNotices } from "@/lib/notices";
 
 export async function notificationsCollection() {
   const { authDb } = await import("@/lib/auth");
@@ -58,7 +58,7 @@ export async function createNotification({
 
 // নোটিশ কোডে প্রকাশিত হয় — নতুন নোটিশ এলেই একবার নোটিফিকেশন তৈরি হবে।
 export async function syncNoticeNotifications() {
-  for (const n of notices.slice(0, 10)) {
+  for (const n of activeNotices.slice(0, 10)) {
     const when = new Date(`${n.publishDate || n.date}T09:00:00+06:00`);
     if (Number.isNaN(when.getTime())) continue;
     // ৬০ দিনের পুরনো নোটিশে নতুন করে নোটিফিকেশন নয়

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "react-toastify";
@@ -19,6 +19,14 @@ export default function LoginClient() {
   const [form, setForm] = useState({ identifier: "", password: "" });
   const [student, setStudent] = useState({ studentId: "", pin: "" });
   const [foundStudent, setFoundStudent] = useState(null);
+  const [idleMessage, setIdleMessage] = useState(false);
+
+  // নিষ্ক্রিয় থাকায় অটোমেটিক লগআউট হলে কারণ জানানো
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("reason") === "idle") {
+      setIdleMessage(true);
+    }
+  }, []);
 
   const handleTeacherLogin = async (e) => {
     e.preventDefault();
@@ -118,6 +126,11 @@ export default function LoginClient() {
           <p className="mt-3 text-sm font-semibold text-emerald-700 dark:text-emerald-300">গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়</p>
           <h1 className="mt-1 text-3xl font-extrabold text-gray-900 dark:text-white">লগইন</h1>
         </div>
+        {idleMessage && (
+          <p className="mt-4 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-center text-sm font-semibold text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200">
+            অনেকক্ষণ নিষ্ক্রিয় থাকায় নিরাপত্তার জন্য অটোমেটিক লগআউট হয়েছে। আবার লগইন করুন।
+          </p>
+        )}
         <div className="mt-6 grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1 dark:bg-white/[0.06]">
           <button
             type="button"

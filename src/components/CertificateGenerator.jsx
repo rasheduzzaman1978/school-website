@@ -41,6 +41,7 @@ import {
   nextClass,
   normalizeDigits,
   normalizeGender,
+  normalizeSection,
   toBengaliDigits,
 } from "@/app/student-info/shared";
 
@@ -50,6 +51,7 @@ const TITLES = {
   transfer: "ছাড়পত্র",
 };
 
+const VILLAGES = ["পারকুল","কামালপুর","সেনগাঁতী","ভাগলগাছি","ফরিদপুর","হাটএকান্নপুর","চকরহিম","কোনাগাঁতী","খোশালপুর","কালাশিংবাড়ি"];
 const RESULTS_API = "https://goyhatta-gps-server.onrender.com/results";
 const SCHOOL = "গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়";
 const ADDRESS = "গ্রাম: পারকুল, ডাকঘর: গয়হাট্টা-৬৭৬২, উল্লাপাড়া, সিরাজগঞ্জ।";
@@ -69,6 +71,17 @@ const GRADE_TABLE = [
 
 const gradeFromPercent = (percent) =>
   GRADE_TABLE.find((g) => percent >= g.min) || GRADE_TABLE[3];
+
+// বাংলা লেখা একরূপ করা: য়/য+়, ড়/ড+়, ঢ়/ঢ+় দুই রকমেই নাম মিলবে
+const normalizeBn = (value) =>
+  String(value || "")
+    .normalize("NFC")
+    .replace(/\u09af\u09bc/g, "\u09df")
+    .replace(/\u09a1\u09bc/g, "\u09dc")
+    .replace(/\u09a2\u09bc/g, "\u09dd")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
 
 // শ্রেণির বাক্যাংশ: "পঞ্চম" / "প্রাক-প্রাথমিক (৫+ বয়সী)"
 const classPhrase = (cls) => {
@@ -251,11 +264,15 @@ export default function CertificateGenerator({ type }) {
   });
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
+  const [loadTick, setLoadTick] = useState(0);
   const [query, setQuery] = useState("");
   const [filterClass, setFilterClass] = useState("");
   const [filterSection, setFilterSection] = useState("");
   const [filterRoll, setFilterRoll] = useState("");
   const [filterYear, setFilterYear] = useState("");
+  const [yearStudents, setYearStudents] = useState(null);
+  const [yearLoading, setYearLoading] = useState(false);
+  const [villageCustom, setVillageCustom] = useState(false);
   const [gradeNote, setGradeNote] = useState("");
   const [teacherSignatures, setTeacherSignatures] = useState([]);
   const [classTeacherSignature, setClassTeacherSignature] = useState(null);
@@ -336,7 +353,28 @@ export default function CertificateGenerator({ type }) {
     return () => {
       cancelled = true;
     };
-  }, [session?.user]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.user?.id, loadTick]);
+
+  // শিক্ষাবর্ষ বাছলে ওই বছরের শ্রেণি/শাখা/রোল অনুযায়ী তালিকা (year-history)
+  useEffect(() => {
+    if (!filterYear || !isAdmin(session?.user)) {
+      setYearStudents(null);
+      return;
+    }
+    let cancelled = false;
+    setYearLoading(true);
+    (async () => {
+      const { ok, data } = await apiFetch(`/year-history?year=${filterYear}`);
+      if (cancelled) return;
+      setYearLoading(false);
+      setYearStudents(ok ? extractStudents(data) : []);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterYear, session?.user?.id]);
 
   const results = useMemo(() => {
     const q = query.trim();
@@ -345,25 +383,28 @@ export default function CertificateGenerator({ type }) {
       return [];
     const qId = canonicalStudentId(q);
     const qNorm = normalizeDigits(q).replace(/[-\s]/g, "");
-    return students
+    const qBn = normalizeBn(q);
+    const source =
+      filterYear && Array.isArray(yearStudents) ? yearStudents : students;
+    return source
       .filter((s) => {
         const idNorm = String(s.studentId || "").replace(/[-\s]/g, "");
         const matchesQuery =
           !q ||
           canonicalStudentId(s.studentId) === qId ||
           (qNorm && idNorm.includes(qNorm)) ||
-          String(s.name || "").includes(q);
+          normalizeBn(s.name).includes(qBn);
         return (
           matchesQuery &&
-          (!filterClass || classLabel(s.currentClass) === filterClass) &&
-          (!filterSection || s.currentSection === filterSection) &&
+          (!filterClass || classLabel(s.currentClass) === classLabel(filterClass)) &&
+          (!filterSection || normalizeSection(s.currentSection) === normalizeSection(filterSection)) &&
           (!rollNorm || normalizeDigits(s.currentRoll) === rollNorm) &&
           (!filterYear ||
             String(s.academicYear || "") === String(filterYear))
         );
       })
       .slice(0, 20);
-  }, [query, students, filterClass, filterSection, filterRoll, filterYear]);
+  }, [query, students, yearStudents, filterClass, filterSection, filterRoll, filterYear]);
 
   const selectStudent = (s) => {
     gradeTouchedRef.current = false;
@@ -391,6 +432,7 @@ export default function CertificateGenerator({ type }) {
       gradeLevel: "",
       studiedUpTo: classLabel(s.currentClass) || prev.studiedUpTo,
     }));
+    setVillageCustom(!!s.village && !VILLAGES.includes(s.village));
     setQuery("");
   };
 
@@ -550,29 +592,18 @@ export default function CertificateGenerator({ type }) {
           শাখা: {section}, পিতা: <b>{father}</b>, মাতা: <b>{mother}</b>,
           গ্রাম: {village}, উপজেলা: {form.upazila || "………………"}, জেলা:{" "}
           {form.district || "………………"} — {schoolName}য়ের {classPhrase(cls)}{" "}
-          শ্রেণির {year} শিক্ষাবর্ষের একজন নিয়মিত শিক্ষার্থী ছিল।
+          শ্রেণির {year} শিক্ষাবর্ষের একজন নিয়মিত শিক্ষার্থী ছিল। বিদ্যালয়ের
+          ভর্তি রেজিস্টার অনুযায়ী তার জন্মতারিখ: {dob} খ্রিষ্টাব্দ (কথায়:{" "}
+          {dobWords})।
+          {isPrePrimaryClass(cls)
+            ? ` সে জাতীয় শিক্ষাক্রম ও পাঠ্যপুস্তক বোর্ড (NCTB) প্রণীত প্রাক-প্রাথমিক শিক্ষাক্রমের নির্ধারিত শিখন-শেখানো কার্যক্রমে সক্রিয়ভাবে অংশগ্রহণ করেছে এবং সফলতার সাথে প্রাক-প্রাথমিক শিক্ষা সমাপ্ত করেছে। ফলে সে ${next ? classDisplayLabel(next) : "প্রথম শ্রেণি"}তে ভর্তি হওয়ার উপযুক্ততা অর্জন করেছে।`
+            : next
+              ? ` সে সফলতার সাথে ${classDisplayLabel(cls)}র শিক্ষা সমাপ্ত করেছে। ফলে সে ${classDisplayLabel(next)}তে ভর্তি হওয়ার উপযুক্ততা অর্জন করেছে।`
+              : ""}
         </p>
         <p>
-          বিদ্যালয়ের ভর্তি রেজিস্টার অনুযায়ী তার জন্মতারিখ: {dob} খ্রিষ্টাব্দ
-          (কথায়: {dobWords})।
-        </p>
-        {isPrePrimaryClass(cls) ? (
-          <p>
-            সে জাতীয় শিক্ষাক্রম ও পাঠ্যপুস্তক বোর্ড (NCTB) প্রণীত প্রাক-প্রাথমিক
-            শিক্ষাক্রমের নির্ধারিত শিখন-শেখানো কার্যক্রমে সক্রিয়ভাবে অংশগ্রহণ
-            করেছে এবং সফলতার সাথে প্রাক-প্রাথমিক শিক্ষা সমাপ্ত করেছে। ফলে সে{" "}
-            {next ? classDisplayLabel(next) : "প্রথম শ্রেণি"}তে ভর্তি হওয়ার
-            উপযুক্ততা অর্জন করেছে।
-          </p>
-        ) : next ? (
-          <p>
-            সে সফলতার সাথে {classDisplayLabel(cls)}র শিক্ষা সমাপ্ত করেছে। ফলে
-            সে {classDisplayLabel(next)}তে ভর্তি হওয়ার উপযুক্ততা অর্জন করেছে।
-          </p>
-        ) : null}
-        {extra.purpose ? <p>{extra.purpose}</p> : null}
-        {extra.remarks ? <p>{extra.remarks}</p> : null}
-        <p>
+          {extra.purpose ? `${extra.purpose} ` : ""}
+          {extra.remarks ? `${extra.remarks} ` : ""}
           আমার জানামতে, সে অত্যন্ত ভদ্র, বিনয়ী, নম্র ও নিয়মানুবর্তী। আমি তার
           সুস্বাস্থ্য, সুন্দর জীবন ও উজ্জ্বল ভবিষ্যৎ কামনা করি।
         </p>
@@ -690,8 +721,19 @@ export default function CertificateGenerator({ type }) {
                 </select>
               </div>
             </div>
-            {(filterClass || filterSection || filterRoll || filterYear) && results.length === 0 && !loading && (
-              <p className="mt-2 text-sm text-slate-500">এই শর্তে কোনো শিক্ষার্থী পাওয়া যায়নি।</p>
+            {(query.trim() || filterClass || filterSection || filterRoll || filterYear) &&
+              results.length === 0 &&
+              !loading &&
+              !yearLoading &&
+              students.length > 0 && (
+                <p className="mt-2 text-sm font-semibold text-red-600">
+                  এই শর্তে কোনো শিক্ষার্থী পাওয়া যায়নি। আইডি/নাম/শ্রেণি/শাখা/রোল/শিক্ষাবর্ষ যাচাই করুন।
+                </p>
+              )}
+            {yearLoading && (
+              <p className="mt-1 flex items-center gap-2 text-xs text-slate-500">
+                <Spinner className="h-3.5 w-3.5" /> {toBengaliDigits(filterYear)} শিক্ষাবর্ষের তালিকা আনা হচ্ছে…
+              </p>
             )}
             {loading && (
               <p className="mt-1 flex items-center gap-2 text-xs text-slate-500">
@@ -699,10 +741,19 @@ export default function CertificateGenerator({ type }) {
               </p>
             )}
             {loadError && (
-              <p className="mt-1 text-xs text-red-600">{loadError}</p>
+              <p className="mt-1 text-xs text-red-600">
+                {loadError}{" "}
+                <button
+                  type="button"
+                  onClick={() => setLoadTick((v) => v + 1)}
+                  className="font-bold underline"
+                >
+                  আবার চেষ্টা করুন
+                </button>
+              </p>
             )}
             {results.length > 0 && (
-              <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-600 dark:bg-slate-800">
+              <div className="mt-2 max-h-80 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-600 dark:bg-slate-800">
                 {results.map((s) => (
                   <button
                     key={s.studentId}
@@ -849,12 +900,33 @@ export default function CertificateGenerator({ type }) {
               <>
                 <div>
                   <label className={labelCls}>গ্রাম</label>
-                  <input
+                  <select
                     className={inputCls}
-                    value={form.village}
-                    onChange={set("village")}
-                    placeholder="তথ্যে থাকলে নিজে বসবে"
-                  />
+                    value={villageCustom ? "অন্যান্য" : form.village}
+                    onChange={(e) => {
+                      if (e.target.value === "অন্যান্য") {
+                        setVillageCustom(true);
+                        setForm({ ...form, village: "" });
+                      } else {
+                        setVillageCustom(false);
+                        setForm({ ...form, village: e.target.value });
+                      }
+                    }}
+                  >
+                    <option value="">গ্রাম বেছে নিন</option>
+                    {VILLAGES.map((v) => (
+                      <option key={v} value={v}>{v}</option>
+                    ))}
+                    <option value="অন্যান্য">অন্যান্য</option>
+                  </select>
+                  {villageCustom && (
+                    <input
+                      className={`${inputCls} mt-2`}
+                      value={form.village}
+                      onChange={set("village")}
+                      placeholder="গ্রামের নাম লিখুন"
+                    />
+                  )}
                 </div>
                 <div>
                   <label className={labelCls}>উপজেলা</label>
@@ -1128,7 +1200,7 @@ export default function CertificateGenerator({ type }) {
                 {body}
               </div>
 
-              <div className={`mt-auto flex items-end justify-between [break-inside:avoid] ${isLandscape ? (compact ? "pb-4 pt-4 print:pb-[7mm] print:pt-[5mm]" : "pb-8 pt-8 print:pb-[10mm] print:pt-[10mm]") : compact ? "pb-16 pt-6 print:pb-[18mm]" : "pb-40 pt-10 print:pb-[46mm]"}`}>
+              <div className={`mt-auto flex items-end justify-between [break-inside:avoid] ${isLandscape ? (compact ? "pb-8 pt-4 print:pb-[13mm] print:pt-[5mm]" : "pb-14 pt-8 print:pb-[17mm] print:pt-[10mm]") : compact ? "pb-16 pt-6 print:pb-[18mm]" : "pb-40 pt-10 print:pb-[46mm]"}`}>
                 <div className="text-center">
                   <div className="mb-1 flex h-12 w-48 items-end justify-center border-b border-slate-600">
                     {classTeacherSignature && (

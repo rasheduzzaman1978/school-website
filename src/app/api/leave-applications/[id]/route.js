@@ -64,17 +64,54 @@ export async function PATCH(request, { params }) {
     updates = {
       substituteSignature: me?.signature || null,
       consentAt: now,
-      // প্রধান শিক্ষকের দরখাস্ত অফিসে জমা যাবে; শিক্ষকেরটা প্রধান শিক্ষকের কাছে
+      // সম্মতি আলাদা ধাপ: এখনো চূড়ান্ত জমা হয়নি। আবেদনকারী
+      // "জমা দিন" চাপলে তবেই Admin-এর কাছে যাবে।
+      status: "consent_given",
+    };
+  } else if (action === "final_submit") {
+    // চূড়ান্ত জমা: শুধু আবেদনকারী, সম্মতি পাওয়ার পরই
+    if (!who.user || doc.applicantId !== who.user.id) {
+      // পুরনো id রূপেও মেলানো
+      const or = who.user
+        ? [{ id: who.user.id }, { _id: who.user.id }]
+        : [];
+      if (who.user && ObjectId.isValid(who.user.id))
+        or.push({ _id: new ObjectId(who.user.id) });
+      if (who.user?.email) or.push({ email: who.user.email });
+      const meDoc = or.length
+        ? await authDb.collection("user").findOne({ $or: or })
+        : null;
+      const myIds = [who.user?.id, meDoc?.id, meDoc ? String(meDoc._id) : null]
+        .filter(Boolean)
+        .map(String);
+      if (!myIds.includes(String(doc.applicantId)))
+        return fail("এই দরখাস্ত জমা দেওয়ার অনুমতি আপনার নেই।", 403);
+    }
+    if (doc.status === "pending_consent" || !doc.consentAt)
+      return fail(
+        "বিকল্প/পরিচালনাকারী শিক্ষকের সম্মতি ছাড়া জমা দেওয়া যাবে না। সম্মতি পাওয়ার পর জমা দিন।",
+        400
+      );
+    if (doc.status !== "consent_given")
+      return fail("এই দরখাস্ত আগেই জমা দেওয়া হয়েছে।", 400);
+    updates = {
+      // প্রধান শিক্ষকেরটা অফিসে জমা; বাকিদেরটা Admin-এর অনুমোদনের অপেক্ষায়
       status: doc.type === "head" ? "submitted" : "pending_approval",
+      submittedAt: now,
     };
   } else if (action === "approve" || action === "reject") {
     if (who.kind !== "admin")
       return fail("এটি শুধু Admin (প্রধান শিক্ষক)-এর জন্য।", 403);
     // সম্মতি বাধ্যতামূলক: বিকল্প/পরিচালনাকারী শিক্ষকের সম্মতির আগে
     // অনুমোদন করা যাবে না (বাতিল করা যাবে)। শিক্ষার্থীর সম্মতি লাগে না।
-    if (action === "approve" && doc.status === "pending_consent")
+    if (
+      action === "approve" &&
+      ["pending_consent", "consent_given"].includes(doc.status)
+    )
       return fail(
-        "বিকল্প/পরিচালনাকারী শিক্ষকের সম্মতির অপেক্ষায় আছে। সম্মতি পাওয়ার পর অনুমোদন করা যাবে।",
+        doc.status === "pending_consent"
+          ? "বিকল্প/পরিচালনাকারী শিক্ষকের সম্মতির অপেক্ষায় আছে। সম্মতি ও চূড়ান্ত জমার পর অনুমোদন করা যাবে।"
+          : "সম্মতি পাওয়া গেছে, কিন্তু আবেদনকারী এখনো চূড়ান্ত জমা দেননি। জমার পর অনুমোদন করা যাবে।",
         400
       );
     const allowed =
@@ -110,19 +147,28 @@ export async function PATCH(request, { params }) {
   };
   const applicantIds = applicantStudentId ? [] : await idForms(doc.applicantId);
   const substituteIds =
-    action === "consent" ? [] : await idForms(doc.substituteId);
+    action === "consent" || action === "final_submit"
+      ? []
+      : await idForms(doc.substituteId);
   await createNotification({
     type: "leave",
     title:
       action === "consent"
-        ? "ছুটির দরখাস্তে সম্মতি দেওয়া হয়েছে"
-        : action === "approve"
-          ? "ছুটির দরখাস্ত অনুমোদিত হয়েছে"
-          : "ছুটির দরখাস্ত বাতিল করা হয়েছে",
+        ? "ছুটির দরখাস্তে সম্মতি দেওয়া হয়েছে — এখন জমা দিন"
+        : action === "final_submit"
+          ? "নতুন ছুটির দরখাস্ত জমা হয়েছে"
+          : action === "approve"
+            ? "ছুটির দরখাস্ত অনুমোদিত হয়েছে"
+            : "ছুটির দরখাস্ত বাতিল করা হয়েছে",
     body: `${doc.applicantName} — ${doc.days} দিনের ছুটির আবেদন`,
     href: "/leave",
-    roles: action === "consent" && doc.type !== "head" ? ["admin"] : [],
-    userIds: [...applicantIds, ...substituteIds],
+    // সম্মতির খবর শুধু আবেদনকারীকে; চূড়ান্ত জমার খবর Admin-কে
+    roles:
+      action === "final_submit" && doc.type !== "head" ? ["admin"] : [],
+    userIds:
+      action === "final_submit"
+        ? []
+        : [...applicantIds, ...substituteIds],
     studentIds: applicantStudentId ? [applicantStudentId] : [],
     actorKey: `user:${who.user.id}`,
   });
@@ -130,10 +176,14 @@ export async function PATCH(request, { params }) {
     success: true,
     message:
       action === "consent"
-        ? "সম্মতি দেওয়া হয়েছে, স্বাক্ষর যুক্ত হয়েছে।"
-        : action === "approve"
-          ? "দরখাস্ত অনুমোদিত হয়েছে।"
-          : "দরখাস্ত বাতিল করা হয়েছে।",
+        ? "সম্মতি দেওয়া হয়েছে, স্বাক্ষর যুক্ত হয়েছে। আবেদনকারী এখন জমা দিতে পারবেন।"
+        : action === "final_submit"
+          ? doc.type === "head"
+            ? "দরখাস্ত জমা দেওয়া হয়েছে।"
+            : "দরখাস্ত জমা হয়েছে, প্রধান শিক্ষকের কাছে পাঠানো হয়েছে। অনুমোদনের পর প্রিন্ট/PDF করা যাবে।"
+          : action === "approve"
+            ? "দরখাস্ত অনুমোদিত হয়েছে।"
+            : "দরখাস্ত বাতিল করা হয়েছে।",
     application: { ...doc, ...updates, _id: String(doc._id) },
   });
 }

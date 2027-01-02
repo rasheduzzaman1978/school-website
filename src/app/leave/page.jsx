@@ -25,6 +25,7 @@ import {
 
 const STATUS_STYLES = {
   pending_consent: "bg-amber-100 text-amber-800 ring-amber-300",
+  consent_given: "bg-teal-100 text-teal-800 ring-teal-300",
   pending_approval: "bg-sky-100 text-sky-800 ring-sky-300",
   submitted: "bg-violet-100 text-violet-800 ring-violet-300",
   approved: "bg-emerald-100 text-emerald-800 ring-emerald-300",
@@ -162,7 +163,7 @@ export default function LeavePage() {
       toast.success(
         role === "student"
           ? "দরখাস্ত জমা হয়েছে, প্রধান শিক্ষকের কাছে পাঠানো হয়েছে। অনুমোদনের পর প্রিন্ট/PDF করা যাবে।"
-          : "দরখাস্ত সম্মতির অপেক্ষায় আছে। বিকল্প শিক্ষক সম্মতি দিলে অনুমোদনের ধাপে যাবে; অনুমোদনের পর প্রিন্ট/PDF করা যাবে।"
+          : "সম্মতির অনুরোধ পাঠানো হয়েছে। বিকল্প শিক্ষক সম্মতি দিলে “আমার দরখাস্ত” থেকে জমা দিন চাপলেই Admin-এর কাছে যাবে।"
       );
       setForm({ reason: "", fromDate: "", toDate: "", substituteId: "", guardianName: "" });
       await load();
@@ -317,6 +318,23 @@ export default function LeavePage() {
         >
           দরখাস্ত দেখুন
         </button>
+        {app.status === "consent_given" &&
+          (app.applicantId === myId || myIds.includes(String(app.applicantId))) && (
+            <button
+              type="button"
+              disabled={busyId === app._id}
+              onClick={() => act(app, "final_submit")}
+              className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
+            >
+              ✅ সম্মতি পাওয়া গেছে — জমা দিন
+            </button>
+          )}
+        {app.status === "pending_consent" &&
+          (app.applicantId === myId || myIds.includes(String(app.applicantId))) && (
+            <span className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800 ring-1 ring-amber-200">
+              সম্মতি ছাড়া জমা/প্রিন্ট করা যাবে না
+            </span>
+          )}
         {app.status === "pending_consent" &&
           myIds.includes(String(app.substituteId)) && (
           <button
@@ -409,10 +427,8 @@ export default function LeavePage() {
         <p className="mt-1 text-gray-600">
           {role === "admin"
             ? "আপনার দরখাস্ত উপজেলা সহকারী প্রাথমিক শিক্ষা অফিসার বরাবর যাবে; শিক্ষক, কর্মচারী ও শিক্ষার্থীদের দরখাস্ত এখানে অনুমোদন করবেন।"
-            : role === "teacher"
-              ? "দরখাস্ত প্রধান শিক্ষক বরাবর যাবে; বিকল্প শিক্ষক সম্মতি ও স্বাক্ষর দিলে প্রধান শিক্ষক অনুমোদন করবেন।"
-              : isStaff
-                ? "দরখাস্ত প্রধান শিক্ষক বরাবর যাবে; বিকল্প শিক্ষকের সম্মতি ও স্বাক্ষর বাধ্যতামূলক। অনুমোদনের পরই প্রিন্ট/PDF করা যাবে।"
+            : isStaff
+              ? "প্রথমে বিকল্প/পরিচালনাকারী শিক্ষকের সম্মতির জন্য পাঠান। সম্মতি ছাড়া জমা/প্রিন্ট করা যাবে না; সম্মতি পেলে “জমা দিন” চাপলেই Admin-এর কাছে যাবে। অনুমোদনের পরই প্রিন্ট/PDF করা যাবে।"
                 : "অগ্রিম বা পরে এসেও দরখাস্ত জমা দিতে পারবেন; প্রধান শিক্ষক অনুমোদন করবেন।"}
         </p>
 
@@ -460,6 +476,18 @@ export default function LeavePage() {
             <h2 className="mr-auto text-xl font-extrabold text-emerald-950">
               {selected.applicantName}-এর দরখাস্ত
             </h2>
+            {selected.status === "consent_given" &&
+              (selected.applicantId === myId ||
+                myIds.includes(String(selected.applicantId))) && (
+                <button
+                  type="button"
+                  disabled={busyId === selected._id}
+                  onClick={() => act(selected, "final_submit")}
+                  className="rounded-lg bg-emerald-700 px-4 py-2 font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
+                >
+                  ✅ সম্মতি পাওয়া গেছে — জমা দিন
+                </button>
+              )}
             <button
               type="button"
               disabled={selected.status !== "approved"}
@@ -495,8 +523,10 @@ export default function LeavePage() {
           {selected.status !== "approved" && (
             <p className="mb-3 rounded-xl bg-amber-50 px-4 py-2.5 font-semibold text-amber-800 ring-1 ring-amber-200 print:hidden">
               {selected.status === "pending_consent"
-                ? "বিকল্প/পরিচালনাকারী শিক্ষকের সম্মতির অপেক্ষায় আছে। সম্মতি ও অনুমোদনের পর প্রিন্ট/PDF করা যাবে।"
-                : PRINT_BLOCKED_MSG}
+                ? "বিকল্প/পরিচালনাকারী শিক্ষকের সম্মতির অপেক্ষায় আছে। সম্মতি ছাড়া জমা/প্রিন্ট করা যাবে না।"
+                : selected.status === "consent_given"
+                  ? "সম্মতি পাওয়া গেছে। “আমার দরখাস্ত” থেকে জমা দিন চাপলেই Admin-এর কাছে যাবে; অনুমোদনের পর প্রিন্ট/PDF করা যাবে।"
+                  : PRINT_BLOCKED_MSG}
             </p>
           )}
           <div
@@ -662,7 +692,11 @@ export default function LeavePage() {
                 onClick={submit}
                 className="flex-1 rounded-xl bg-emerald-700 px-5 py-3 font-extrabold text-white hover:bg-emerald-800 disabled:opacity-60"
               >
-                {submitting ? "জমা হচ্ছে…" : "জমা দিন"}
+                {submitting
+                  ? "পাঠানো হচ্ছে…"
+                  : role === "student"
+                    ? "জমা দিন"
+                    : "সম্মতির জন্য পাঠান"}
               </button>
               <button
                 type="button"

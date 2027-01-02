@@ -7,6 +7,7 @@ export const CASUAL_LEAVE_TOTAL = 20;
 
 export const LEAVE_STATUS_LABELS = {
   pending_consent: "সম্মতির অপেক্ষায়",
+  consent_given: "সম্মতি পাওয়া গেছে — জমা বাকি",
   pending_approval: "অনুমোদনের অপেক্ষায়",
   submitted: "জমা দেওয়া হয়েছে",
   approved: "অনুমোদিত",

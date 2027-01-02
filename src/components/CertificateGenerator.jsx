@@ -686,7 +686,7 @@ export default function CertificateGenerator({ type }) {
             position: absolute;
             left: 0;
             top: 0;
-            width: 100%;
+            width: ${isLandscape ? "296mm" : "209mm"};
             height: ${isLandscape ? "209mm" : "296mm"};
             box-shadow: none !important;
             border-radius: 0 !important;

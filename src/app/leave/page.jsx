@@ -14,10 +14,12 @@ import { downloadElementAsPdf } from "@/lib/downloadPdf";
 import { toBengaliDigits } from "@/lib/studentId";
 import {
   CASUAL_LEAVE_TOTAL,
+  LEAVE_STAFF_ROLES,
   LEAVE_STATUS_LABELS,
   LEAVE_TYPE_LABELS,
   formatTimestampBn,
   leaveDays,
+  leaveTypeForRole,
   todayIsoDhaka,
 } from "@/lib/leave";
 
@@ -97,7 +99,10 @@ export default function LeavePage() {
   }, [load]);
 
   const days = leaveDays(form.fromDate, form.toDate);
-  const isStaff = role === "teacher" || role === "admin";
+  // সব কর্মচারীর (প্রধান শিক্ষক/সহকারী শিক্ষক/অফিস সহকারী/দপ্তরী/
+  // পিয়ন/অন্যান্য) বিকল্প/পরিচালনাকারী শিক্ষকের সম্মতি বাধ্যতামূলক।
+  const isStaff =
+    role === "teacher" || role === "admin" || LEAVE_STAFF_ROLES.includes(role);
   const substitute = teachers.find((t) => t.id === form.substituteId);
 
   const previewApp = useMemo(() => {
@@ -125,7 +130,7 @@ export default function LeavePage() {
     }
     return {
       ...base,
-      type: role === "admin" ? "head" : "teacher",
+      type: leaveTypeForRole(role),
       applicantName: me?.name || "",
       applicantSignature: me?.signature || null,
     };
@@ -156,8 +161,8 @@ export default function LeavePage() {
       if (!res.ok) throw new Error(data.message || "জমা দেওয়া যায়নি।");
       toast.success(
         role === "student"
-          ? "দরখাস্ত জমা হয়েছে, প্রধান শিক্ষকের কাছে পাঠানো হয়েছে।"
-          : "দরখাস্ত জমা হয়েছে। বিকল্প শিক্ষক সম্মতি দিলে পরের ধাপে যাবে।"
+          ? "দরখাস্ত জমা হয়েছে, প্রধান শিক্ষকের কাছে পাঠানো হয়েছে। অনুমোদনের পর প্রিন্ট/PDF করা যাবে।"
+          : "দরখাস্ত সম্মতির অপেক্ষায় আছে। বিকল্প শিক্ষক সম্মতি দিলে অনুমোদনের ধাপে যাবে; অনুমোদনের পর প্রিন্ট/PDF করা যাবে।"
       );
       setForm({ reason: "", fromDate: "", toDate: "", substituteId: "", guardianName: "" });
       await load();
@@ -193,8 +198,16 @@ export default function LeavePage() {
     }
   };
 
-  const printLetter = () => window.print();
-  const downloadPdf = async (ref, name) => {
+  // প্রিন্ট/PDF শুধু অনুমোদনের পর — সব ধরনের দরখাস্তে
+  // (প্রধান শিক্ষক/শিক্ষক/কর্মচারী/শিক্ষার্থী)। তার আগে বাটন বন্ধ।
+  const PRINT_BLOCKED_MSG =
+    "অনুমোদনের আগে প্রিন্ট/PDF করা যাবে না। দরখাস্ত অনুমোদিত হলে প্রিন্ট ও PDF ডাউনলোড চালু হবে।";
+  const printLetter = (app) => {
+    if (app?.status !== "approved") return toast.error(PRINT_BLOCKED_MSG);
+    window.print();
+  };
+  const downloadPdf = async (ref, name, app) => {
+    if (app?.status !== "approved") return toast.error(PRINT_BLOCKED_MSG);
     if (!ref.current) return;
     // PDF-তেও প্রিন্টের মতো বামে ১.৫ ইঞ্চি মার্জিন রাখতে capture class
     ref.current.classList.add("leave-pdf-capture");
@@ -210,8 +223,10 @@ export default function LeavePage() {
   };
 
   const myId = me?.id;
+  const myIds = me?.ids?.length ? me.ids : myId ? [myId] : [];
   const consentPending = applications.filter(
-    (a) => a.status === "pending_consent" && a.substituteId === myId
+    (a) =>
+      a.status === "pending_consent" && myIds.includes(String(a.substituteId))
   );
   const visibleApps = applications.filter(
     (a) =>
@@ -267,7 +282,7 @@ export default function LeavePage() {
       <div className="flex flex-wrap items-center gap-2">
         <p className="font-extrabold text-emerald-950">{app.applicantName}</p>
         <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-800 ring-1 ring-emerald-200">
-          {LEAVE_TYPE_LABELS[app.type]}
+          {LEAVE_TYPE_LABELS[app.type] || "অন্যান্য"}
         </span>
         <span
           className={`rounded-full px-2.5 py-0.5 text-xs font-bold ring-1 ${STATUS_STYLES[app.status] || ""}`}
@@ -302,7 +317,8 @@ export default function LeavePage() {
         >
           দরখাস্ত দেখুন
         </button>
-        {app.status === "pending_consent" && app.substituteId === myId && (
+        {app.status === "pending_consent" &&
+          myIds.includes(String(app.substituteId)) && (
           <button
             type="button"
             disabled={busyId === app._id}
@@ -319,9 +335,14 @@ export default function LeavePage() {
             <>
               <button
                 type="button"
-                disabled={busyId === app._id}
+                disabled={busyId === app._id || app.status === "pending_consent"}
+                title={
+                  app.status === "pending_consent"
+                    ? "বিকল্প/পরিচালনাকারী শিক্ষকের সম্মতির অপেক্ষায় আছে। সম্মতি পাওয়ার পর অনুমোদন করা যাবে।"
+                    : undefined
+                }
                 onClick={() => act(app, "approve")}
-                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-60"
+                className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 অনুমোদন
               </button>
@@ -387,10 +408,12 @@ export default function LeavePage() {
         </h1>
         <p className="mt-1 text-gray-600">
           {role === "admin"
-            ? "আপনার দরখাস্ত উপজেলা সহকারী প্রাথমিক শিক্ষা অফিসার বরাবর যাবে; শিক্ষক ও শিক্ষার্থীদের দরখাস্ত এখানে অনুমোদন করবেন।"
+            ? "আপনার দরখাস্ত উপজেলা সহকারী প্রাথমিক শিক্ষা অফিসার বরাবর যাবে; শিক্ষক, কর্মচারী ও শিক্ষার্থীদের দরখাস্ত এখানে অনুমোদন করবেন।"
             : role === "teacher"
               ? "দরখাস্ত প্রধান শিক্ষক বরাবর যাবে; বিকল্প শিক্ষক সম্মতি ও স্বাক্ষর দিলে প্রধান শিক্ষক অনুমোদন করবেন।"
-              : "অগ্রিম বা পরে এসেও দরখাস্ত জমা দিতে পারবেন; প্রধান শিক্ষক অনুমোদন করবেন।"}
+              : isStaff
+                ? "দরখাস্ত প্রধান শিক্ষক বরাবর যাবে; বিকল্প শিক্ষকের সম্মতি ও স্বাক্ষর বাধ্যতামূলক। অনুমোদনের পরই প্রিন্ট/PDF করা যাবে।"
+                : "অগ্রিম বা পরে এসেও দরখাস্ত জমা দিতে পারবেন; প্রধান শিক্ষক অনুমোদন করবেন।"}
         </p>
 
         {isStaff && (
@@ -439,15 +462,25 @@ export default function LeavePage() {
             </h2>
             <button
               type="button"
-              onClick={printLetter}
-              className="rounded-lg bg-emerald-700 px-4 py-2 font-bold text-white hover:bg-emerald-800"
+              disabled={selected.status !== "approved"}
+              title={
+                selected.status !== "approved" ? PRINT_BLOCKED_MSG : undefined
+              }
+              onClick={() => printLetter(selected)}
+              className="rounded-lg bg-emerald-700 px-4 py-2 font-bold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-40"
             >
               🖨️ প্রিন্ট করুন
             </button>
             <button
               type="button"
-              onClick={() => downloadPdf(letterRef, selected.applicantName)}
-              className="rounded-lg bg-amber-500 px-4 py-2 font-bold text-white hover:bg-amber-600"
+              disabled={selected.status !== "approved"}
+              title={
+                selected.status !== "approved" ? PRINT_BLOCKED_MSG : undefined
+              }
+              onClick={() =>
+                downloadPdf(letterRef, selected.applicantName, selected)
+              }
+              className="rounded-lg bg-amber-500 px-4 py-2 font-bold text-white hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-40"
             >
               ⬇️ PDF ডাউনলোড
             </button>
@@ -459,6 +492,13 @@ export default function LeavePage() {
               বন্ধ করুন
             </button>
           </div>
+          {selected.status !== "approved" && (
+            <p className="mb-3 rounded-xl bg-amber-50 px-4 py-2.5 font-semibold text-amber-800 ring-1 ring-amber-200 print:hidden">
+              {selected.status === "pending_consent"
+                ? "বিকল্প/পরিচালনাকারী শিক্ষকের সম্মতির অপেক্ষায় আছে। সম্মতি ও অনুমোদনের পর প্রিন্ট/PDF করা যাবে।"
+                : PRINT_BLOCKED_MSG}
+            </p>
+          )}
           <div
             ref={letterRef}
             className="leave-print-area rounded-2xl shadow ring-1 ring-gray-200"
@@ -561,7 +601,9 @@ export default function LeavePage() {
                 <label className="mt-4 block font-bold text-gray-800">
                   {role === "admin"
                     ? "ছুটিকালীন বিদ্যালয় পরিচালনাকারী শিক্ষক"
-                    : "বিকল্প শিক্ষক (যিনি ক্লাস নিবেন)"}{" "}
+                    : role === "teacher"
+                      ? "বিকল্প শিক্ষক (যিনি ক্লাস নিবেন)"
+                      : "বিকল্প শিক্ষক / দায়িত্বপ্রাপ্ত"}{" "}
                   <span className="text-red-600">*</span>
                 </label>
                 <select
@@ -582,7 +624,8 @@ export default function LeavePage() {
                     ))}
                 </select>
                 <p className="mt-1 text-sm text-gray-500">
-                  তিনি লগইন করে “অবগত হলাম” সম্মতি দিলে তাঁর স্বাক্ষর যুক্ত হবে।
+                  তিনি লগইন করে “অবগত হলাম” সম্মতি দিলে তাঁর স্বাক্ষর যুক্ত হবে;
+                  সম্মতি ছাড়া দরখাস্ত “সম্মতির অপেক্ষায়” থাকবে।
                 </p>
                 {!me?.signature && (
                   <p className="mt-3 rounded-xl bg-amber-50 px-4 py-2.5 text-amber-800 ring-1 ring-amber-200">
@@ -623,19 +666,28 @@ export default function LeavePage() {
               </button>
               <button
                 type="button"
-                onClick={printLetter}
-                className="rounded-xl bg-white px-5 py-3 font-bold text-emerald-900 ring-1 ring-emerald-300 hover:bg-emerald-50"
+                disabled
+                title={PRINT_BLOCKED_MSG}
+                onClick={() => printLetter(previewApp)}
+                className="cursor-not-allowed rounded-xl bg-white px-5 py-3 font-bold text-emerald-900 opacity-40 ring-1 ring-emerald-300"
               >
                 🖨️ প্রিন্ট
               </button>
               <button
                 type="button"
-                onClick={() => downloadPdf(previewRef, me?.name || me?.student?.name)}
-                className="rounded-xl bg-amber-500 px-5 py-3 font-bold text-white hover:bg-amber-600"
+                disabled
+                title={PRINT_BLOCKED_MSG}
+                onClick={() =>
+                  downloadPdf(previewRef, me?.name || me?.student?.name, previewApp)
+                }
+                className="cursor-not-allowed rounded-xl bg-amber-500 px-5 py-3 font-bold text-white opacity-40"
               >
                 ⬇️ PDF
               </button>
             </div>
+            <p className="mt-3 rounded-xl bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-800 ring-1 ring-amber-200">
+              {PRINT_BLOCKED_MSG}
+            </p>
           </div>
 
           <div>

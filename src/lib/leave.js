@@ -13,11 +13,31 @@ export const LEAVE_STATUS_LABELS = {
   rejected: "বাতিল",
 };
 
+// আবেদনকারীর ধরন — "সব দরখাস্ত"-এর "সব ধরন" ফিল্টারের ক্রম অনুযায়ী।
+// পুরনো দরখাস্তে type head/teacher/student আছে; নতুনগুলোতে ভূমিকা
+// (applicantRole) থেকেই type বসে: admin→head, বাকি ভূমিকা হুবহু।
 export const LEAVE_TYPE_LABELS = {
-  teacher: "সহকারী শিক্ষক",
   head: "প্রধান শিক্ষক",
+  teacher: "সহকারী শিক্ষক",
+  office_assistant: "অফিস সহকারী",
+  caretaker: "দপ্তরী কাম নৈশপ্রহরী",
+  peon: "পিয়ন",
   student: "শিক্ষার্থী",
+  other: "অন্যান্য",
 };
+
+// যেসব ভূমিকার কর্মচারী প্রধান শিক্ষক বরাবর ছুটির দরখাস্ত দিতে পারবেন
+// বিকল্প শিক্ষকের সম্মতি বাধ্যতামূলক। অভিভাবক/অপেক্ষমাণরা পারবেন না।
+export const LEAVE_STAFF_ROLES = [
+  "office_assistant",
+  "caretaker",
+  "peon",
+  "other",
+];
+
+// ভূমিকা → দরখাস্তের ধরন
+export const leaveTypeForRole = (role) =>
+  role === "admin" ? "head" : LEAVE_TYPE_LABELS[role] ? role : "other";
 
 const WORDS = [
   "শূন্য", "এক", "দুই", "তিন", "চার", "পাঁচ", "ছয়", "সাত", "আট", "নয়",

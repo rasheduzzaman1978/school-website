@@ -70,6 +70,13 @@ export async function PATCH(request, { params }) {
   } else if (action === "approve" || action === "reject") {
     if (who.kind !== "admin")
       return fail("এটি শুধু Admin (প্রধান শিক্ষক)-এর জন্য।", 403);
+    // সম্মতি বাধ্যতামূলক: বিকল্প/পরিচালনাকারী শিক্ষকের সম্মতির আগে
+    // অনুমোদন করা যাবে না (বাতিল করা যাবে)। শিক্ষার্থীর সম্মতি লাগে না।
+    if (action === "approve" && doc.status === "pending_consent")
+      return fail(
+        "বিকল্প/পরিচালনাকারী শিক্ষকের সম্মতির অপেক্ষায় আছে। সম্মতি পাওয়ার পর অনুমোদন করা যাবে।",
+        400
+      );
     const allowed =
       doc.type === "head"
         ? ["submitted", "pending_consent", "approved", "rejected"]

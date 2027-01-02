@@ -64,7 +64,16 @@ const GENERAL_MENU = [
   { name: "নোটিশ", path: "/notices", icon: "📢" },
   { name: "প্রোফাইল", path: "/profile", icon: "👤" },
 ];
-for (const r of GENERAL_ROLES) MENUS[r] = GENERAL_MENU;
+// কর্মচারীরা (অফিস সহকারী/দপ্তরী কাম নৈশপ্রহরী/পিয়ন/অন্যান্য)
+// ছুটির দরখাস্তও দিতে পারবেন; অভিভাবক পারবেন না।
+const STAFF_MENU = [
+  { name: "ড্যাশবোর্ড", path: "/dashboard", icon: "🏠" },
+  { name: "ছুটির দরখাস্ত", path: "/leave", icon: "📝" },
+  { name: "নোটিশ", path: "/notices", icon: "📢" },
+  { name: "প্রোফাইল", path: "/profile", icon: "👤" },
+];
+for (const r of GENERAL_ROLES)
+  MENUS[r] = r === "guardian" ? GENERAL_MENU : STAFF_MENU;
 
 // লগইন/পাসওয়ার্ড পেজ ছাড়া সব পেজেই sidebar থাকবে
 const AUTH_PREFIXES = ["/login", "/signup", "/forgot-password", "/reset-password"];

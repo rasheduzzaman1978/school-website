@@ -327,7 +327,7 @@ export default function UsersPage() {
                       <span className="rounded-full bg-red-600 px-2.5 py-0.5 text-xs font-bold text-white">🔑 পাসওয়ার্ড বদল বাকি</span>
                     )}
                   </p>
-                  <p className="text-sm text-slate-500">{u.mobile ? `মোবাইল: ${toBengaliDigits(u.mobile)}` : u.email} · {ROLE_LABELS[u.role] || u.role}{u.role === "student" && u.linkedStudentId ? ` · আইডি: ${formatStudentId(u.linkedStudentId)}` : ""}</p>
+                  <p className="text-sm text-slate-500">{[u.mobile ? `মোবাইল: ${toBengaliDigits(u.mobile)}` : null, u.email ? `ইমেইল: ${u.email}` : null].filter(Boolean).join(" · ") || "মোবাইল/ইমেইল দেওয়া হয়নি"} · {ROLE_LABELS[u.role] || u.role}{u.role === "student" && u.linkedStudentId ? ` · আইডি: ${formatStudentId(u.linkedStudentId)}` : ""}</p>
                 </div>
                 <div className="flex flex-wrap gap-2 print:hidden">
                   {u.mobile && (

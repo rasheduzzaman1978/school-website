@@ -17,7 +17,7 @@ const inputCls =
 export default function ProfilePage() {
   const router = useRouter();
   const [profile, setProfile] = useState(null);
-  const [form, setForm] = useState({ name: "", mobile: "", photo: null, signature: null });
+  const [form, setForm] = useState({ name: "", mobile: "", email: "", photo: null, signature: null });
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [pwForm, setPwForm] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
@@ -46,6 +46,7 @@ export default function ProfilePage() {
       setForm({
         name: data.profile.name || "",
         mobile: data.profile.mobile || "",
+        email: data.profile.email || "",
         photo: data.profile.photo || null,
         signature: data.profile.signature || null,
       });
@@ -58,6 +59,11 @@ export default function ProfilePage() {
     e.preventDefault();
     const mErr = mobileError(form.mobile);
     if (mErr) return toast.error(mErr);
+    const email = form.email.trim().toLowerCase();
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+      return toast.error("সঠিক ইমেইল ঠিকানা দিন (যেমন: name@gmail.com)।");
+    if (!email && profile?.email)
+      return toast.error("ইমেইল মুছে ফেলা যাবে না। বদলাতে চাইলে নতুন ইমেইল লিখুন।");
     setBusy(true);
     const res = await fetch("/api/profile", {
       method: "PATCH",
@@ -140,6 +146,11 @@ export default function ProfilePage() {
               ) : (
                 form.mobile && <p className="mt-1 text-xs text-slate-500">{toBengaliDigits(form.mobile)} — এই নম্বর দিয়েও লগইন করা যাবে।</p>
               )}
+            </div>
+            <div>
+              <label className="mb-1 block text-sm font-semibold">ইমেইল</label>
+              <input type="email" inputMode="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={inputCls} placeholder="name@gmail.com" />
+              <p className="mt-1 text-xs text-slate-500">এই ইমেইল দিয়েও লগইন করা যাবে, পাসওয়ার্ড ভুলে গেলে রিসেট লিংকও এই ইমেইলে যাবে।</p>
             </div>
             <ProfileImageUpload
               label="আমার ছবি"

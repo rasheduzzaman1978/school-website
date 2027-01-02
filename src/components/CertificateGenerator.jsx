@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { authClient } from "@/lib/auth-client";
 import { isAdmin } from "@/lib/roles";
+import { mobileMatchesQuery } from "@/lib/mobile";
 import { PageLoader, Spinner } from "@/components/Loader";
 import { toastInfo, toastError, toastSuccess } from "@/lib/toast";
 import DateInput from "@/components/DateInput";
@@ -420,6 +421,8 @@ export default function CertificateGenerator({ type }) {
           !q ||
           canonicalStudentId(s.studentId) === qId ||
           (qNorm && idNorm.includes(qNorm)) ||
+          mobileMatchesQuery(s.fatherMobile, q) ||
+          mobileMatchesQuery(s.motherMobile, q) ||
           normalizeBn(s.name).includes(qBn);
         return (
           matchesQuery &&
@@ -705,7 +708,7 @@ export default function CertificateGenerator({ type }) {
         {title}
       </h1>
       <p className="mb-6 text-slate-600 dark:text-slate-300">
-        আইডি, নাম, শ্রেণি, শাখা, রোল বা শিক্ষাবর্ষ দিয়ে শিক্ষার্থী খুঁজুন, তথ্য যাচাই করে প্রিন্ট করুন।
+        আইডি, নাম, অভিভাবকের মোবাইল, শ্রেণি, শাখা, রোল বা শিক্ষাবর্ষ দিয়ে শিক্ষার্থী খুঁজুন, তথ্য যাচাই করে প্রিন্ট করুন।
         শিক্ষার্থী না পাওয়া গেলে হাতে লিখেও তথ্য বসানো যাবে।
       </p>
 
@@ -713,7 +716,7 @@ export default function CertificateGenerator({ type }) {
         {/* ফর্ম */}
         <div className="space-y-5 print:hidden">
           <div className="relative">
-            <label className={labelCls}>শিক্ষার্থী খুঁজুন (আইডি / নাম / শ্রেণি / শাখা / রোল / শিক্ষাবর্ষ)</label>
+            <label className={labelCls}>শিক্ষার্থী খুঁজুন (আইডি / নাম / মোবাইল / শ্রেণি / শাখা / রোল / শিক্ষাবর্ষ)</label>
             <input
               className={inputCls}
               value={query}

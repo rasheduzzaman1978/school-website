@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { PageLoader, ButtonSpinner } from "@/components/Loader";
 import { toastSuccess, toastError } from "@/lib/toast";
 import { toBengaliDigits } from "@/lib/studentId";
-import { mobileError } from "@/lib/mobile";
+import { mobileError, mobileMatchesQuery } from "@/lib/mobile";
 import { permissionMessage } from "@/lib/roles";
 import VillageSelect from "@/components/VillageSelect";
 
@@ -36,6 +36,7 @@ export default function SmcPage() {
   const [term, setTerm] = useState(null);
   const [members, setMembers] = useState([]);
   const [editing, setEditing] = useState(false);
+  const [memberSearch, setMemberSearch] = useState("");
   const [draft, setDraft] = useState([]);
   const [draftTerm, setDraftTerm] = useState({ start: "", end: "", label: "" });
   const [saving, setSaving] = useState(false);
@@ -179,6 +180,14 @@ export default function SmcPage() {
         </div>
       )}
 
+      {!editing && (
+        <input
+          value={memberSearch}
+          onChange={(e) => setMemberSearch(e.target.value)}
+          placeholder="নাম বা মোবাইল নম্বর দিয়ে সদস্য খুঁজুন"
+          className="mt-6 w-full max-w-md rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm dark:border-slate-600 dark:bg-slate-900"
+        />
+      )}
       {!editing ? (
         <div className="mt-6 overflow-x-auto rounded-3xl bg-white shadow ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700">
           <table className="w-full min-w-[860px] border-collapse text-left">
@@ -194,7 +203,13 @@ export default function SmcPage() {
               </tr>
             </thead>
             <tbody>
-              {members.map((m, i) => (
+              {members
+                .filter((m) => {
+                  const q = memberSearch.trim();
+                  if (!q) return true;
+                  return String(m.name || "").includes(q) || mobileMatchesQuery(m.mobile, q);
+                })
+                .map((m, i) => (
                 <tr
                   key={i}
                   className={

@@ -29,6 +29,7 @@ import { toastSuccess, toastError } from "@/lib/toast";
 import { ButtonSpinner } from "@/components/Loader";
 import { hasFailSubject, sanitizeDigits } from "@/lib/marks";
 import { useCurrentAcademicYear } from "@/lib/useCurrentAcademicYear";
+import { mobileMatchesQuery } from "@/lib/mobile";
 import {
   RESULT_EXAMS,
   isResultPublished,
@@ -84,6 +85,25 @@ export default function ResultsTable({
   canSeeUnpublished = false,
 }) {
   const [search, setSearch] = useState("");
+  // শিক্ষক/Admin লগইনে অভিভাবকের মোবাইল দিয়ে সার্চ (পাবলিক পেজে নয়)
+  const [mobileByStudentId, setMobileByStudentId] = useState({});
+  useEffect(() => {
+    if (!canSeeUnpublished) return;
+    let cancelled = false;
+    fetch("/api/student-info", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data) return;
+        const list = Array.isArray(data) ? data : data.students || data.data || [];
+        const map = {};
+        for (const s of list) {
+          if (s.studentId) map[String(s.studentId)] = [s.fatherMobile, s.motherMobile];
+        }
+        setMobileByStudentId(map);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [canSeeUnpublished]);
   const [rollSearch, setRollSearch] = useState("");
   const [selectedClass, setSelectedClass] = useState("সব শ্রেণি");
   const [selectedSection, setSelectedSection] = useState("সব শাখা");
@@ -134,9 +154,12 @@ export default function ResultsTable({
     const searchId = normalizeStudentId(search);
 
     const filtered = results.filter((result) => {
+      const mobiles = mobileByStudentId[String(result.studentId)] || [];
       const matchesSearch =
         !query ||
         String(result.name || "").toLowerCase().includes(query) ||
+        (canSeeUnpublished &&
+          mobiles.some((m) => mobileMatchesQuery(m, search))) ||
         (searchId
           ? searchId === normalizeStudentId(result.studentId)
           : String(result.studentId || "").toLowerCase().includes(query) ||
@@ -177,6 +200,8 @@ export default function ResultsTable({
     });
   }, [
     results,
+    mobileByStudentId,
+    canSeeUnpublished,
     search,
     rollSearch,
     selectedClass,
@@ -336,7 +361,7 @@ export default function ResultsTable({
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="নাম বা আইডি দিয়ে খুঁজুন (যেমন: ২২১ বা ২০২২০০০১)..."
+              placeholder={canSeeUnpublished ? "নাম, আইডি বা অভিভাবকের মোবাইল দিয়ে খুঁজুন..." : "নাম বা আইডি দিয়ে খুঁজুন (যেমন: ২২১ বা ২০২২০০০১)..."}
               className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-11 pr-4 text-sm font-medium text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/15 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
             />
           </label>

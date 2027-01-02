@@ -302,9 +302,16 @@ export default function SmcPage() {
                     </button>
                     <button
                       className="rounded-xl bg-red-600 px-4 py-2 font-bold text-white"
-                      onClick={() =>
-                        setDraft((prev) => prev.filter((_, idx) => idx !== i))
-                      }
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            `${m.name || "এই সদস্য"}-কে তালিকা থেকে মুছে ফেলবেন? সংরক্ষণ করলেই এটি কার্যকর হবে।`
+                          )
+                        )
+                          setDraft((prev) =>
+                            prev.filter((_, idx) => idx !== i)
+                          );
+                      }}
                     >
                       মুছুন
                     </button>

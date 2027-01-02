@@ -79,6 +79,9 @@ export default function LeavePage() {
   const [rejectReason, setRejectReason] = useState("");
   const letterRef = useRef(null);
   const previewRef = useRef(null);
+  const cardLetterRef = useRef(null);
+  // কার্ড থেকে সরাসরি প্রিন্ট/PDF: কোন দরখাস্তের চিঠি ছাপা হবে
+  const [cardPrint, setCardPrint] = useState(null);
 
   const [form, setForm] = useState({
     reason: "",
@@ -242,6 +245,41 @@ export default function LeavePage() {
     }
   };
 
+  // কার্ডের প্রিন্ট/PDF বাটন: লুকানো চিঠিটি রেন্ডার হওয়ার পর
+  // বিস্তারিত পেজের একই print/PDF পথেই ছাপা/ডাউনলোড হয়।
+  useEffect(() => {
+    if (!cardPrint) return;
+    let cancelled = false;
+    (async () => {
+      await new Promise((r) =>
+        requestAnimationFrame(() => requestAnimationFrame(r))
+      );
+      if (cancelled) return;
+      if (cardPrint.action === "pdf") {
+        await downloadPdf(
+          cardLetterRef,
+          cardPrint.app.applicantName,
+          cardPrint.app
+        );
+        if (!cancelled) setCardPrint(null);
+      } else {
+        printLetter(cardPrint.app);
+        // প্রিন্ট শেষ হলে (afterprint) লুকানো চিঠি সরিয়ে দেওয়া হয়
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cardPrint]);
+
+  useEffect(() => {
+    const clear = () =>
+      setCardPrint((prev) => (prev?.action === "print" ? null : prev));
+    window.addEventListener("afterprint", clear);
+    return () => window.removeEventListener("afterprint", clear);
+  }, []);
+
   const myId = me?.id;
   const myIds = me?.ids?.length ? me.ids : myId ? [myId] : [];
   const consentPending = applications.filter(
@@ -343,6 +381,24 @@ export default function LeavePage() {
           className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800"
         >
           দরখাস্ত দেখুন
+        </button>
+        <button
+          type="button"
+          disabled={app.status !== "approved" || Boolean(cardPrint)}
+          title={app.status !== "approved" ? PRINT_BLOCKED_MSG : undefined}
+          onClick={() => setCardPrint({ app, action: "print" })}
+          className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          🖨️ প্রিন্ট করুন
+        </button>
+        <button
+          type="button"
+          disabled={app.status !== "approved" || Boolean(cardPrint)}
+          title={app.status !== "approved" ? PRINT_BLOCKED_MSG : undefined}
+          onClick={() => setCardPrint({ app, action: "pdf" })}
+          className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-white hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          ⬇️ PDF ডাউনলোড
         </button>
         {app.status === "consent_given" &&
           (app.applicantId === myId || myIds.includes(String(app.applicantId))) && (
@@ -830,6 +886,16 @@ export default function LeavePage() {
           </div>
           <PaginationControls total={visibleApps.length} shown={paginate(visibleApps, page, pageSize).paged.length} page={page} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />
         </section>
+      )}
+
+      {cardPrint && (
+        <div
+          ref={cardLetterRef}
+          aria-hidden="true"
+          className="leave-print-area hidden print:block"
+        >
+          <LeaveApplicationLetter app={cardPrint.app} />
+        </div>
       )}
 
       {rejectTarget && (

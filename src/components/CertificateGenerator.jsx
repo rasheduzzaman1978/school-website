@@ -552,7 +552,7 @@ export default function CertificateGenerator({ type }) {
   const compact = extraLen > 420 ? 3 : extraLen > 200 ? 2 : extraLen > 0 ? 1 : 0;
   const bodyCls = isLandscape
     ? [
-        "space-y-4 text-[19px] leading-9 print:text-[18px] print:leading-8",
+        "space-y-3 text-[19px] leading-9 print:space-y-2 print:text-[17px] print:leading-7",
         "space-y-3 text-[17px] leading-8 print:text-[16px] print:leading-7",
         "space-y-2 text-[15.5px] leading-7 print:text-[14.5px] print:leading-6",
         "space-y-1.5 text-[14px] leading-6 print:text-[13px] print:leading-5",
@@ -1160,7 +1160,7 @@ export default function CertificateGenerator({ type }) {
         <div>
           <div ref={certRef} className={`certificate-print relative overflow-hidden border-[3px] border-green-900 bg-white p-2 text-slate-900 shadow-lg ${isLandscape ? "print:h-[209mm]" : ""}`}>
             <div
-              className={`relative flex h-full flex-col overflow-hidden rounded-[20px] border-2 border-amber-500/90 print:h-full print:min-h-0 ${isLandscape ? "aspect-[297/210] px-12 py-6 print:aspect-auto print:px-[10mm] print:py-[6mm]" : "min-h-[760px] px-7 py-6"}`}
+              className={`relative flex h-full flex-col overflow-hidden rounded-[20px] border-2 border-amber-500/90 print:h-full print:min-h-0 ${isLandscape ? "aspect-[297/210] px-12 py-6 print:aspect-auto print:px-[10mm] print:pt-[3mm] print:pb-0" : "min-h-[760px] px-7 py-6"}`}
               style={{
                 outline: "1px solid rgba(22,101,52,0.55)",
                 outlineOffset: "3px",
@@ -1184,7 +1184,7 @@ export default function CertificateGenerator({ type }) {
                 />
               )}
 
-              <div className={`${isLandscape ? "mt-3 print:mt-2" : "mt-5"} flex items-start justify-between text-[14px]`}>
+              <div className={`${isLandscape ? "mt-3 print:mt-0" : "mt-5"} flex items-start justify-between text-[14px]`}>
                 <div>
                   <p>সূত্র: {extra.refNo}</p>
                   <p>শিক্ষার্থীর আইডি: {sid}</p>
@@ -1192,7 +1192,7 @@ export default function CertificateGenerator({ type }) {
                 <p>তারিখ: {extra.date} খ্রিষ্টাব্দ</p>
               </div>
 
-              <div className={isLandscape ? "mb-4 mt-1 print:mb-3" : "mb-6 mt-2"}>
+              <div className={isLandscape ? "mb-4 mt-1 print:mb-1 print:mt-0" : "mb-6 mt-2"}>
                 <CertTitle title={title} landscape={isLandscape} />
               </div>
 
@@ -1200,7 +1200,7 @@ export default function CertificateGenerator({ type }) {
                 {body}
               </div>
 
-              <div className={`mt-auto flex items-end justify-between [break-inside:avoid] ${isLandscape ? (compact ? "pb-8 pt-4 print:pb-[13mm] print:pt-[5mm]" : "pb-14 pt-8 print:pb-[17mm] print:pt-[10mm]") : compact ? "pb-16 pt-6 print:pb-[18mm]" : "pb-40 pt-10 print:pb-[46mm]"}`}>
+              <div className={`mt-auto flex items-end justify-between [break-inside:avoid] ${isLandscape ? (compact ? "pb-20 pt-4 print:pb-[26mm] print:pt-[4mm]" : "pb-24 pt-6 print:pb-[30mm] print:pt-[6mm]") : compact ? "pb-16 pt-6 print:pb-[18mm]" : "pb-40 pt-10 print:pb-[46mm]"}`}>
                 <div className="text-center">
                   <div className="mb-1 flex h-12 w-48 items-end justify-center border-b border-slate-600">
                     {classTeacherSignature && (

@@ -297,6 +297,7 @@ export default function CertificateGenerator({ type }) {
   const [filterYear, setFilterYear] = useState("");
   const [yearStudents, setYearStudents] = useState(null);
   const [yearLoading, setYearLoading] = useState(false);
+  const [showResults, setShowResults] = useState(false);
   const [villageCustom, setVillageCustom] = useState(false);
   const [gradeNote, setGradeNote] = useState("");
   const [teacherSignatures, setTeacherSignatures] = useState([]);
@@ -463,6 +464,7 @@ export default function CertificateGenerator({ type }) {
     }));
     setVillageCustom(!!s.village && !VILLAGES.includes(s.village));
     setQuery("");
+    setShowResults(false);
   };
 
   // আইডির ঘরে সরাসরি আইডি লিখলেও লিঙ্গসহ তথ্য বসে যাবে
@@ -714,13 +716,13 @@ export default function CertificateGenerator({ type }) {
             <input
               className={inputCls}
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => { setQuery(e.target.value); setShowResults(true); }}
               placeholder="যেমন: ২০২২০০০১ বা ২২১ বা নামের অংশ"
             />
             <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <div>
                 <label className={labelCls}>শ্রেণি</label>
-                <select className={inputCls} value={filterClass} onChange={(e) => setFilterClass(e.target.value)}>
+                <select className={inputCls} value={filterClass} onChange={(e) => { setFilterClass(e.target.value); setShowResults(true); }}>
                   <option value="">সব শ্রেণি</option>
                   {CLASS_OPTIONS.map((c) => (
                     <option key={c.value} value={c.value}>{c.label}</option>
@@ -729,7 +731,7 @@ export default function CertificateGenerator({ type }) {
               </div>
               <div>
                 <label className={labelCls}>শাখা</label>
-                <select className={inputCls} value={filterSection} onChange={(e) => setFilterSection(e.target.value)}>
+                <select className={inputCls} value={filterSection} onChange={(e) => { setFilterSection(e.target.value); setShowResults(true); }}>
                   <option value="">সব শাখা</option>
                   {SECTIONS.map((sec) => (
                     <option key={sec} value={sec}>{sec}</option>
@@ -738,11 +740,11 @@ export default function CertificateGenerator({ type }) {
               </div>
               <div>
                 <label className={labelCls}>রোল</label>
-                <input className={inputCls} inputMode="numeric" value={filterRoll} onChange={(e) => setFilterRoll(sanitizeDigits(e.target.value))} placeholder="যেমন: ১" />
+                <input className={inputCls} inputMode="numeric" value={filterRoll} onChange={(e) => { setFilterRoll(sanitizeDigits(e.target.value)); setShowResults(true); }} placeholder="যেমন: ১" />
               </div>
               <div>
                 <label className={labelCls}>শিক্ষাবর্ষ</label>
-                <select className={inputCls} value={filterYear} onChange={(e) => setFilterYear(e.target.value)}>
+                <select className={inputCls} value={filterYear} onChange={(e) => { setFilterYear(e.target.value); setShowResults(true); }}>
                   <option value="">সব শিক্ষাবর্ষ</option>
                   {[2026, 2027, 2028, 2029, 2030].map((y) => (
                     <option key={y} value={y}>{toBengaliDigits(y)}</option>
@@ -750,7 +752,7 @@ export default function CertificateGenerator({ type }) {
                 </select>
               </div>
             </div>
-            {(query.trim() || filterClass || filterSection || filterRoll || filterYear) &&
+            {showResults && (query.trim() || filterClass || filterSection || filterRoll || filterYear) &&
               results.length === 0 &&
               !loading &&
               !yearLoading &&
@@ -781,7 +783,7 @@ export default function CertificateGenerator({ type }) {
                 </button>
               </p>
             )}
-            {results.length > 0 && (
+            {showResults && results.length > 0 && (
               <div className="mt-2 max-h-80 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-600 dark:bg-slate-800">
                 {results.map((s) => (
                   <button

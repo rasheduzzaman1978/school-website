@@ -16,6 +16,7 @@ const MENUS = {
     { name: "ড্যাশবোর্ড", path: "/dashboard", icon: "🏠" },
     { name: "ব্যবহারকারী ব্যবস্থাপনা", path: "/users", icon: "👥" },
     { name: "শিক্ষার্থী তথ্য", path: "/student-info", icon: "🧑‍🎓" },
+    { name: "শিক্ষার্থী ড্যাশবোর্ড দেখুন", path: "/student-preview", icon: "👁️" },
     { name: "শিশু জরিপ", path: "/child-survey", icon: "🧒" },
     { name: "ফলাফল এন্ট্রি", path: "/results", icon: "✏️" },
     { name: "ফলাফল প্রকাশ", path: "/results/publish", icon: "📢" },

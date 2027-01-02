@@ -123,12 +123,25 @@ export async function GET(request) {
   }
   else filter = { applicantId: `student:${who.studentId}` };
 
-  const applications = (
+  let applications = (
     await col.find(filter).sort({ createdAt: -1 }).limit(300).toArray()
   ).map(publicApp);
 
   // বিকল্প শিক্ষক বাছাইয়ের তালিকা (স্বাক্ষর ছাড়া)
   const users = await authDb.collection("user").find({}).toArray();
+  // Admin মোবাইল দিয়ে খুঁজতে পারবেন — আবেদনকারীর মোবাইল শুধু Admin-এর উত্তরে
+  if (who.kind === "admin") {
+    const mobileById = new Map();
+    for (const u of users) {
+      if (!u.mobile) continue;
+      mobileById.set(String(u._id), u.mobile);
+      if (u.id) mobileById.set(String(u.id), u.mobile);
+    }
+    applications = applications.map((a) => ({
+      ...a,
+      applicantMobile: mobileById.get(String(a.applicantId)) || "",
+    }));
+  }
   const teachers = users
     .filter((u) => ["admin", "teacher"].includes(resolveRole(u)))
     .map((u) => ({

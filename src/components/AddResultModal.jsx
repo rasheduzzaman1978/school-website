@@ -30,6 +30,7 @@ import {
 } from "@/lib/classes";
 import { Spinner, ButtonSpinner } from "@/components/Loader";
 import { toastSuccess, toastError } from "@/lib/toast";
+import { mobileMatchesQuery } from "@/lib/mobile";
 import { sanitizeDigits, sanitizeMark, isFailMark } from "@/lib/marks";
 import { useCurrentAcademicYear } from "@/lib/useCurrentAcademicYear";
 
@@ -105,6 +106,32 @@ const AddResultModal = ({ addResultAction }) => {
 
   const [studentId, setStudentId] =
     useState("");
+  const [mobileQuery, setMobileQuery] = useState("");
+  const [mobileMatches, setMobileMatches] = useState([]);
+  const [mobileSearching, setMobileSearching] = useState(false);
+  const searchByMobile = async () => {
+    const q = mobileQuery.trim();
+    if (!q) return;
+    setMobileSearching(true);
+    try {
+      const res = await fetch("/api/student-info", { cache: "no-store" });
+      const data = res.ok ? await res.json().catch(() => null) : null;
+      const list = Array.isArray(data) ? data : data?.students || data?.data || [];
+      setMobileMatches(
+        list
+          .filter(
+            (s) =>
+              mobileMatchesQuery(s.fatherMobile, q) ||
+              mobileMatchesQuery(s.motherMobile, q)
+          )
+          .slice(0, 10)
+      );
+    } catch {
+      setMobileMatches([]);
+    } finally {
+      setMobileSearching(false);
+    }
+  };
 
   const [name, setName] = useState("");
   const [roll, setRoll] = useState("");
@@ -450,6 +477,41 @@ const AddResultModal = ({ addResultAction }) => {
                   onSubmit={handleSubmit}
                   className="grid grid-cols-1 md:grid-cols-2 gap-4"
                 >
+
+                  {/* অভিভাবকের মোবাইল দিয়ে শিক্ষার্থী খুঁজুন (শিক্ষক/Admin) */}
+                  <div className="md:col-span-2">
+                    <Label>অভিভাবকের মোবাইল দিয়ে খুঁজুন</Label>
+                    <div className="mt-1 flex gap-2">
+                      <Input
+                        value={mobileQuery}
+                        onChange={(e) => setMobileQuery(e.target.value)}
+                        placeholder="যেমন: ০১৭১৬৬৫১৯৪৬"
+                        disabled={isSubmitting}
+                      />
+                      <Button type="button" variant="secondary" onPress={searchByMobile} isDisabled={mobileSearching}>
+                        {mobileSearching ? "খুঁজছি…" : "খুঁজুন"}
+                      </Button>
+                    </div>
+                    {mobileMatches.length > 0 && (
+                      <ul className="mt-2 space-y-1">
+                        {mobileMatches.map((s) => (
+                          <li key={s.studentId}>
+                            <button
+                              type="button"
+                              className="w-full rounded-lg bg-emerald-50 px-3 py-2 text-left text-sm font-medium text-emerald-900 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-200"
+                              onClick={() => {
+                                setStudentId(String(s.studentId));
+                                setName(s.name || "");
+                                setMobileMatches([]);
+                              }}
+                            >
+                              {s.name} · আইডি {formatStudentId(s.studentId)}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
 
                   {/* STUDENT ID */}
 

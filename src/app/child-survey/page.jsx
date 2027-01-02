@@ -20,7 +20,7 @@ import {
 } from "@/lib/classes";
 import { toBengaliDigits, normalizeDigits } from "@/lib/studentId";
 import { formatDobBn, toIsoDate } from "@/lib/bengaliDateWords";
-import { mobileError, normalizeMobile } from "@/lib/mobile";
+import { mobileError, normalizeMobile, mobileMatchesQuery } from "@/lib/mobile";
 import { SCHOOL_BANNER } from "@/lib/schoolBanner";
 import { downloadElementAsPdf } from "@/lib/downloadPdf";
 import { permissionMessage } from "@/lib/roles";
@@ -175,9 +175,8 @@ export default function ChildSurveyPage() {
         const q = search.trim();
         if (
           q &&
-          !`${c.name} ${c.fatherName} ${c.motherName} ${c.village} ${c.guardianMobile}`.includes(
-            q
-          )
+          !`${c.name} ${c.fatherName} ${c.motherName} ${c.village}`.includes(q) &&
+          !mobileMatchesQuery(c.guardianMobile, q)
         )
           return false;
         return true;

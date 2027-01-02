@@ -9,6 +9,7 @@ import DateInput from "@/components/DateInput";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
 import { PageLoader, ButtonSpinner } from "@/components/Loader";
 import { toastSuccess, toastError } from "@/lib/toast";
+import { mobileMatchesQuery } from "@/lib/mobile";
 import { useCurrentAcademicYear } from "@/lib/useCurrentAcademicYear";
 import { CLASS_OPTIONS, classDisplayLabel, classLabel, isPrePrimaryClass } from "@/lib/classes";
 import { toBengaliDigits, normalizeDigits } from "@/lib/studentId";
@@ -625,6 +626,8 @@ export default function AttendancePage() {
     if (!q) return true;
     return (
       r.student.name.includes(q) ||
+      mobileMatchesQuery(r.student.fatherMobile, q) ||
+      mobileMatchesQuery(r.student.motherMobile, q) ||
       String(r.student.studentId).includes(normalizeDigits(q).replace(/\D/g, "")) ||
       String(r.student.currentRoll) === normalizeDigits(q).replace(/\D/g, "")
     );
@@ -1347,12 +1350,12 @@ export default function AttendancePage() {
               </>
             )}
             <div className="min-w-52 flex-1">
-              <label className={labelCls}>শিক্ষার্থী খুঁজুন (নাম / আইডি / রোল)</label>
+              <label className={labelCls}>শিক্ষার্থী খুঁজুন (নাম / আইডি / রোল / অভিভাবকের মোবাইল)</label>
               <input
                 className={`${inputCls} w-full`}
                 value={absenceSearch}
                 onChange={(e) => setAbsenceSearch(e.target.value)}
-                placeholder="যেমন: নাম বা ২৬১"
+                placeholder="যেমন: নাম, ২৬১ বা মোবাইল নম্বর"
               />
             </div>
           </div>

@@ -12,6 +12,7 @@ import LeaveApplicationLetter from "@/components/LeaveApplicationLetter";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
 import { downloadElementAsPdf } from "@/lib/downloadPdf";
 import { toBengaliDigits } from "@/lib/studentId";
+import { mobileMatchesQuery } from "@/lib/mobile";
 import {
   CASUAL_LEAVE_TOTAL,
   LEAVE_STAFF_ROLES,
@@ -69,6 +70,7 @@ export default function LeavePage() {
   const [selected, setSelected] = useState(null);
   const [statusFilter, setStatusFilter] = useState("all");
   const [typeFilter, setTypeFilter] = useState("all");
+  const [appSearch, setAppSearch] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [busyId, setBusyId] = useState(null);
   const [page, setPage] = useState(1);
@@ -286,11 +288,16 @@ export default function LeavePage() {
     (a) =>
       a.status === "pending_consent" && myIds.includes(String(a.substituteId))
   );
-  const visibleApps = applications.filter(
-    (a) =>
-      (statusFilter === "all" || a.status === statusFilter) &&
-      (typeFilter === "all" || a.type === typeFilter)
-  );
+  const visibleApps = applications.filter((a) => {
+    if (statusFilter !== "all" && a.status !== statusFilter) return false;
+    if (typeFilter !== "all" && a.type !== typeFilter) return false;
+    const q = appSearch.trim();
+    if (!q) return true;
+    return (
+      String(a.applicantName || "").includes(q) ||
+      mobileMatchesQuery(a.applicantMobile, q)
+    );
+  });
 
   if (loading)
     return (
@@ -860,6 +867,12 @@ export default function LeavePage() {
                   </option>
                 ))}
               </select>
+              <input
+                value={appSearch}
+                onChange={(e) => setAppSearch(e.target.value)}
+                placeholder="নাম বা মোবাইল নম্বর দিয়ে খুঁজুন"
+                className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm dark:border-slate-600 dark:bg-slate-900"
+              />
               <select
                 value={typeFilter}
                 onChange={(e) => { setTypeFilter(e.target.value); setPage(1); }}

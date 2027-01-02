@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import { ROLE_LABELS, ROLE_OPTIONS, GENERAL_ROLES } from "@/lib/roles";
 import { toBengaliDigits, formatStudentId, normalizeStudentId } from "@/lib/studentId";
-import { normalizeMobile, isValidMobile } from "@/lib/mobile";
+import { normalizeMobile, isValidMobile, mobileMatchesQuery } from "@/lib/mobile";
 import PasswordInput from "@/components/PasswordInput";
 import ProfileImageUpload from "@/components/ProfileImageUpload";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
@@ -86,8 +86,18 @@ export default function UsersPage() {
   const [waEdited, setWaEdited] = useState({ short: false, full: false });
   const [waPopupBlocked, setWaPopupBlocked] = useState(false);
   const [page, setPage] = useState(1);
+  const [userSearch, setUserSearch] = useState("");
   const [pageSize, setPageSize] = useState("10");
   const adminCount = users.filter((u) => u.role === "admin").length;
+  const shownUsers = users.filter((u) => {
+    const q = userSearch.trim();
+    if (!q) return true;
+    return (
+      String(u.name || "").includes(q) ||
+      String(u.email || "").toLowerCase().includes(q.toLowerCase()) ||
+      mobileMatchesQuery(u.mobile, q)
+    );
+  });
 
   const load = useCallback(async () => {
     const res = await fetch("/api/users", { cache: "no-store" });
@@ -344,8 +354,14 @@ export default function UsersPage() {
             মোট Admin {toBengaliDigits(adminCount)} জন
             {adminCount === 1 && " — ইনিই শেষ Admin, তাঁকে মোছা, বন্ধ বা ভূমিকা বদল করা যাবে না।"}
           </p>
+          <input
+            value={userSearch}
+            onChange={(e) => { setUserSearch(e.target.value); setPage(1); }}
+            placeholder="নাম, মোবাইল বা ইমেইল দিয়ে খুঁজুন"
+            className={`${inputCls} mt-3`}
+          />
           <ul className="mt-4 space-y-3">
-            {paginate(users, page, pageSize).paged.map((u) => (
+            {paginate(shownUsers, page, pageSize).paged.map((u) => (
               <li key={u.id} className={`flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-3 dark:bg-white/[0.03] ${u.disabled ? "opacity-60 grayscale" : ""}`}>
                 <div>
                   <p className="flex flex-wrap items-center gap-2 font-semibold">
@@ -430,7 +446,7 @@ export default function UsersPage() {
             ))}
             {users.length === 0 && <li className="text-slate-500">লোড হচ্ছে…</li>}
           </ul>
-          <PaginationControls total={users.length} shown={paginate(users, page, pageSize).paged.length} page={page} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} unit="জন" />
+          <PaginationControls total={shownUsers.length} shown={paginate(shownUsers, page, pageSize).paged.length} page={page} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} unit="জন" />
         </div>
       </div>
 

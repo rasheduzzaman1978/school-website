@@ -10,6 +10,7 @@ import { toBengaliDigits } from "@/lib/studentId";
 import { formatDobBn } from "@/lib/bengaliDateWords";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
 import { mobileAccountsText } from "@/lib/mobileAccounts";
+import { mobileMatchesQuery } from "@/lib/mobile";
 
 const STATUS = {
   pending: { label: "অপেক্ষমাণ", cls: "bg-amber-100 text-amber-800" },
@@ -22,6 +23,7 @@ export default function AdmissionApplicationsPage() {
   const [apps, setApps] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState("");
+  const [search, setSearch] = useState("");
   const [selected, setSelected] = useState(null);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState("10");
@@ -87,7 +89,19 @@ export default function AdmissionApplicationsPage() {
     );
   }
 
-  const shown = filter ? apps.filter((a) => a.status === filter) : apps;
+  const shown = apps.filter((a) => {
+    if (filter && a.status !== filter) return false;
+    const q = search.trim();
+    if (!q) return true;
+    return (
+      String(a.studentNameBn || "").includes(q) ||
+      String(a.fatherName || "").includes(q) ||
+      String(a.motherName || "").includes(q) ||
+      String(a.referenceNo || "").includes(q) ||
+      mobileMatchesQuery(a.motherMobile, q) ||
+      mobileMatchesQuery(a.fatherMobile, q)
+    );
+  });
   const { paged: pagedApps } = paginate(shown, page, pageSize);
 
   return (
@@ -96,6 +110,12 @@ export default function AdmissionApplicationsPage() {
         <div className="print:hidden">
           <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white">অনলাইন ভর্তি আবেদনসমূহ</h1>
           <p className="mt-1 text-slate-600 dark:text-slate-300">মোট {toBengaliDigits(apps.length)}টি আবেদন। অনুমোদন করলে শিক্ষার্থীর তথ্যে অটো আইডিসহ এন্ট্রি তৈরি হবে। আবেদনে ক্লিক করলে বিস্তারিত ফরম দেখা ও প্রিন্ট করা যাবে।</p>
+          <input
+            value={search}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+            placeholder="নাম বা মা/বাবার মোবাইল নম্বর দিয়ে খুঁজুন"
+            className="mt-4 w-full max-w-md rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm dark:border-slate-600 dark:bg-slate-900"
+          />
           <div className="mt-4 flex flex-wrap gap-2">
             {[["", "সবগুলো"], ["pending", "অপেক্ষমাণ"], ["approved", "অনুমোদিত"], ["rejected", "বাতিল"]].map(([v, l]) => (
               <button key={v} onClick={() => { setFilter(v); setPage(1); }}

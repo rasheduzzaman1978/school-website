@@ -10,6 +10,7 @@ import StudentExcelTools from "@/components/StudentExcelTools";
 import AuditHistoryModal from "@/components/AuditHistoryModal";
 import { lastUpdatedText } from "@/lib/audit";
 import { PageLoader, Spinner, ButtonSpinner } from "@/components/Loader";
+import { mobileMatchesQuery } from "@/lib/mobile";
 import { toastSuccess, toastError } from "@/lib/toast";
 import {
   CLASS_OPTIONS,
@@ -702,6 +703,7 @@ export default function StudentInfoPage() {
       if (studentYear(s) !== Number(effectiveYear)) return false;
       if (!query) return true;
       if (String(s.name || "").includes(query)) return true;
+      if (mobileMatchesQuery(s.fatherMobile, query) || mobileMatchesQuery(s.motherMobile, query)) return true;
       if (canonicalStudentId(s.studentId) === queryId) return true;
       const idDigits = normalizeDigits(s.studentId).replace(/[-–—\s]/g, "");
       return queryDigits !== "" && idDigits.includes(queryDigits);
@@ -1125,7 +1127,7 @@ export default function StudentInfoPage() {
           className={inputCls}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="নাম বা আইডি দিয়ে খুঁজুন (যেমন: ২২১ বা ২০২২০০০১)"
+          placeholder="নাম, আইডি বা অভিভাবকের মোবাইল দিয়ে খুঁজুন"
         />
         <select
           className={inputCls}

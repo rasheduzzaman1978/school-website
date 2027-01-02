@@ -1018,7 +1018,7 @@ export default function StudentInfoPage() {
             href="/student-info/promotion"
             className="rounded-xl border border-green-700 px-4 py-2.5 font-bold text-green-700 hover:bg-green-50 dark:text-green-400"
           >
-            {promotionEnabled ? "শ্রেণি উত্তীর্ণ (প্রমোশন)" : "🔒 শ্রেণি উত্তীর্ণ (প্রমোশন)"}
+            {promotionEnabled ? "শ্রেণি প্রমোশন" : "🔒 শ্রেণি প্রমোশন"}
           </Link>
           )}
           <button
@@ -1295,7 +1295,7 @@ export default function StudentInfoPage() {
                         title={promotionEnabled ? "প্রমোশন দিন" : "প্রমোশন বার্ষিক পরীক্ষার পর চালু হবে"}
                         className={`rounded-lg px-3 py-1.5 text-sm font-bold text-white ${promotionEnabled ? "bg-green-700 hover:bg-green-800" : "cursor-not-allowed bg-slate-400"}`}
                       >
-                        {promotionEnabled ? "প্রমোশন" : "🔒 প্রমোশন"}
+                        {promotionEnabled ? "শ্রেণি প্রমোশন" : "🔒 শ্রেণি প্রমোশন"}
                       </button>
                       )}
                       {isAdmin(user) && (

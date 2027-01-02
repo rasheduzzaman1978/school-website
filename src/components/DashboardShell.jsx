@@ -26,7 +26,7 @@ const MENUS = {
     { name: "প্রাপ্ত পরামর্শ বার্তা", path: "/advice/messages", icon: "💬" },
     { name: "ছুটির দরখাস্ত", path: "/leave", icon: "📝" },
     { name: "শিক্ষার্থী হাজিরা", path: "/attendance", icon: "✅" },
-    { name: "প্রমোশন", path: "/student-info/promotion", icon: "⬆️" },
+    { name: "শ্রেণি প্রমোশন", path: "/student-info/promotion", icon: "⬆️" },
     { name: "শিক্ষক তথ্য ব্যবস্থাপনা", path: "/teacher-profile", icon: "🧑‍🏫" },
     { name: "বিদ্যালয় ব্যবস্থাপনা কমিটির তথ্য", path: "/smc", icon: "🏫" },
     { name: "বিদ্যালয় সেটিংস", path: "/school-settings", icon: "🏫" },

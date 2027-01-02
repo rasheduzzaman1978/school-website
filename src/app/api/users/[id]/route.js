@@ -85,6 +85,23 @@ export async function PATCH(request, { params }) {
     updates.signature = value;
   }
   if (typeof body.disabled === "boolean") updates.disabled = body.disabled;
+  // পরের লগইনে পাসওয়ার্ড বদল বাধ্যতামূলক করা / শর্ত তুলে নেওয়া (Admin)
+  if (typeof body.mustChangePassword === "boolean") {
+    if (body.mustChangePassword) {
+      const credential = await authDb.collection("account").findOne({
+        userId: { $in: userIdVariants(target, id) },
+        providerId: "credential",
+        password: { $exists: true, $ne: null },
+      });
+      if (!credential) {
+        return NextResponse.json(
+          { success: false, message: "এই অ্যাকাউন্টে পাসওয়ার্ড নেই (Google লগইন), তাই পাসওয়ার্ড বদলের শর্ত দেওয়া যাবে না। আগে পাসওয়ার্ড রিসেট করে অস্থায়ী পাসওয়ার্ড বসান।" },
+          { status: 400 }
+        );
+      }
+    }
+    updates.mustChangePassword = body.mustChangePassword;
+  }
   if (ALL_ROLES.includes(body.role)) {
     updates.role = body.role;
   }

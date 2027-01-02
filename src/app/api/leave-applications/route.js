@@ -3,6 +3,7 @@ import { ObjectId } from "mongodb";
 import { getSessionUser, getStudentIdentity } from "@/lib/session-role";
 import { resolveRole } from "@/lib/roles";
 import { CASUAL_LEAVE_TOTAL, leaveDays, todayIsoDhaka } from "@/lib/leave";
+import { createNotification } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -271,6 +272,17 @@ export async function POST(request) {
 
   const result = await col.insertOne(doc);
   const saved = publicApp({ ...doc, _id: result.insertedId });
+
+  // নোটিফিকেশন: Admin (সিদ্ধান্তের জন্য) ও বিকল্প শিক্ষক (সম্মতির জন্য)
+  await createNotification({
+    type: "leave",
+    title: "নতুন ছুটির দরখাস্ত জমা হয়েছে",
+    body: `${doc.applicantName} — ${doc.days} দিনের ছুটির আবেদন`,
+    href: "/leave",
+    roles: doc.type === "head" ? [] : ["admin"],
+    userIds: doc.substituteId ? [doc.substituteId] : [],
+    actorKey: who.kind === "student" ? `student:${who.studentId}` : `user:${who.user.id}`,
+  });
 
   if (doc.type !== "head") {
     await notifyAdmin(`নতুন ছুটির দরখাস্ত — ${doc.applicantName}`, [

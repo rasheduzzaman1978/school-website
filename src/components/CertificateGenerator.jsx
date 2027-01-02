@@ -41,6 +41,7 @@ import {
   nextClass,
   normalizeDigits,
   normalizeGender,
+  normalizeSection,
   toBengaliDigits,
 } from "@/app/student-info/shared";
 
@@ -69,6 +70,17 @@ const GRADE_TABLE = [
 
 const gradeFromPercent = (percent) =>
   GRADE_TABLE.find((g) => percent >= g.min) || GRADE_TABLE[3];
+
+// বাংলা লেখা একরূপ করা: য়/য+়, ড়/ড+়, ঢ়/ঢ+় দুই রকমেই নাম মিলবে
+const normalizeBn = (value) =>
+  String(value || "")
+    .normalize("NFC")
+    .replace(/\u09af\u09bc/g, "\u09df")
+    .replace(/\u09a1\u09bc/g, "\u09dc")
+    .replace(/\u09a2\u09bc/g, "\u09dd")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
 
 // শ্রেণির বাক্যাংশ: "পঞ্চম" / "প্রাক-প্রাথমিক (৫+ বয়সী)"
 const classPhrase = (cls) => {
@@ -251,11 +263,14 @@ export default function CertificateGenerator({ type }) {
   });
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
+  const [loadTick, setLoadTick] = useState(0);
   const [query, setQuery] = useState("");
   const [filterClass, setFilterClass] = useState("");
   const [filterSection, setFilterSection] = useState("");
   const [filterRoll, setFilterRoll] = useState("");
   const [filterYear, setFilterYear] = useState("");
+  const [yearStudents, setYearStudents] = useState(null);
+  const [yearLoading, setYearLoading] = useState(false);
   const [gradeNote, setGradeNote] = useState("");
   const [teacherSignatures, setTeacherSignatures] = useState([]);
   const [classTeacherSignature, setClassTeacherSignature] = useState(null);
@@ -336,7 +351,28 @@ export default function CertificateGenerator({ type }) {
     return () => {
       cancelled = true;
     };
-  }, [session?.user]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session?.user?.id, loadTick]);
+
+  // শিক্ষাবর্ষ বাছলে ওই বছরের শ্রেণি/শাখা/রোল অনুযায়ী তালিকা (year-history)
+  useEffect(() => {
+    if (!filterYear || !isAdmin(session?.user)) {
+      setYearStudents(null);
+      return;
+    }
+    let cancelled = false;
+    setYearLoading(true);
+    (async () => {
+      const { ok, data } = await apiFetch(`/year-history?year=${filterYear}`);
+      if (cancelled) return;
+      setYearLoading(false);
+      setYearStudents(ok ? extractStudents(data) : []);
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterYear, session?.user?.id]);
 
   const results = useMemo(() => {
     const q = query.trim();
@@ -345,25 +381,28 @@ export default function CertificateGenerator({ type }) {
       return [];
     const qId = canonicalStudentId(q);
     const qNorm = normalizeDigits(q).replace(/[-\s]/g, "");
-    return students
+    const qBn = normalizeBn(q);
+    const source =
+      filterYear && Array.isArray(yearStudents) ? yearStudents : students;
+    return source
       .filter((s) => {
         const idNorm = String(s.studentId || "").replace(/[-\s]/g, "");
         const matchesQuery =
           !q ||
           canonicalStudentId(s.studentId) === qId ||
           (qNorm && idNorm.includes(qNorm)) ||
-          String(s.name || "").includes(q);
+          normalizeBn(s.name).includes(qBn);
         return (
           matchesQuery &&
-          (!filterClass || classLabel(s.currentClass) === filterClass) &&
-          (!filterSection || s.currentSection === filterSection) &&
+          (!filterClass || classLabel(s.currentClass) === classLabel(filterClass)) &&
+          (!filterSection || normalizeSection(s.currentSection) === normalizeSection(filterSection)) &&
           (!rollNorm || normalizeDigits(s.currentRoll) === rollNorm) &&
           (!filterYear ||
             String(s.academicYear || "") === String(filterYear))
         );
       })
       .slice(0, 20);
-  }, [query, students, filterClass, filterSection, filterRoll, filterYear]);
+  }, [query, students, yearStudents, filterClass, filterSection, filterRoll, filterYear]);
 
   const selectStudent = (s) => {
     gradeTouchedRef.current = false;
@@ -690,8 +729,19 @@ export default function CertificateGenerator({ type }) {
                 </select>
               </div>
             </div>
-            {(filterClass || filterSection || filterRoll || filterYear) && results.length === 0 && !loading && (
-              <p className="mt-2 text-sm text-slate-500">এই শর্তে কোনো শিক্ষার্থী পাওয়া যায়নি।</p>
+            {(query.trim() || filterClass || filterSection || filterRoll || filterYear) &&
+              results.length === 0 &&
+              !loading &&
+              !yearLoading &&
+              students.length > 0 && (
+                <p className="mt-2 text-sm font-semibold text-red-600">
+                  এই শর্তে কোনো শিক্ষার্থী পাওয়া যায়নি। আইডি/নাম/শ্রেণি/শাখা/রোল/শিক্ষাবর্ষ যাচাই করুন।
+                </p>
+              )}
+            {yearLoading && (
+              <p className="mt-1 flex items-center gap-2 text-xs text-slate-500">
+                <Spinner className="h-3.5 w-3.5" /> {toBengaliDigits(filterYear)} শিক্ষাবর্ষের তালিকা আনা হচ্ছে…
+              </p>
             )}
             {loading && (
               <p className="mt-1 flex items-center gap-2 text-xs text-slate-500">
@@ -699,10 +749,19 @@ export default function CertificateGenerator({ type }) {
               </p>
             )}
             {loadError && (
-              <p className="mt-1 text-xs text-red-600">{loadError}</p>
+              <p className="mt-1 text-xs text-red-600">
+                {loadError}{" "}
+                <button
+                  type="button"
+                  onClick={() => setLoadTick((v) => v + 1)}
+                  className="font-bold underline"
+                >
+                  আবার চেষ্টা করুন
+                </button>
+              </p>
             )}
             {results.length > 0 && (
-              <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-600 dark:bg-slate-800">
+              <div className="mt-2 max-h-80 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-600 dark:bg-slate-800">
                 {results.map((s) => (
                   <button
                     key={s.studentId}

@@ -51,6 +51,7 @@ const TITLES = {
   transfer: "ছাড়পত্র",
 };
 
+const VILLAGES = ["পারকুল","কামালপুর","সেনগাঁতী","ভাগলগাছি","ফরিদপুর","হাটএকান্নপুর","চকরহিম","কোনাগাঁতী","খোশালপুর","কালাশিংবাড়ি"];
 const RESULTS_API = "https://goyhatta-gps-server.onrender.com/results";
 const SCHOOL = "গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়";
 const ADDRESS = "গ্রাম: পারকুল, ডাকঘর: গয়হাট্টা-৬৭৬২, উল্লাপাড়া, সিরাজগঞ্জ।";
@@ -271,6 +272,7 @@ export default function CertificateGenerator({ type }) {
   const [filterYear, setFilterYear] = useState("");
   const [yearStudents, setYearStudents] = useState(null);
   const [yearLoading, setYearLoading] = useState(false);
+  const [villageCustom, setVillageCustom] = useState(false);
   const [gradeNote, setGradeNote] = useState("");
   const [teacherSignatures, setTeacherSignatures] = useState([]);
   const [classTeacherSignature, setClassTeacherSignature] = useState(null);
@@ -430,6 +432,7 @@ export default function CertificateGenerator({ type }) {
       gradeLevel: "",
       studiedUpTo: classLabel(s.currentClass) || prev.studiedUpTo,
     }));
+    setVillageCustom(!!s.village && !VILLAGES.includes(s.village));
     setQuery("");
   };
 
@@ -908,12 +911,33 @@ export default function CertificateGenerator({ type }) {
               <>
                 <div>
                   <label className={labelCls}>গ্রাম</label>
-                  <input
+                  <select
                     className={inputCls}
-                    value={form.village}
-                    onChange={set("village")}
-                    placeholder="তথ্যে থাকলে নিজে বসবে"
-                  />
+                    value={villageCustom ? "অন্যান্য" : form.village}
+                    onChange={(e) => {
+                      if (e.target.value === "অন্যান্য") {
+                        setVillageCustom(true);
+                        setForm({ ...form, village: "" });
+                      } else {
+                        setVillageCustom(false);
+                        setForm({ ...form, village: e.target.value });
+                      }
+                    }}
+                  >
+                    <option value="">গ্রাম বেছে নিন</option>
+                    {VILLAGES.map((v) => (
+                      <option key={v} value={v}>{v}</option>
+                    ))}
+                    <option value="অন্যান্য">অন্যান্য</option>
+                  </select>
+                  {villageCustom && (
+                    <input
+                      className={`${inputCls} mt-2`}
+                      value={form.village}
+                      onChange={set("village")}
+                      placeholder="গ্রামের নাম লিখুন"
+                    />
+                  )}
                 </div>
                 <div>
                   <label className={labelCls}>উপজেলা</label>
@@ -1187,7 +1211,7 @@ export default function CertificateGenerator({ type }) {
                 {body}
               </div>
 
-              <div className={`mt-auto flex items-end justify-between [break-inside:avoid] ${isLandscape ? (compact ? "pb-4 pt-4 print:pb-[7mm] print:pt-[5mm]" : "pb-8 pt-8 print:pb-[10mm] print:pt-[10mm]") : compact ? "pb-16 pt-6 print:pb-[18mm]" : "pb-40 pt-10 print:pb-[46mm]"}`}>
+              <div className={`mt-auto flex items-end justify-between [break-inside:avoid] ${isLandscape ? (compact ? "pb-8 pt-4 print:pb-[13mm] print:pt-[5mm]" : "pb-14 pt-8 print:pb-[17mm] print:pt-[10mm]") : compact ? "pb-16 pt-6 print:pb-[18mm]" : "pb-40 pt-10 print:pb-[46mm]"}`}>
                 <div className="text-center">
                   <div className="mb-1 flex h-12 w-48 items-end justify-center border-b border-slate-600">
                     {classTeacherSignature && (

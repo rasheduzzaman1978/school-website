@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/session-role";
 import { normalizeMobile, isValidMobile, MOBILE_ERROR_MESSAGE } from "@/lib/mobile";
-import { resolveRole } from "@/lib/roles";
+import { resolveRole, ALL_ROLES } from "@/lib/roles";
 import { validateProfileImage } from "@/lib/user-profile";
 import { normalizeStudentId, normalizePasswordDigits } from "@/lib/studentId";
 import { ObjectId } from "mongodb";
@@ -85,7 +85,7 @@ export async function PATCH(request, { params }) {
     updates.signature = value;
   }
   if (typeof body.disabled === "boolean") updates.disabled = body.disabled;
-  if (["admin", "teacher", "pending", "student"].includes(body.role)) {
+  if (ALL_ROLES.includes(body.role)) {
     updates.role = body.role;
   }
   // শিক্ষার্থী ভূমিকা: নির্দিষ্ট শিক্ষার্থীর আইডির সঙ্গে যুক্ত করতে হবে।

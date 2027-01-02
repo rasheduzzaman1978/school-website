@@ -8,7 +8,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
-import { ROLE_LABELS } from "@/lib/roles";
+import { ROLE_LABELS, GENERAL_ROLES } from "@/lib/roles";
 
 const MENUS = {
   admin: [
@@ -59,6 +59,12 @@ const MENUS = {
   ],
   pending: [{ name: "ড্যাশবোর্ড", path: "/dashboard", icon: "🏠" }],
 };
+const GENERAL_MENU = [
+  { name: "ড্যাশবোর্ড", path: "/dashboard", icon: "🏠" },
+  { name: "নোটিশ", path: "/notices", icon: "📢" },
+  { name: "প্রোফাইল", path: "/profile", icon: "👤" },
+];
+for (const r of GENERAL_ROLES) MENUS[r] = GENERAL_MENU;
 
 // লগইন/পাসওয়ার্ড পেজ ছাড়া সব পেজেই sidebar থাকবে
 const AUTH_PREFIXES = ["/login", "/signup", "/forgot-password", "/reset-password"];

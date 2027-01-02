@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import crypto from "crypto";
 import { ObjectId } from "mongodb";
 import { requireRole } from "@/lib/session-role";
-import { resolveRole } from "@/lib/roles";
+import { resolveRole, ALL_ROLES } from "@/lib/roles";
+import { normalizeStudentId } from "@/lib/studentId";
 import { normalizeMobile, isValidMobile, MOBILE_ERROR_MESSAGE } from "@/lib/mobile";
 import { normalizePasswordDigits } from "@/lib/studentId";
 import { normalizeUserIdentity } from "@/lib/identity-normalize";
@@ -45,7 +46,8 @@ export async function POST(request) {
   const emailInput = String(body.email || "").trim().toLowerCase();
   const email = emailInput || `${mobile}@teacher.goyhatta.local`;
   const password = normalizePasswordDigits(body.password || "");
-  const role = ["teacher", "admin"].includes(body.role) ? body.role : "teacher";
+  const role = ALL_ROLES.includes(body.role) ? body.role : "teacher";
+  const linkedStudentId = role === "student" ? normalizeStudentId(body.linkedStudentId) : null;
   if (!name) {
     return NextResponse.json(
       { success: false, message: "নাম দিন।" },
@@ -71,6 +73,18 @@ export async function POST(request) {
     );
   }
   const { authDb } = await import("@/lib/auth");
+  if (role === "student") {
+    if (!linkedStudentId) return NextResponse.json({ success: false, message: "শিক্ষার্থী ভূমিকার জন্য সঠিক শিক্ষার্থী আইডি দিন।" }, { status: 400 });
+    const apiUrl = process.env.SERVER_API_URL || "https://goyhatta-gps-server.onrender.com";
+    let student = null;
+    try {
+      const res = await fetch(`${apiUrl}/student-info/${linkedStudentId}`, { headers: process.env.ADMIN_API_KEY ? { "x-admin-key": process.env.ADMIN_API_KEY } : {}, cache: "no-store" });
+      if (res.ok) { const data = await res.json().catch(() => null); student = data?.student || data?.data || data; }
+    } catch {}
+    if (!student?.name) return NextResponse.json({ success: false, message: "এই আইডিতে কোনো শিক্ষার্থী পাওয়া যায়নি। আইডিটি আবার দেখুন।" }, { status: 404 });
+    const dup = await authDb.collection("user").findOne({ linkedStudentId, role: "student" });
+    if (dup) return NextResponse.json({ success: false, message: `এই শিক্ষার্থী আগেই ${dup.name}-এর সঙ্গে যুক্ত আছেন।` }, { status: 409 });
+  }
   const existing = await authDb
     .collection("user")
     .findOne({ $or: [{ email }, { username: mobile }, { mobile }] });
@@ -97,6 +111,7 @@ export async function POST(request) {
     mobile,
     mustChangePassword: true,
     role,
+    linkedStudentId,
     disabled: false,
     createdAt: now,
     updatedAt: now,

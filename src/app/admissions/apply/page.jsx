@@ -9,6 +9,7 @@ import { mobileError, normalizeMobile } from "@/lib/mobile";
 import { downloadElementAsPdf } from "@/lib/downloadPdf";
 import DateInput from "@/components/DateInput";
 import { toIsoDate } from "@/lib/bengaliDateWords";
+import { MOBILE_ACCOUNT_OPTIONS } from "@/lib/mobileAccounts";
 
 const API_URL = "https://goyhatta-gps-server.onrender.com";
 const BLOOD = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
@@ -22,6 +23,7 @@ const initial = {
   permanentVillage: "", permanentPostOffice: "", permanentUpazila: "উল্লাপাড়া", permanentDistrict: "সিরাজগঞ্জ",
   currentVillage: "", currentPostOffice: "", currentUpazila: "", currentDistrict: "",
   bloodGroup: "", previousSchool: "", motherMobile: "", fatherMobile: "",
+  motherMobileAccounts: [], fatherMobileAccounts: [],
 };
 
 const inputCls =
@@ -76,6 +78,51 @@ function Field({ label, k, required, type = "text", placeholder, form, set, mobi
   );
 }
 
+// মোবাইল নম্বরে কোন কোন অ্যাকাউন্ট আছে — যেগুলো আছে টিক দেবেন (ঐচ্ছিক)
+function MobileAccountsField({ form, setForm, k }) {
+  const selected = Array.isArray(form[k]) ? form[k] : [];
+  const toggle = (value) =>
+    setForm((f) => {
+      const cur = Array.isArray(f[k]) ? f[k] : [];
+      return {
+        ...f,
+        [k]: cur.includes(value)
+          ? cur.filter((v) => v !== value)
+          : [...cur, value],
+      };
+    });
+  return (
+    <div className="mt-2">
+      <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+        এই নম্বরে কোন কোন অ্যাকাউন্ট আছে? (যেগুলো আছে টিক দিন)
+      </p>
+      <div className="mt-1.5 flex flex-wrap gap-2">
+        {MOBILE_ACCOUNT_OPTIONS.map((o) => {
+          const checked = selected.includes(o.value);
+          return (
+            <label
+              key={o.value}
+              className={`flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold ${
+                checked
+                  ? "border-green-700 bg-green-700 text-white"
+                  : "border-slate-300 bg-white text-slate-700 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={() => toggle(o.value)}
+                className="h-4 w-4 accent-green-700"
+              />
+              {o.label}
+            </label>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function AdmissionApplyPage() {
   const [form, setForm] = useState(initial);
   const [sameAddress, setSameAddress] = useState(false);
@@ -126,6 +173,12 @@ export default function AdmissionApplyPage() {
           applicationDate: toIsoDate(effective.applicationDate) || "",
           motherMobile: normalizeMobile(effective.motherMobile),
           fatherMobile: normalizeMobile(effective.fatherMobile),
+          motherMobileAccounts: normalizeMobile(effective.motherMobile)
+            ? effective.motherMobileAccounts
+            : [],
+          fatherMobileAccounts: normalizeMobile(effective.fatherMobile)
+            ? effective.fatherMobileAccounts
+            : [],
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -226,8 +279,14 @@ export default function AdmissionApplyPage() {
               <Field form={form} set={set} nid label="মাতার আইডি নম্বর" k="motherNid" placeholder="১০ অথবা ১৭ ডিজিট" />
               <Field form={form} set={set} label="অভিভাবকের নাম (পিতার অবর্তমানে)" k="guardianName" />
               <Field form={form} set={set} label="অভিভাবকের সঙ্গে সম্পর্ক" k="guardianRelation" />
-              <Field form={form} set={set} mobile label="মায়ের মোবাইল নম্বর (নগদ/বিকাশ/রকেট একাউন্ট করা)" k="motherMobile" placeholder="০১৭১৬৬৫১৯৪৬" />
-              <Field form={form} set={set} mobile label="বাবার মোবাইল নম্বর" k="fatherMobile" placeholder="০১৭১৬৬৫১৯৪৬" />
+              <div>
+                <Field form={form} set={set} mobile label="মায়ের মোবাইল নম্বর" k="motherMobile" placeholder="০১৭১৬৬৫১৯৪৬" />
+                <MobileAccountsField form={form} setForm={setForm} k="motherMobileAccounts" />
+              </div>
+              <div>
+                <Field form={form} set={set} mobile label="বাবার মোবাইল নম্বর" k="fatherMobile" placeholder="০১৭১৬৬৫১৯৪৬" />
+                <MobileAccountsField form={form} setForm={setForm} k="fatherMobileAccounts" />
+              </div>
             </div>
 
             <h2 className="border-b pb-1 font-bold text-green-800 dark:text-green-300">স্থায়ী ঠিকানা</h2>

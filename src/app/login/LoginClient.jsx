@@ -6,7 +6,7 @@ import Link from "next/link";
 import { toast } from "react-toastify";
 import { authClient } from "@/lib/auth-client";
 import { normalizeMobile, isValidMobile } from "@/lib/mobile";
-import { toBengaliDigits } from "@/lib/studentId";
+import { toBengaliDigits, normalizePasswordDigits } from "@/lib/studentId";
 import PasswordInput from "@/components/PasswordInput";
 
 const inputCls =
@@ -32,23 +32,34 @@ export default function LoginClient() {
     e.preventDefault();
     setLoading(true);
     const identifier = form.identifier.trim();
+    // পাসওয়ার্ডের বাংলা সংখ্যা ইংরেজিতে বদলে যাচাই (১১২২৩৩৪৪ = 11223344)
+    const password = normalizePasswordDigits(form.password);
+    const attempt = (pw) =>
+      identifier.includes("@")
+        ? authClient.signIn.email({ email: identifier.toLowerCase(), password: pw })
+        : isValidMobile(identifier)
+          ? authClient.signIn.username({ username: normalizeMobile(identifier), password: pw })
+          : Promise.resolve({ error: { message: "invalid" } });
     // মোবাইল নম্বর হলে username লগইন, ইমেইল হলে ইমেইল লগইন (Admin দুটোতেই পারবেন)
-    const res = identifier.includes("@")
-      ? await authClient.signIn.email({
-          email: identifier.toLowerCase(),
-          password: form.password,
-        })
-      : isValidMobile(identifier)
-        ? await authClient.signIn.username({
-            username: normalizeMobile(identifier),
-            password: form.password,
-          })
-        : { error: { message: "invalid" } };
+    let res = await attempt(password);
+    // পুরনো অ্যাকাউন্টে পাসওয়ার্ড বাংলা সংখ্যায় বসানো থাকলে মূল লেখাটাও চেষ্টা
+    if (res?.error && password !== form.password) res = await attempt(form.password);
+    // তবু না হলে সার্ভারে মোবাইল/পাসওয়ার্ডের বাংলা-ইংরেজি সব রূপ মিলিয়ে
+    // দেখা হবে (পুরনো অ্যাকাউন্টে মোবাইল বাংলা সংখ্যায় থাকলেও চলবে)
+    if (res?.error) {
+      const fallback = await fetch("/api/teacher-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ identifier, password: form.password }),
+      }).catch(() => null);
+      if (fallback?.ok) res = {};
+    }
     if (res?.error) {
       toast.error("মোবাইল নম্বর/ইমেইল বা পাসওয়ার্ড সঠিক নয়।");
       setLoading(false);
       return;
     }
+    await fetch("/api/me/normalize-identity", { method: "POST" }).catch(() => null);
     const me = await fetch("/api/me", { cache: "no-store" })
       .then((r) => r.json())
       .catch(() => null);

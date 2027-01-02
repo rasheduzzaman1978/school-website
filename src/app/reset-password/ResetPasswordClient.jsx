@@ -7,6 +7,7 @@ import { toast } from "react-toastify";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { authClient } from "@/lib/auth-client";
 import AuthShell, { authInputCls, authButtonCls } from "@/components/AuthShell";
+import { normalizePasswordDigits } from "@/lib/studentId";
 
 function PasswordField({ label, value, onChange, autoComplete }) {
   const [show, setShow] = useState(false);
@@ -48,13 +49,13 @@ export default function ResetPasswordClient() {
       toast.error("পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।");
       return;
     }
-    if (password !== confirm) {
+    if (normalizePasswordDigits(password) !== normalizePasswordDigits(confirm)) {
       toast.error("দুই জায়গায় একই পাসওয়ার্ড লিখুন।");
       return;
     }
     setLoading(true);
     const { error } = await authClient.resetPassword({
-      newPassword: password,
+      newPassword: normalizePasswordDigits(password),
       token,
     });
     setLoading(false);

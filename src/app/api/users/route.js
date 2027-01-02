@@ -3,6 +3,8 @@ import crypto from "crypto";
 import { requireRole } from "@/lib/session-role";
 import { resolveRole } from "@/lib/roles";
 import { normalizeMobile, isValidMobile, MOBILE_ERROR_MESSAGE } from "@/lib/mobile";
+import { normalizePasswordDigits } from "@/lib/studentId";
+import { normalizeUserIdentity } from "@/lib/identity-normalize";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +26,10 @@ export async function GET(request) {
   const { error } = await requireRole(request, ["admin"]);
   if (error) return error;
   const { authDb } = await import("@/lib/auth");
-  const users = await authDb.collection("user").find({}).toArray();
+  const rawUsers = await authDb.collection("user").find({}).toArray();
+  // পুরনো অ্যাকাউন্টে মোবাইল বাংলা সংখ্যায় থাকলে ইংরেজিতে বদলে দেওয়া
+  const users = [];
+  for (const u of rawUsers) users.push(await normalizeUserIdentity(authDb, u));
   return NextResponse.json({ success: true, users: users.map(publicUser) });
 }
 
@@ -38,7 +43,7 @@ export async function POST(request) {
   // ইমেইল ঐচ্ছিক: না দিলে অভ্যন্তরীণ ঠিকানা বসে (লগইন মোবাইল দিয়েই হবে)
   const emailInput = String(body.email || "").trim().toLowerCase();
   const email = emailInput || `${mobile}@teacher.goyhatta.local`;
-  const password = String(body.password || "");
+  const password = normalizePasswordDigits(body.password || "");
   const role = ["teacher", "admin"].includes(body.role) ? body.role : "teacher";
   if (!name) {
     return NextResponse.json(

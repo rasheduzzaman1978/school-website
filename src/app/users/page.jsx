@@ -5,12 +5,49 @@ import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import { ROLE_LABELS, ROLE_OPTIONS, GENERAL_ROLES } from "@/lib/roles";
 import { toBengaliDigits, formatStudentId, normalizeStudentId } from "@/lib/studentId";
+import { normalizeMobile, isValidMobile } from "@/lib/mobile";
 import PasswordInput from "@/components/PasswordInput";
 import ProfileImageUpload from "@/components/ProfileImageUpload";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
 
 const inputCls =
   "h-11 w-full rounded-lg border border-slate-300 px-3 text-slate-900 dark:border-white/10 dark:bg-white/[0.04] dark:text-white";
+
+// WhatsApp-এ পাঠানোর তৈরি মেসেজ (Admin চাইলে মডালে বদলে নিতে পারবেন)
+const WA_TEMP_PASSWORD_KEY = "goyhatta-wa-temp-password";
+const buildWhatsAppMessage = (user, tempPassword) => `আসসালামু আলাইকুম, ${user?.name || ""}।
+
+আলহামদুলিল্লাহ, আমাদের গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়ের ওয়েবসাইট তৈরি হয়েছে।
+
+ওয়েবসাইটের ঠিকানা:
+https://goyhatta-mgps.vercel.app
+
+সাইটে নোটিশ, শিক্ষক ও শিক্ষার্থীদের তথ্য, ফলাফল, ভর্তি তথ্য, ছুটির তালিকা, পরীক্ষার সূচি, গ্যালারিসহ বিদ্যালয়ের প্রয়োজনীয় তথ্য পাওয়া যাবে।
+
+শিক্ষকবৃন্দ লগইন করে শিক্ষার্থীদের তথ্য হালনাগাদ, ফলাফল এন্ট্রি, শিক্ষার্থী হাজিরা, বিষয়ভিত্তিক হাজিরা, ছুটির দরখাস্ত, শিশু জরিপসহ প্রয়োজনীয় কাজ করতে পারবেন। নিজের প্রোফাইলে ছবি ও স্বাক্ষর যুক্ত করা যাবে এবং নিজের তথ্য ও ক্লাস রুটিন হালনাগাদের জন্য পাঠানো যাবে। নতুন নোটিশ, ছুটির দরখাস্ত বা অন্য কোনো হালনাগাদ এলে উপরের ঘণ্টা আইকনে নোটিফিকেশন দেখা যাবে।
+
+লগইনের নিয়ম:
+১. ওয়েবসাইট খুলে উপরে Login বাটনে চাপুন।
+২. “শিক্ষক / Admin” ট্যাব বেছে নিন।
+৩. আইডি হিসেবে নিজের মোবাইল নম্বর দিন: ${toBengaliDigits(normalizeMobile(user?.mobile || ""))}
+৪. অস্থায়ী পাসওয়ার্ড দিন: ${tempPassword || "__________"}
+৫. “লগইন করুন” চাপুন।
+
+প্রথমবার লগইন করলেই নতুন পাসওয়ার্ড বসাতে হবে। নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হবে। নিজের পাসওয়ার্ড কারও সঙ্গে শেয়ার করবেন না এবং অন্যের আইডি দিয়ে লগইন করবেন না।
+
+পাসওয়ার্ড ভুলে গেলে বা লগইনে কোনো সমস্যা হলে আমাকে জানাবেন। ৩০ মিনিট ব্যবহার না করলে নিরাপত্তার জন্য নিজে থেকে লগআউট হয়ে যাবে; তখন আবার লগইন করলেই হবে।
+
+শিক্ষার্থীদের অভিভাবকের মোবাইল নম্বর, জন্মতারিখ ও অন্যান্য ব্যক্তিগত তথ্য কারও কাছে প্রকাশ করবেন না।
+
+আগামীকাল ৩ জানুয়ারি ২০২৭ থেকে নিয়মিত পাঠদান শুরু হবে, ইনশাআল্লাহ। শিক্ষার্থীদের ইউনিফর্ম, নতুন পাঠ্যবই ও শীতের পোশাকসহ বিদ্যালয়ে আসতে হবে।
+
+সবার সহযোগিতায় আমাদের বিদ্যালয়ের ওয়েবসাইটটি আরও সমৃদ্ধ ও কার্যকর হবে, ইনশাআল্লাহ।
+
+ধন্যবাদান্তে
+মোঃ রাশেদুজ্জামান
+প্রধান শিক্ষক (ভারপ্রাপ্ত)
+গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়
+উল্লাপাড়া, সিরাজগঞ্জ`;
 
 export default function UsersPage() {
   const router = useRouter();
@@ -31,6 +68,10 @@ export default function UsersPage() {
   const [roleUser, setRoleUser] = useState(null);
   const [roleForm, setRoleForm] = useState({ role: "pending", studentId: "" });
   const [lookup, setLookup] = useState(null);
+  const [waUser, setWaUser] = useState(null);
+  const [waPassword, setWaPassword] = useState("");
+  const [waMessage, setWaMessage] = useState("");
+  const [waEdited, setWaEdited] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState("10");
   const adminCount = users.filter((u) => u.role === "admin").length;
@@ -177,6 +218,49 @@ export default function UsersPage() {
     } else toast.error(data?.message || "পিন তৈরি করা যায়নি।");
   };
 
+  const openWhatsApp = (user) => {
+    // অস্থায়ী পাসওয়ার্ড শুধু এই ব্রাউজার সেশনে থাকে, সার্ভারে যায় না
+    let saved = "";
+    try { saved = sessionStorage.getItem(WA_TEMP_PASSWORD_KEY) || ""; } catch { saved = ""; }
+    setWaUser(user);
+    setWaPassword(saved);
+    setWaMessage(buildWhatsAppMessage(user, saved));
+    setWaEdited(false);
+  };
+
+  const changeWaPassword = (value) => {
+    const previous = waPassword;
+    setWaPassword(value);
+    try {
+      if (value) sessionStorage.setItem(WA_TEMP_PASSWORD_KEY, value);
+      else sessionStorage.removeItem(WA_TEMP_PASSWORD_KEY);
+    } catch { /* sessionStorage না থাকলেও মেসেজ তৈরি হবে */ }
+    if (!waUser) return;
+    if (!waEdited) {
+      setWaMessage(buildWhatsAppMessage(waUser, value));
+    } else if (previous && waMessage.includes(previous)) {
+      setWaMessage(waMessage.split(previous).join(value || "__________"));
+    } else if (!previous && waMessage.includes("__________")) {
+      setWaMessage(waMessage.replace("__________", value || "__________"));
+    }
+  };
+
+  const copyWaMessage = async () => {
+    try {
+      await navigator.clipboard.writeText(waMessage);
+      toast.success("মেসেজ কপি হয়েছে। WhatsApp-এ পেস্ট করে পাঠান।");
+    } catch {
+      toast.error("কপি করা যায়নি। মেসেজটি সিলেক্ট করে নিজে কপি করুন।");
+    }
+  };
+
+  const openWaLink = () => {
+    const mobile = normalizeMobile(waUser?.mobile || "");
+    if (!isValidMobile(mobile))
+      return toast.error("মোবাইল নম্বরটি সঠিক নয়। আগে ১১ ডিজিটের সঠিক নম্বর বসান।");
+    window.open(`https://wa.me/88${mobile}?text=${encodeURIComponent(waMessage)}`, "_blank", "noopener,noreferrer");
+  };
+
   return (
     <section className="mx-auto max-w-6xl px-4 py-10">
       <div className="rounded-3xl bg-gradient-to-r from-emerald-800 via-emerald-600 to-teal-500 p-6 shadow-lg sm:p-8">
@@ -245,7 +329,13 @@ export default function UsersPage() {
                   </p>
                   <p className="text-sm text-slate-500">{u.mobile ? `মোবাইল: ${toBengaliDigits(u.mobile)}` : u.email} · {ROLE_LABELS[u.role] || u.role}{u.role === "student" && u.linkedStudentId ? ` · আইডি: ${formatStudentId(u.linkedStudentId)}` : ""}</p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 print:hidden">
+                  {u.mobile && (
+                    <button
+                      onClick={() => openWhatsApp(u)}
+                      className="rounded bg-[#1faa55] px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-[#178a45]"
+                    >💬 WhatsApp-এ পাঠান</button>
+                  )}
                   <button
                     onClick={() => {
                       setProfileUser(u);
@@ -481,6 +571,61 @@ export default function UsersPage() {
               <button className="rounded-lg bg-blue-600 px-4 py-2 font-semibold text-white">রিসেট করুন</button>
             </div>
           </form>
+        </div>
+      )}
+      {waUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 print:hidden" role="dialog" aria-modal="true" aria-label="WhatsApp-এ মেসেজ পাঠান">
+          <div className="relative max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl dark:bg-zinc-900 sm:p-6">
+            <button
+              type="button"
+              aria-label="বন্ধ করুন"
+              onClick={() => setWaUser(null)}
+              className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-lg font-bold text-slate-600 transition hover:bg-slate-200 dark:bg-white/10 dark:text-zinc-200"
+            >✕</button>
+            <h2 className="pr-10 text-xl font-bold">💬 WhatsApp-এ মেসেজ পাঠান</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              প্রাপক: <b>{waUser.name}</b> · {ROLE_LABELS[waUser.role] || waUser.role} · মোবাইল: {toBengaliDigits(normalizeMobile(waUser.mobile || ""))}
+            </p>
+            {!isValidMobile(waUser.mobile || "") && (
+              <p className="mt-3 rounded-lg bg-red-50 p-3 text-sm font-medium text-red-700 dark:bg-red-900/30 dark:text-red-200">
+                ⚠️ এই মোবাইল নম্বরটি সঠিক নয় (১১ ডিজিট হতে হবে)। “মোবাইল বসান” বাটনে সঠিক নম্বর বসিয়ে আবার চেষ্টা করুন।
+              </p>
+            )}
+            <div className="mt-4">
+              <label className="mb-1 block text-sm font-semibold">অস্থায়ী পাসওয়ার্ড</label>
+              <PasswordInput
+                placeholder="শিক্ষককে যে অস্থায়ী পাসওয়ার্ড দেবেন"
+                value={waPassword}
+                onChange={(e) => changeWaPassword(e.target.value)}
+                className={inputCls}
+              />
+              <p className="mt-1 text-xs text-slate-500">
+                একবার লিখলেই এই সেশনে মনে থাকবে, পরের শিক্ষকের জন্য আবার লিখতে হবে না। পাসওয়ার্ড সার্ভারে সংরক্ষণ করা হয় না।
+              </p>
+            </div>
+            <div className="mt-4">
+              <label className="mb-1 block text-sm font-semibold">মেসেজ (চাইলে বদলে নিতে পারবেন)</label>
+              <textarea
+                rows={14}
+                value={waMessage}
+                onChange={(e) => { setWaMessage(e.target.value); setWaEdited(true); }}
+                className="w-full rounded-lg border border-slate-300 p-3 text-sm leading-relaxed text-slate-900 dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
+              />
+            </div>
+            <p className="mt-2 text-xs text-slate-500">
+              “WhatsApp খুলুন” চাপলে তৈরি মেসেজসহ WhatsApp খুলবে—সেখানে Send চাপলেই মেসেজ যাবে।
+            </p>
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
+              <button type="button" onClick={() => setWaUser(null)}
+                className="rounded-lg border border-slate-300 px-4 py-2.5 font-semibold">বাতিল</button>
+              <button type="button" onClick={copyWaMessage}
+                className="rounded-lg bg-slate-700 px-4 py-2.5 font-semibold text-white">মেসেজ কপি করুন</button>
+              <button type="button" disabled={!isValidMobile(waUser.mobile || "")} onClick={openWaLink}
+                className="rounded-lg bg-[#1faa55] px-5 py-2.5 font-semibold text-white transition hover:bg-[#178a45] disabled:cursor-not-allowed disabled:opacity-50">
+                WhatsApp খুলুন
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </section>

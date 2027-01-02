@@ -9,7 +9,9 @@ import {
   findAnswer,
 } from "@/lib/chatbotKnowledge";
 
-// সহায়তা বট — বিদ্যালয়ের সব সেবা সম্পর্কে বাংলা প্রশ্নোত্তর (নিয়মভিত্তিক স্মার্ট মিল)।
+// সহায়তা বট — বিদ্যালয়ের সব সেবা সম্পর্কে বাংলা প্রশ্নোত্তর।
+// জানা প্রশ্নে নিয়মভিত্তিক জ্ঞানভাণ্ডার, অজানা প্রশ্নে Gemini AI
+// (/api/chatbot; চাবি না থাকলে/ভুল হলে আগের fallback উত্তর)।
 // বাটন ও হেডারে দুজন মানুষের আইকন (শিক্ষক-শিক্ষার্থী)।
 export default function FaqChatbot() {
   const [open, setOpen] = useState(false);
@@ -33,16 +35,17 @@ export default function FaqChatbot() {
 
   useEffect(() => () => clearTimeout(timerRef.current), []);
 
-  const ask = (text) => {
+  const ask = async (text) => {
     const question = text.trim();
     if (!question || typing) return;
+    const history = messages.slice(-6);
     setMessages((prev) => [...prev, { from: "user", text: question }]);
     setInput("");
     setTyping(true);
     const faq = findAnswer(question);
-    timerRef.current = setTimeout(() => {
-      setTyping(false);
-      if (faq) {
+    if (faq) {
+      timerRef.current = setTimeout(() => {
+        setTyping(false);
         setMessages((prev) => [
           ...prev,
           { from: "bot", text: faq.answer, link: faq.link },
@@ -50,18 +53,40 @@ export default function FaqChatbot() {
         setChips(
           faq.related && faq.related.length ? faq.related : QUICK_QUESTIONS
         );
-      } else {
-        setMessages((prev) => [
-          ...prev,
-          {
-            from: "bot",
-            text: FALLBACK,
-            link: { href: "/advice", label: "পরামর্শ বাক্সে লিখুন" },
-          },
-        ]);
+      }, 450);
+      return;
+    }
+    // জ্ঞানভাণ্ডারে না পেলে Gemini AI-কে জিজ্ঞেস করা হয়;
+    // AI না থাকলে/ভুল হলে আগের fallback উত্তরই দেখায়।
+    try {
+      const res = await fetch("/api/chatbot", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: question,
+          history: history.map((m) => ({ from: m.from, text: m.text })),
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (data?.reply) {
+        setMessages((prev) => [...prev, { from: "bot", text: data.reply }]);
         setChips(QUICK_QUESTIONS);
+        return;
       }
-    }, 450);
+      throw new Error("fallback");
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          from: "bot",
+          text: FALLBACK,
+          link: { href: "/advice", label: "পরামর্শ বাক্সে লিখুন" },
+        },
+      ]);
+      setChips(QUICK_QUESTIONS);
+    } finally {
+      setTyping(false);
+    }
   };
 
   return (

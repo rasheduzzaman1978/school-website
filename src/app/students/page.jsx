@@ -1,4 +1,5 @@
 import StudentsExplorer from "@/components/StudentsExplorer";
+import PerfectAttendanceCard from "@/components/PerfectAttendanceCard";
 import { classLabel, normalizeGender } from "@/lib/classes";
 import { getCurrentAcademicYear } from "@/lib/current-academic-year";
 
@@ -130,6 +131,9 @@ export default async function StudentsPage() {
   const currentYear = await getCurrentAcademicYear();
   const { stats, statsByYear, year } = await getClassStats(currentYear);
   return (
-    <StudentsExplorer stats={stats} statsByYear={statsByYear} currentYear={year} />
+    <>
+      <PerfectAttendanceCard />
+      <StudentsExplorer stats={stats} statsByYear={statsByYear} currentYear={year} />
+    </>
   );
 }

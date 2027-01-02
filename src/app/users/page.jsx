@@ -14,8 +14,19 @@ const inputCls =
   "h-11 w-full rounded-lg border border-slate-300 px-3 text-slate-900 dark:border-white/10 dark:bg-white/[0.04] dark:text-white";
 
 // WhatsApp-এ পাঠানোর তৈরি মেসেজ (Admin চাইলে মডালে বদলে নিতে পারবেন)
+// বিস্তারিত মেসেজ URL-এ বসালে wa.me লিংক অতিরিক্ত লম্বা হয়ে WhatsApp খোলে না,
+// তাই WhatsApp বাটনে সংক্ষিপ্ত মেসেজ যায়; বিস্তারিতটি কপি করে পাঠানো যায়।
 const WA_TEMP_PASSWORD_KEY = "goyhatta-wa-temp-password";
-const buildWhatsAppMessage = (user, tempPassword) => `আসসালামু আলাইকুম, ${user?.name || ""}।
+const WA_URL_MAX_LENGTH = 1900;
+const buildShortWhatsAppMessage = (user, tempPassword) => `আসসালামু আলাইকুম, ${user?.name || ""}।
+ওয়েবসাইট: https://goyhatta-mgps.vercel.app
+Login → শিক্ষক/Admin
+আইডি (মোবাইল): ${normalizeMobile(user?.mobile || "")}
+অস্থায়ী পাসওয়ার্ড: ${tempPassword || "__________"}
+প্রথম লগইনে নতুন পাসওয়ার্ড বসাতে হবে; শেয়ার করবেন না।
+সমস্যা হলে জানাবেন।
+ধন্যবাদান্তে, প্রধান শিক্ষক (ভারপ্রাপ্ত)`;
+const buildFullWhatsAppMessage = (user, tempPassword) => `আসসালামু আলাইকুম, ${user?.name || ""}।
 
 আলহামদুলিল্লাহ, আমাদের গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়ের ওয়েবসাইট তৈরি হয়েছে।
 
@@ -70,8 +81,10 @@ export default function UsersPage() {
   const [lookup, setLookup] = useState(null);
   const [waUser, setWaUser] = useState(null);
   const [waPassword, setWaPassword] = useState("");
-  const [waMessage, setWaMessage] = useState("");
-  const [waEdited, setWaEdited] = useState(false);
+  const [waMode, setWaMode] = useState("short");
+  const [waMessages, setWaMessages] = useState({ short: "", full: "" });
+  const [waEdited, setWaEdited] = useState({ short: false, full: false });
+  const [waPopupBlocked, setWaPopupBlocked] = useState(false);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState("10");
   const adminCount = users.filter((u) => u.role === "admin").length;
@@ -218,14 +231,26 @@ export default function UsersPage() {
     } else toast.error(data?.message || "পিন তৈরি করা যায়নি।");
   };
 
+  const waMessage = waMessages[waMode] || "";
+  const waMobile = normalizeMobile(waUser?.mobile || "");
+  const waUrl = isValidMobile(waMobile)
+    ? `https://wa.me/88${waMobile}?text=${encodeURIComponent(waMessages.short || "")}`
+    : "";
+  const waUrlTooLong = waUrl.length > WA_URL_MAX_LENGTH;
+
   const openWhatsApp = (user) => {
     // অস্থায়ী পাসওয়ার্ড শুধু এই ব্রাউজার সেশনে থাকে, সার্ভারে যায় না
     let saved = "";
     try { saved = sessionStorage.getItem(WA_TEMP_PASSWORD_KEY) || ""; } catch { saved = ""; }
     setWaUser(user);
     setWaPassword(saved);
-    setWaMessage(buildWhatsAppMessage(user, saved));
-    setWaEdited(false);
+    setWaMode("short");
+    setWaMessages({
+      short: buildShortWhatsAppMessage(user, saved),
+      full: buildFullWhatsAppMessage(user, saved),
+    });
+    setWaEdited({ short: false, full: false });
+    setWaPopupBlocked(false);
   };
 
   const changeWaPassword = (value) => {
@@ -236,13 +261,21 @@ export default function UsersPage() {
       else sessionStorage.removeItem(WA_TEMP_PASSWORD_KEY);
     } catch { /* sessionStorage না থাকলেও মেসেজ তৈরি হবে */ }
     if (!waUser) return;
-    if (!waEdited) {
-      setWaMessage(buildWhatsAppMessage(waUser, value));
-    } else if (previous && waMessage.includes(previous)) {
-      setWaMessage(waMessage.split(previous).join(value || "__________"));
-    } else if (!previous && waMessage.includes("__________")) {
-      setWaMessage(waMessage.replace("__________", value || "__________"));
-    }
+    setWaMessages((prev) => {
+      const next = { ...prev };
+      for (const mode of ["short", "full"]) {
+        if (!waEdited[mode]) {
+          next[mode] = mode === "short"
+            ? buildShortWhatsAppMessage(waUser, value)
+            : buildFullWhatsAppMessage(waUser, value);
+        } else if (previous && prev[mode].includes(previous)) {
+          next[mode] = prev[mode].split(previous).join(value || "__________");
+        } else if (!previous && prev[mode].includes("__________")) {
+          next[mode] = prev[mode].replace("__________", value || "__________");
+        }
+      }
+      return next;
+    });
   };
 
   const copyWaMessage = async () => {
@@ -255,10 +288,17 @@ export default function UsersPage() {
   };
 
   const openWaLink = () => {
-    const mobile = normalizeMobile(waUser?.mobile || "");
-    if (!isValidMobile(mobile))
+    if (!isValidMobile(waMobile))
       return toast.error("মোবাইল নম্বরটি সঠিক নয়। আগে ১১ ডিজিটের সঠিক নম্বর বসান।");
-    window.open(`https://wa.me/88${mobile}?text=${encodeURIComponent(waMessage)}`, "_blank", "noopener,noreferrer");
+    if (waUrlTooLong)
+      return toast.error("মেসেজটি WhatsApp লিংকের জন্য বেশি লম্বা। সংক্ষিপ্ত মেসেজ ছোট করুন অথবা কপি করে পাঠান।");
+    const opened = window.open(waUrl, "_blank", "noopener,noreferrer");
+    if (!opened) {
+      setWaPopupBlocked(true);
+      toast.error("WhatsApp খোলা যায়নি। ব্রাউজারে পপআপ অনুমতি দিন অথবা নিচের সরাসরি লিংকে চাপুন।");
+    } else {
+      setWaPopupBlocked(false);
+    }
   };
 
   return (
@@ -604,23 +644,56 @@ export default function UsersPage() {
               </p>
             </div>
             <div className="mt-4">
+              <div className="mb-2 flex flex-wrap gap-2" role="tablist" aria-label="মেসেজের ধরন">
+                <button type="button" role="tab" aria-selected={waMode === "short"} onClick={() => setWaMode("short")}
+                  className={`rounded-lg px-3 py-2 text-sm font-semibold ${waMode === "short" ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-zinc-200"}`}>
+                  সংক্ষিপ্ত মেসেজ (WhatsApp)
+                </button>
+                <button type="button" role="tab" aria-selected={waMode === "full"} onClick={() => setWaMode("full")}
+                  className={`rounded-lg px-3 py-2 text-sm font-semibold ${waMode === "full" ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-zinc-200"}`}>
+                  বিস্তারিত মেসেজ (কপি)
+                </button>
+              </div>
               <label className="mb-1 block text-sm font-semibold">মেসেজ (চাইলে বদলে নিতে পারবেন)</label>
               <textarea
-                rows={14}
+                rows={waMode === "short" ? 9 : 14}
                 value={waMessage}
-                onChange={(e) => { setWaMessage(e.target.value); setWaEdited(true); }}
+                onChange={(e) => {
+                  setWaMessages((prev) => ({ ...prev, [waMode]: e.target.value }));
+                  setWaEdited((prev) => ({ ...prev, [waMode]: true }));
+                }}
                 className="w-full rounded-lg border border-slate-300 p-3 text-sm leading-relaxed text-slate-900 dark:border-white/10 dark:bg-white/[0.04] dark:text-white"
               />
             </div>
+            {waMode === "short" && waUrlTooLong && (
+              <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
+                ⚠️ সংক্ষিপ্ত মেসেজটি এখনো WhatsApp লিংকের জন্য বেশি লম্বা। মেসেজ ছোট করুন অথবা “মেসেজ কপি করুন” দিয়ে পাঠান।
+              </p>
+            )}
+            {waPopupBlocked && waUrl && !waUrlTooLong && (
+              <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm font-medium text-amber-800 dark:bg-amber-900/30 dark:text-amber-200">
+                WhatsApp খোলা যায়নি—ব্রাউজার পপআপ আটকে দিতে পারে। পপআপ অনুমতি দিন অথবা{" "}
+                <a href={waUrl} target="_blank" rel="noopener noreferrer" className="font-bold underline">
+                  সরাসরি WhatsApp লিংকে চাপুন
+                </a>
+                ।
+              </p>
+            )}
             <p className="mt-2 text-xs text-slate-500">
-              “WhatsApp খুলুন” চাপলে তৈরি মেসেজসহ WhatsApp খুলবে—সেখানে Send চাপলেই মেসেজ যাবে।
+              {waMode === "short"
+                ? "“WhatsApp খুলুন” চাপলে সংক্ষিপ্ত মেসেজসহ WhatsApp খুলবে—সেখানে Send চাপলেই মেসেজ যাবে।"
+                : "বিস্তারিত মেসেজ লিংকে বসালে WhatsApp খোলে না, তাই এটি “মেসেজ কপি করুন” দিয়ে কপি করে WhatsApp-এ পেস্ট করে পাঠান।"}
             </p>
             <div className="mt-4 flex flex-wrap justify-end gap-2">
               <button type="button" onClick={() => setWaUser(null)}
                 className="rounded-lg border border-slate-300 px-4 py-2.5 font-semibold">বাতিল</button>
               <button type="button" onClick={copyWaMessage}
-                className="rounded-lg bg-slate-700 px-4 py-2.5 font-semibold text-white">মেসেজ কপি করুন</button>
-              <button type="button" disabled={!isValidMobile(waUser.mobile || "")} onClick={openWaLink}
+                className="rounded-lg bg-slate-700 px-4 py-2.5 font-semibold text-white">
+                {waMode === "full" ? "বিস্তারিত মেসেজ কপি করুন" : "মেসেজ কপি করুন"}
+              </button>
+              <button type="button" disabled={!isValidMobile(waUser.mobile || "") || waUrlTooLong || waMode === "full"}
+                title={waMode === "full" ? "বিস্তারিত মেসেজ কপি করে পাঠান; WhatsApp বাটন সংক্ষিপ্ত মেসেজের জন্য" : waUrlTooLong ? "সংক্ষিপ্ত মেসেজটি বেশি লম্বা; ছোট করুন অথবা কপি করে পাঠান" : undefined}
+                onClick={openWaLink}
                 className="rounded-lg bg-[#1faa55] px-5 py-2.5 font-semibold text-white transition hover:bg-[#178a45] disabled:cursor-not-allowed disabled:opacity-50">
                 WhatsApp খুলুন
               </button>

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
+import { ObjectId } from "mongodb";
 import { requireRole } from "@/lib/session-role";
 import { resolveRole } from "@/lib/roles";
 import { normalizeMobile, isValidMobile, MOBILE_ERROR_MESSAGE } from "@/lib/mobile";
@@ -82,8 +83,10 @@ export async function POST(request) {
   const { hashPassword } = await import("better-auth/crypto");
   const now = new Date();
   const id = crypto.randomUUID().replace(/-/g, "").slice(0, 24);
+  // The Better Auth adapter reads _id as id: a separate id field
+  // would not match account.userId and login would fail.
   const user = {
-    id,
+    _id: new ObjectId(id),
     name,
     email,
     emailVerified: false,
@@ -99,7 +102,7 @@ export async function POST(request) {
   };
   await authDb.collection("user").insertOne(user);
   await authDb.collection("account").insertOne({
-    id: crypto.randomUUID().replace(/-/g, "").slice(0, 24),
+    _id: new ObjectId(crypto.randomUUID().replace(/-/g, "").slice(0, 24)),
     accountId: id,
     providerId: "credential",
     userId: id,

@@ -93,7 +93,14 @@ export async function POST(request) {
         headers: request.headers,
         asResponse: true,
       });
-  const res = await signIn.catch(() => null);
+  let res = await signIn.catch(() => null);
+  if ((!res || !res.ok) && user.email) {
+    res = await auth.api.signInEmail({
+      body: { email: user.email, password: normalized },
+      headers: request.headers,
+      asResponse: true,
+    }).catch(() => null);
+  }
   if (!res || !res.ok) {
     return NextResponse.json({ success: false, message: "মোবাইল নম্বর/ইমেইল বা পাসওয়ার্ড সঠিক নয়।" }, { status: 401 });
   }

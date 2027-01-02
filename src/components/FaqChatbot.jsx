@@ -1,160 +1,84 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { FaComments, FaPaperPlane, FaTimes } from "react-icons/fa";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { FaPaperPlane, FaTimes, FaUserFriends } from "react-icons/fa";
+import {
+  FALLBACK,
+  QUICK_QUESTIONS,
+  findAnswer,
+} from "@/lib/chatbotKnowledge";
 
-// পুরনো সাইটের school-faq.json থেকে নেওয়া প্রশ্নোত্তর
-const FALLBACK = "এই বিষয়ে নিশ্চিত উত্তর পাওয়া যায়নি। অনুগ্রহ করে নোটিশ বোর্ড দেখুন অথবা +8801716651946 নম্বরে যোগাযোগ করুন।";
-const QUICK_QUESTIONS = [
-  "ভর্তি ২০২৭",
-  "শিক্ষকদের তথ্য",
-  "শিক্ষার্থীদের তথ্য",
-  "শিফট ও সময়সূচী",
-  "২০২৭ পরীক্ষার তারিখ",
-  "রেজাল্ট ও যোগাযোগ"
-];
-const FAQS = [
-  {
-    "keywords": [
-      "শিক্ষক",
-      "শিক্ষকবৃন্দ",
-      "শিক্ষকদের তথ্য",
-      "প্রধান শিক্ষক",
-      "ভারপ্রাপ্ত প্রধান শিক্ষক",
-      "সহকারী শিক্ষক",
-      "teacher",
-      "teachers",
-      "মাস্টার"
-    ],
-    "answer": "গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়ের শিক্ষকবৃন্দের তালিকা, পদবি ও তথ্য দেখতে শিক্ষক অপশনে গিয়ে বিস্তারিত দেখুন বাটনে ক্লিক করুন। প্রধান শিক্ষক (ভারপ্রাপ্ত): মোঃ রাশেদুজ্জামান। বিস্তারিত জানতে অফিসে বা +8801716651946 নম্বরে যোগাযোগ করুন।"
-  },
-  {
-    "keywords": [
-      "শিক্ষার্থী",
-      "শিক্ষার্থীদের তথ্য",
-      "ছাত্র",
-      "ছাত্রী",
-      "মোট শিক্ষার্থী",
-      "শাখা",
-      "student",
-      "students",
-      "৫৩১",
-      "xlsx"
-    ],
-    "answer": "বিদ্যালয়ে মোট শিক্ষার্থী ৫৩১ জন (ছেলে ২৬৮ জন, ছাত্রী ২৬৩ জন)। শ্রেণি ও শাখাভিত্তিক তালিকা ও ডাউনলোড লিংক দেখতে শিক্ষার্থী অপশনে গিয়ে শিক্ষার্থীদের তথ্য দেখুন বাটনে ক্লিক করুন।"
-  },
-  {
-    "keywords": [
-      "ভর্তি",
-      "২০২৭",
-      "admission",
-      "বয়স",
-      "শ্রেণি",
-      "বই"
-    ],
-    "answer": "২০২৭ শিক্ষাবর্ষে ৪+ থেকে ৫+ বয়সী শিশু এবং ১ম থেকে ৫ম শ্রেণিতে ভর্তি কার্যক্রম চলছে। বিস্তারিত জানতে ভর্তি অপশনে ক্লিক করুন বা অফিসে যোগাযোগ করুন।"
-  },
-  {
-    "keywords": [
-      "শিফট",
-      "সময়",
-      "সময়সূচী",
-      "ছুটি",
-      "রবিবার",
-      "বৃহস্পতিবার"
-    ],
-    "answer": "রবিবার–বৃহস্পতিবার: ১ম শিফট সকাল ০৯ঃ০০–১১ঃ৩০, ২য় শিফট বেলা ১১ঃ৩০–বিকেল ০৪ঃ১৫। সাপ্তাহিক ছুটি শুক্র ও শনিবার।"
-  },
-  {
-    "keywords": [
-      "পরীক্ষা",
-      "তারিখ",
-      "প্রান্তিক",
-      "বৃত্তি",
-      "২০২৭"
-    ],
-    "answer": "২০২৭ সম্ভাব্য তারিখ: ১ম প্রান্তিক ২৫ মে, ২য় প্রান্তিক ২০ আগস্ট, ৩য় প্রান্তিক ০১ ডিসেম্বর, ৫ম শ্রেণির বৃত্তি পরীক্ষা ২০ ডিসেম্বর।"
-  },
-  {
-    "keywords": [
-      "রেজাল্ট",
-      "ফলাফল",
-      "মার্কশিট",
-      "রোল"
-    ],
-    "answer": "ফলাফল দেখতে ফলাফল অপশনে গিয়ে ফলাফল দেখুন বাটনে ক্লিক করুন। শ্রেণি, রোল, শাখা ও শিক্ষাবর্ষ দিয়ে মার্কশীটসহ ফলাফল চেক করুন।"
-  },
-  {
-    "keywords": [
-      "যোগাযোগ",
-      "ঠিকানা",
-      "ফোন",
-      "whatsapp",
-      "ইমেইল",
-      "ipemis",
-      "উপবৃত্তি"
-    ],
-    "answer": "ঠিকানা: গয়হাট্টা-৬৭৬২, উল্লাপাড়া, সিরাজগঞ্জ। ফোন/WhatsApp: +8801716651946, ইমেইল: ggps1929@gmail.com। IPEMIS ও উপবৃত্তি লিংক সাইডবার/ফুটারে আছে।"
-  }
-];
-
-function findAnswer(text) {
-  const query = text.trim().toLowerCase();
-  if (!query) return FALLBACK;
-  let best = null;
-  let bestScore = 0;
-  for (const faq of FAQS) {
-    let score = 0;
-    for (const keyword of faq.keywords) {
-      if (query.includes(keyword.toLowerCase())) {
-        score += keyword.length;
-      }
-    }
-    if (score > bestScore) {
-      bestScore = score;
-      best = faq;
-    }
-  }
-  return best ? best.answer : FALLBACK;
-}
-
+// সহায়তা বট — বিদ্যালয়ের সব সেবা সম্পর্কে বাংলা প্রশ্নোত্তর (নিয়মভিত্তিক স্মার্ট মিল)।
+// বাটন ও হেডারে দুজন মানুষের আইকন (শিক্ষক-শিক্ষার্থী)।
 export default function FaqChatbot() {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
+  const [typing, setTyping] = useState(false);
+  const [chips, setChips] = useState(QUICK_QUESTIONS);
   const [messages, setMessages] = useState([
     {
       from: "bot",
-      text: "আসসালামু আলাইকুম! গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয় সম্পর্কে জানতে প্রশ্ন করুন অথবা নিচের বিষয়গুলো থেকে বেছে নিন।",
+      text: "আসসালামু আলাইকুম! আমি বিদ্যালয়ের সহায়তা বট। ভর্তি, ফলাফল, লগইন, ছুটি, নোটিশসহ যেকোনো বিষয়ে প্রশ্ন করুন, অথবা নিচের বিষয় থেকে বেছে নিন।",
     },
   ]);
   const listRef = useRef(null);
+  const timerRef = useRef(null);
+
+  useEffect(() => {
+    if (listRef.current) {
+      listRef.current.scrollTop = listRef.current.scrollHeight;
+    }
+  }, [messages, typing, open]);
+
+  useEffect(() => () => clearTimeout(timerRef.current), []);
 
   const ask = (text) => {
     const question = text.trim();
-    if (!question) return;
-    setMessages((prev) => [
-      ...prev,
-      { from: "user", text: question },
-      { from: "bot", text: findAnswer(question) },
-    ]);
+    if (!question || typing) return;
+    setMessages((prev) => [...prev, { from: "user", text: question }]);
     setInput("");
-    requestAnimationFrame(() => {
-      if (listRef.current) {
-        listRef.current.scrollTop = listRef.current.scrollHeight;
+    setTyping(true);
+    const faq = findAnswer(question);
+    timerRef.current = setTimeout(() => {
+      setTyping(false);
+      if (faq) {
+        setMessages((prev) => [
+          ...prev,
+          { from: "bot", text: faq.answer, link: faq.link },
+        ]);
+        setChips(
+          faq.related && faq.related.length ? faq.related : QUICK_QUESTIONS
+        );
+      } else {
+        setMessages((prev) => [
+          ...prev,
+          {
+            from: "bot",
+            text: FALLBACK,
+            link: { href: "/advice", label: "পরামর্শ বাক্সে লিখুন" },
+          },
+        ]);
+        setChips(QUICK_QUESTIONS);
       }
-    });
+    }, 450);
   };
 
   return (
     <div className="fixed bottom-24 right-5 z-[9999] print:hidden">
       {open && (
-        <div className="mb-3 flex h-[24rem] w-[min(19rem,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-[#04122d]">
-          <div className="flex items-center justify-between bg-gradient-to-r from-blue-700 to-green-600 px-4 py-3 text-white">
-            <div>
-              <p className="font-extrabold">সহায়তা</p>
-              <p className="text-xs text-blue-100">
-                গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়
-              </p>
+        <div className="mb-3 flex h-[28rem] max-h-[calc(100vh-9rem)] w-[min(21rem,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-3xl border border-emerald-100 bg-white shadow-2xl dark:border-slate-700 dark:bg-[#04122d]">
+          <div className="flex items-center justify-between bg-gradient-to-r from-emerald-700 to-green-600 px-4 py-3 text-white">
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/20 text-xl">
+                <FaUserFriends aria-hidden="true" />
+              </span>
+              <div>
+                <p className="font-extrabold leading-tight">সহায়তা বট</p>
+                <p className="text-xs text-emerald-100">
+                  গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়
+                </p>
+              </div>
             </div>
             <button
               onClick={() => setOpen(false)}
@@ -176,25 +100,41 @@ export default function FaqChatbot() {
                   message.from === "user" ? "justify-end" : "justify-start"
                 }`}
               >
-                <p
-                  className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+                <div
+                  className={`max-w-[88%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
                     message.from === "user"
-                      ? "rounded-br-sm bg-blue-600 text-white"
+                      ? "rounded-br-sm bg-emerald-600 text-white"
                       : "rounded-bl-sm bg-white text-slate-700 shadow-sm dark:bg-slate-800 dark:text-slate-200"
                   }`}
                 >
-                  {message.text}
-                </p>
+                  <p>{message.text}</p>
+                  {message.link && (
+                    <Link
+                      href={message.link.href}
+                      onClick={() => setOpen(false)}
+                      className="mt-2 inline-block rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100 dark:bg-slate-700 dark:text-emerald-300"
+                    >
+                      {message.link.label} →
+                    </Link>
+                  )}
+                </div>
               </div>
             ))}
+            {typing && (
+              <div className="flex justify-start">
+                <p className="rounded-2xl rounded-bl-sm bg-white px-4 py-2.5 text-sm text-slate-500 shadow-sm dark:bg-slate-800 dark:text-slate-300">
+                  লিখছে…
+                </p>
+              </div>
+            )}
           </div>
 
-          <div className="flex flex-wrap gap-2 px-4 py-3">
-            {QUICK_QUESTIONS.map((question) => (
+          <div className="flex max-h-24 flex-wrap gap-2 overflow-y-auto px-4 py-3">
+            {chips.map((question) => (
               <button
                 key={question}
                 onClick={() => ask(question)}
-                className="rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 transition hover:bg-blue-100 dark:border-slate-600 dark:bg-slate-800 dark:text-sky-300 dark:hover:bg-slate-700"
+                className="rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 dark:border-slate-600 dark:bg-slate-800 dark:text-emerald-300 dark:hover:bg-slate-700"
               >
                 {question}
               </button>
@@ -211,8 +151,8 @@ export default function FaqChatbot() {
             <input
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="আপনার প্রশ্ন লিখুন..."
-              className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/15 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
+              placeholder="আপনার প্রশ্ন লিখুন… (বাংলা/English)"
+              className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 outline-none transition focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15 dark:border-slate-600 dark:bg-slate-900 dark:text-white"
             />
             <button
               type="submit"
@@ -228,9 +168,13 @@ export default function FaqChatbot() {
       <button
         onClick={() => setOpen((value) => !value)}
         aria-label="সহায়তা চ্যাট"
-        className="ml-auto flex items-center gap-2 rounded-full bg-gradient-to-r from-blue-700 to-green-600 px-4 py-2.5 text-sm font-bold text-white shadow-xl transition hover:-translate-y-0.5"
+        className="ml-auto flex items-center gap-2 rounded-full bg-gradient-to-r from-emerald-700 to-green-600 px-4 py-2.5 text-sm font-bold text-white shadow-xl transition hover:-translate-y-0.5"
       >
-        {open ? <FaTimes /> : <FaComments />}
+        {open ? (
+          <FaTimes aria-hidden="true" />
+        ) : (
+          <FaUserFriends aria-hidden="true" className="text-base" />
+        )}
         সহায়তা
       </button>
     </div>

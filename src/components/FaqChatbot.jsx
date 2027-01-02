@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { FaPaperPlane, FaTimes, FaUserFriends } from "react-icons/fa";
+import { FaPaperPlane, FaTimes } from "react-icons/fa";
 import {
   FALLBACK,
   QUICK_QUESTIONS,
@@ -12,7 +12,26 @@ import {
 // সহায়তা বট — বিদ্যালয়ের সব সেবা সম্পর্কে বাংলা প্রশ্নোত্তর।
 // জানা প্রশ্নে নিয়মভিত্তিক জ্ঞানভাণ্ডার, অজানা প্রশ্নে Gemini AI
 // (/api/chatbot; চাবি না থাকলে/ভুল হলে আগের fallback উত্তর)।
-// বাটন ও হেডারে দুজন মানুষের আইকন (শিক্ষক-শিক্ষার্থী)।
+// বাটন ও হেডারে স্পষ্ট দুজন মানুষের আইকন — বড় শিক্ষক ও ছোট শিক্ষার্থী,
+// সাধারণ চ্যাট আইকন নয়।
+function TwoPeopleIcon({ className = "h-7 w-7" }) {
+  return (
+    <svg
+      viewBox="0 0 48 48"
+      fill="currentColor"
+      aria-hidden="true"
+      className={className}
+    >
+      {/* শিক্ষক (বড়) */}
+      <circle cx="17" cy="11" r="6.5" />
+      <path d="M4 40c0-7.2 5.8-12 13-12s13 4.8 13 12v2H4v-2Z" />
+      {/* শিক্ষার্থী (ছোট, ডান পাশে) */}
+      <circle cx="36" cy="19" r="5" />
+      <path d="M26.5 42c0-5.8 4.3-9.5 9.5-9.5S45.5 36.2 45.5 42v1h-19v-1Z" />
+    </svg>
+  );
+}
+
 export default function FaqChatbot() {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
@@ -95,8 +114,8 @@ export default function FaqChatbot() {
         <div className="mb-3 flex h-[28rem] max-h-[calc(100vh-9rem)] w-[min(21rem,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-3xl border border-emerald-100 bg-white shadow-2xl dark:border-slate-700 dark:bg-[#04122d]">
           <div className="flex items-center justify-between bg-gradient-to-r from-emerald-700 to-green-600 px-4 py-3 text-white">
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/20 text-xl">
-                <FaUserFriends aria-hidden="true" />
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20">
+                <TwoPeopleIcon className="h-9 w-9" />
               </span>
               <div>
                 <p className="font-extrabold leading-tight">সহায়তা বট</p>
@@ -193,12 +212,12 @@ export default function FaqChatbot() {
       <button
         onClick={() => setOpen((value) => !value)}
         aria-label="সহায়তা চ্যাট"
-        className="ml-auto flex items-center gap-2 rounded-full bg-gradient-to-r from-emerald-700 to-green-600 px-4 py-2.5 text-sm font-bold text-white shadow-xl transition hover:-translate-y-0.5"
+        className="ml-auto flex items-center gap-2.5 rounded-full bg-gradient-to-r from-emerald-700 to-green-600 py-2 pl-2.5 pr-5 text-base font-bold text-white shadow-xl transition hover:-translate-y-0.5"
       >
         {open ? (
           <FaTimes aria-hidden="true" />
         ) : (
-          <FaUserFriends aria-hidden="true" className="text-base" />
+          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/25"><TwoPeopleIcon className="h-7 w-7" /></span>
         )}
         সহায়তা
       </button>

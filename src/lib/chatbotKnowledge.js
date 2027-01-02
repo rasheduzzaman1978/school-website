@@ -308,3 +308,4 @@ export function findAnswer(text) {
   }
   return bestScore >= 4 ? best : null;
 }
+

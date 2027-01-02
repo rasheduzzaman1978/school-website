@@ -5,6 +5,7 @@ import { resolveRole } from "@/lib/roles";
 import { validateProfileImage } from "@/lib/user-profile";
 import { normalizeStudentId, normalizePasswordDigits } from "@/lib/studentId";
 import { ObjectId } from "mongodb";
+import { repairAuthRecordShape } from "@/lib/identity-normalize";
 
 export const dynamic = "force-dynamic";
 
@@ -48,14 +49,15 @@ export async function PATCH(request, { params }) {
     );
   }
   const { authDb } = await import("@/lib/auth");
-  const target = await findTarget(authDb, id);
-  if (!target) {
+  const foundTarget = await findTarget(authDb, id);
+  if (!foundTarget) {
     return NextResponse.json(
       { success: false, message: "ব্যবহারকারী পাওয়া যায়নি।" },
       { status: 404 }
     );
   }
-  if (isSelf(target, admin) && (body.disabled !== undefined || body.role !== undefined)) {
+  const target = await repairAuthRecordShape(authDb, foundTarget);
+  if (isSelf(foundTarget, admin) && (body.disabled !== undefined || body.role !== undefined)) {
     return NextResponse.json(
       { success: false, message: "নিজের অ্যাকাউন্ট নিজে বন্ধ বা ভূমিকা বদল করা যাবে না।" },
       { status: 400 }

@@ -518,7 +518,9 @@ export default function Marksheet({
           #print-area {
             position: absolute;
             left: 0; top: 0;
-            width: 100%;
+            width: 209mm;
+            height: 296mm;
+            overflow: hidden;
             background: white !important;
             color: black !important;
           }

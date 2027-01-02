@@ -8,6 +8,7 @@ import { CLASS_OPTIONS } from "@/lib/classes";
 import { mobileError, normalizeMobile } from "@/lib/mobile";
 import { downloadElementAsPdf } from "@/lib/downloadPdf";
 import DateInput from "@/components/DateInput";
+import VillageSelect from "@/components/VillageSelect";
 import { toIsoDate } from "@/lib/bengaliDateWords";
 
 const API_URL = "https://goyhatta-gps-server.onrender.com";
@@ -232,7 +233,7 @@ export default function AdmissionApplyPage() {
 
             <h2 className="border-b pb-1 font-bold text-green-800 dark:text-green-300">স্থায়ী ঠিকানা</h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field form={form} set={set} label="গ্রাম" k="permanentVillage" />
+              <VillageSelect label="গ্রাম" labelCls={labelCls} inputCls={inputCls} value={form.permanentVillage} onChange={(v) => setForm((f) => ({ ...f, permanentVillage: v }))} />
               <Field form={form} set={set} label="ডাকঘর" k="permanentPostOffice" />
               <Field form={form} set={set} label="উপজেলা" k="permanentUpazila" />
               <Field form={form} set={set} label="জেলা" k="permanentDistrict" />
@@ -245,7 +246,7 @@ export default function AdmissionApplyPage() {
             </label>
             {!sameAddress && (
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field form={form} set={set} label="গ্রাম" k="currentVillage" />
+                <VillageSelect label="গ্রাম" labelCls={labelCls} inputCls={inputCls} value={form.currentVillage} onChange={(v) => setForm((f) => ({ ...f, currentVillage: v }))} />
                 <Field form={form} set={set} label="ডাকঘর" k="currentPostOffice" />
                 <Field form={form} set={set} label="উপজেলা" k="currentUpazila" />
                 <Field form={form} set={set} label="জেলা" k="currentDistrict" />

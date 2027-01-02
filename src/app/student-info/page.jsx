@@ -42,6 +42,7 @@ import {
 } from "./shared";
 import { formatDobBn, toIsoDate } from "@/lib/bengaliDateWords";
 import DateInput from "@/components/DateInput";
+import VillageSelect from "@/components/VillageSelect";
 import { sanitizeDigits } from "@/lib/marks";
 import { DEFAULT_ACADEMIC_YEAR } from "@/lib/academic-year-default";
 import { useCurrentAcademicYear } from "@/lib/useCurrentAcademicYear";
@@ -291,10 +292,13 @@ function StudentFields({
           <p className="mt-1 text-xs font-semibold text-red-600">{mobileError(form.motherMobile)}</p>
         )}
       </div>
-      <div>
-        <label className={labelCls}>গ্রাম</label>
-        <input className={inputCls} value={form.village} onChange={set("village")} />
-      </div>
+      <VillageSelect
+        label="গ্রাম"
+        labelCls={labelCls}
+        inputCls={inputCls}
+        value={form.village}
+        onChange={(v) => setForm({ ...form, village: v })}
+      />
       <div className="sm:col-span-2">
         <label className={labelCls}>শিক্ষার্থীর ছবি</label>
         <div className="flex items-center gap-4">

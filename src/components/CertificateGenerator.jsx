@@ -8,6 +8,8 @@ import { isAdmin } from "@/lib/roles";
 import { PageLoader, Spinner } from "@/components/Loader";
 import { toastInfo, toastError, toastSuccess } from "@/lib/toast";
 import DateInput from "@/components/DateInput";
+import VillageSelect from "@/components/VillageSelect";
+import { VILLAGES } from "@/lib/villages";
 import { sanitizeDigits } from "@/lib/marks";
 import { DEFAULT_ACADEMIC_YEAR } from "@/lib/academic-year-default";
 import { SCHOOL_BANNER } from "@/lib/schoolBanner";
@@ -50,7 +52,6 @@ const TITLES = {
   transfer: "ছাড়পত্র",
 };
 
-const VILLAGES = ["পারকুল","কামালপুর","সেনগাঁতী","ভাগলগাছি","ফরিদপুর","হাটএকান্নপুর","চকরহিম","কোনাগাঁতী","খোশালপুর","কালাশিংবাড়ি"];
 const RESULTS_API = "https://goyhatta-gps-server.onrender.com/results";
 const SCHOOL = "গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়";
 const ADDRESS = "গ্রাম: পারকুল, ডাকঘর: গয়হাট্টা-৬৭৬২, উল্লাপাড়া, সিরাজগঞ্জ।";
@@ -929,36 +930,16 @@ export default function CertificateGenerator({ type }) {
             </div>
             {(type === "transfer" || type === "certificate") && (
               <>
-                <div>
-                  <label className={labelCls}>গ্রাম</label>
-                  <select
-                    className={inputCls}
-                    value={villageCustom ? "অন্যান্য" : form.village}
-                    onChange={(e) => {
-                      if (e.target.value === "অন্যান্য") {
-                        setVillageCustom(true);
-                        setForm({ ...form, village: "" });
-                      } else {
-                        setVillageCustom(false);
-                        setForm({ ...form, village: e.target.value });
-                      }
-                    }}
-                  >
-                    <option value="">গ্রাম বেছে নিন</option>
-                    {VILLAGES.map((v) => (
-                      <option key={v} value={v}>{v}</option>
-                    ))}
-                    <option value="অন্যান্য">অন্যান্য</option>
-                  </select>
-                  {villageCustom && (
-                    <input
-                      className={`${inputCls} mt-2`}
-                      value={form.village}
-                      onChange={set("village")}
-                      placeholder="গ্রামের নাম লিখুন"
-                    />
-                  )}
-                </div>
+                <VillageSelect
+                  label="গ্রাম"
+                  labelCls={labelCls}
+                  inputCls={inputCls}
+                  value={form.village}
+                  onChange={(v) => {
+                    setVillageCustom(!!v && !VILLAGES.includes(v));
+                    setForm({ ...form, village: v });
+                  }}
+                />
                 <div>
                   <label className={labelCls}>উপজেলা</label>
                   <input className={inputCls} value={form.upazila} onChange={set("upazila")} />

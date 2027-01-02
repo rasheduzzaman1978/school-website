@@ -9,6 +9,7 @@ import { toastSuccess, toastError } from "@/lib/toast";
 import { toBengaliDigits } from "@/lib/studentId";
 import { mobileError } from "@/lib/mobile";
 import { permissionMessage } from "@/lib/roles";
+import VillageSelect from "@/components/VillageSelect";
 
 const bn = (v) => toBengaliDigits(v ?? "");
 const inputCls =
@@ -338,14 +339,15 @@ export default function SmcPage() {
                       }
                     />
                   </div>
-                  <div>
-                    <label className={labelCls}>ঠিকানা</label>
-                    <input
-                      className={inputCls}
-                      value={m.address}
-                      onChange={(e) => setField(i, "address", e.target.value)}
-                    />
-                  </div>
+                  <VillageSelect
+                    label="ঠিকানা (গ্রাম)"
+                    labelCls={labelCls}
+                    inputCls={inputCls}
+                    placeholder="গ্রাম বেছে নিন"
+                    customPlaceholder="ঠিকানা লিখুন"
+                    value={m.address}
+                    onChange={(v) => setField(i, "address", v)}
+                  />
                   <div>
                     <label className={labelCls}>মোবাইল নম্বর</label>
                     <input

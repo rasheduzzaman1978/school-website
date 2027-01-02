@@ -24,6 +24,8 @@ import { mobileError, normalizeMobile } from "@/lib/mobile";
 import { SCHOOL_BANNER } from "@/lib/schoolBanner";
 import { downloadElementAsPdf } from "@/lib/downloadPdf";
 import { permissionMessage } from "@/lib/roles";
+import { VILLAGES, villageChoiceFor } from "@/lib/villages";
+import VillageSelect from "@/components/VillageSelect";
 
 const bn = (v) => toBengaliDigits(v ?? "");
 const inputCls =
@@ -68,18 +70,6 @@ const ageText = (c, year) => {
 const genderText = (g) =>
   g === "ছেলে" ? "ছাত্র" : g === "মেয়ে" ? "ছাত্রী" : "—";
 
-const VILLAGES = [
-  "পারকুল",
-  "কামালপুর",
-  "সেনগাঁতী",
-  "ভাগলগাছি",
-  "ফরিদপুর",
-  "হাটএকান্নপুর",
-  "চকরহিম",
-  "কোনাগাঁতী",
-  "খোশালপুর",
-  "কালাশিংবাড়ি",
-];
 
 const emptyForm = (year) => ({
   name: "",
@@ -637,7 +627,7 @@ export default function ChildSurveyPage() {
                     </td>
                     <td className="px-3 py-2">
                       <div className="flex flex-wrap gap-1.5">
-                        <button className="rounded-lg bg-blue-600 px-2.5 py-1 font-semibold text-white" onClick={() => { setEditing(c); setForm({ ...emptyForm(year), ...c, surveyYear: String(c.surveyYear), ageYears: c.ageYears ?? "", villageChoice: !c.village ? "" : VILLAGES.includes(c.village) ? c.village : "অন্যান্য" }); }}>সম্পাদনা</button>
+                        <button className="rounded-lg bg-blue-600 px-2.5 py-1 font-semibold text-white" onClick={() => { setEditing(c); setForm({ ...emptyForm(year), ...c, surveyYear: String(c.surveyYear), ageYears: c.ageYears ?? "", villageChoice: villageChoiceFor(c.village) }); }}>সম্পাদনা</button>
                         {!c.studentId && (
                           <button
                             className="rounded-lg bg-green-600 px-2.5 py-1 font-semibold text-white"
@@ -831,43 +821,16 @@ export default function ChildSurveyPage() {
                   <p className="mt-1 text-xs font-semibold text-red-600">{mobileError(form.guardianMobile)}</p>
                 )}
               </div>
-              <div>
-                <label className={labelCls}>গ্রাম</label>
-                <select
-                  className={inputCls}
-                  value={form.villageChoice || ""}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      villageChoice: e.target.value,
-                      village:
-                        e.target.value === "অন্যান্য"
-                          ? VILLAGES.includes(form.village)
-                            ? ""
-                            : form.village
-                          : e.target.value,
-                    })
-                  }
-                >
-                  <option value="">বেছে নিন</option>
-                  {VILLAGES.map((v) => (
-                    <option key={v} value={v}>
-                      {v}
-                    </option>
-                  ))}
-                  <option value="অন্যান্য">অন্যান্য</option>
-                </select>
-                {form.villageChoice === "অন্যান্য" && (
-                  <input
-                    className={`${inputCls} mt-2`}
-                    value={form.village}
-                    onChange={(e) =>
-                      setForm({ ...form, village: e.target.value })
-                    }
-                    placeholder="গ্রামের নাম লিখুন"
-                  />
-                )}
-              </div>
+              <VillageSelect
+                label="গ্রাম"
+                labelCls={labelCls}
+                inputCls={inputCls}
+                placeholder="বেছে নিন"
+                value={form.villageChoice === "অন্যান্য" ? form.village : form.villageChoice || form.village}
+                onChange={(v) =>
+                  setForm({ ...form, village: v, villageChoice: villageChoiceFor(v) })
+                }
+              />
               <div>
                 <label className={labelCls}>জরিপের বছর</label>
                 <select className={inputCls} value={form.surveyYear} onChange={(e) => setForm({ ...form, surveyYear: e.target.value })}>

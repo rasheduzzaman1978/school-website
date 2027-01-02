@@ -959,21 +959,27 @@ export default function ChildSurveyPage() {
 
 function AgeTable({ ageByClass, print = false }) {
   const cellCls = print
-    ? "border border-slate-400 px-1.5 py-1 text-center"
-    : "px-2 py-1.5 text-center";
+    ? "whitespace-nowrap border border-slate-400 px-1.5 py-1 text-center"
+    : "whitespace-nowrap border border-slate-200 px-2.5 py-1.5 text-center dark:border-slate-700";
   const headCls = print
-    ? "border border-slate-400 px-1.5 py-1.5"
-    : "px-2 py-2";
+    ? "whitespace-nowrap border border-slate-400 px-1.5 py-1.5"
+    : "whitespace-nowrap border border-green-800 px-2.5 py-2";
+  const totalCls = print
+    ? "border-l-2 border-l-slate-600 bg-slate-100"
+    : "border-l-2 border-l-green-700 bg-slate-50 dark:bg-slate-700/40";
+  const dobCls = print
+    ? "border-l-2 border-l-slate-600 bg-green-50 font-semibold"
+    : "border-l-2 border-l-green-700 bg-green-50 font-semibold dark:bg-green-900/30";
   return (
-    <table className={`w-full text-[12px] ${print ? "border-collapse" : ""}`}>
+    <table className={`w-full border-collapse text-[12px] ${print ? "" : "min-w-[1020px]"}`}>
       <thead>
         <tr className={print ? "" : "bg-green-700 text-white"}>
           <th className={`${headCls} text-left`}>শ্রেণি</th>
           {ageByClass.ages.map((a) => (
             <th key={a} className={headCls}>{bn(a)} বছর</th>
           ))}
-          <th className={headCls}>মোট শিক্ষার্থী</th>
-          <th className={headCls}>জন্মতারিখ আছে</th>
+          <th className={`${headCls} ${print ? "" : "bg-green-800"} border-l-2 border-l-green-900`}>মোট শিক্ষার্থী</th>
+          <th className={`${headCls} ${print ? "" : "bg-green-800"} border-l-2 border-l-green-900`}>জন্মতারিখ আছে</th>
         </tr>
       </thead>
       <tbody>
@@ -985,10 +991,10 @@ function AgeTable({ ageByClass, print = false }) {
                 {c.total ? `${bn(c.boy)}/${bn(c.girl)}/${bn(c.total)}` : "—"}
               </td>
             ))}
-            <td className={`${cellCls} font-bold`}>
+            <td className={`${cellCls} ${totalCls} font-bold`}>
               {bn(r.boy)}/{bn(r.girl)}/{bn(r.total)}
             </td>
-            <td className={cellCls}>{bn(r.withDob)}</td>
+            <td className={`${cellCls} ${dobCls}`}>{bn(r.withDob)}</td>
           </tr>
         ))}
         <tr className={print ? "font-bold" : "border-t-2 border-slate-300 font-bold dark:border-slate-600"}>
@@ -1002,12 +1008,12 @@ function AgeTable({ ageByClass, print = false }) {
               </td>
             );
           })}
-          <td className={cellCls}>
+          <td className={`${cellCls} ${totalCls}`}>
             {bn(ageByClass.rows.reduce((s, r) => s + r.boy, 0))}/
             {bn(ageByClass.rows.reduce((s, r) => s + r.girl, 0))}/
             {bn(ageByClass.rows.reduce((s, r) => s + r.total, 0))}
           </td>
-          <td className={cellCls}>
+          <td className={`${cellCls} ${dobCls}`}>
             {bn(ageByClass.rows.reduce((s, r) => s + r.withDob, 0))}
           </td>
         </tr>

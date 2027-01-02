@@ -1222,7 +1222,7 @@ export default function CertificateGenerator({ type }) {
                 <p>তারিখ: {extra.date} খ্রিষ্টাব্দ</p>
               </div>
 
-              <div className={type === "testimonial" ? "mb-[115px] mt-1 print:mb-[30.5mm] print:mt-0" : isLandscape ? "mb-4 mt-1 print:mb-1 print:mt-0" : "mb-6 mt-2"}>
+              <div className={type === "testimonial" ? "mb-[43px] mt-1 print:mb-[11.4mm] print:mt-0" : type === "certificate" ? "mb-[48px] mt-1 print:mb-[12.7mm] print:mt-0" : isLandscape ? "mb-4 mt-1 print:mb-1 print:mt-0" : "mb-6 mt-2"}>
                 <CertTitle title={title} landscape={isLandscape} />
               </div>
 

@@ -8,7 +8,7 @@ export default function DpeWatermark() {
       src={DPE_WATERMARK}
       alt=""
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 z-0 m-auto w-[420px] max-w-[80%] select-none opacity-[0.08] [print-color-adjust:exact] [-webkit-print-color-adjust:exact]"
+      className="pointer-events-none absolute inset-0 z-0 m-auto w-[520px] max-w-[88%] select-none opacity-[0.16] print:opacity-[0.18] [print-color-adjust:exact] [-webkit-print-color-adjust:exact]"
     />
   );
 }

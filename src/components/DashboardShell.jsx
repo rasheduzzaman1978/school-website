@@ -5,7 +5,7 @@
 // দর্শনার্থীর ক্ষেত্রে আসে না। প্রিন্টে কখনো আসে না।
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { performLogout } from "@/lib/logout";
@@ -83,7 +83,6 @@ const isInternalPath = (pathname) =>
 
 export default function DashboardShell({ children }) {
   const pathname = usePathname();
-  const router = useRouter();
   const session = authClient.useSession();
   const [me, setMe] = useState(null);
   const [studentProfile, setStudentProfile] = useState(null);

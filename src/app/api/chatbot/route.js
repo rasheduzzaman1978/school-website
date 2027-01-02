@@ -7,10 +7,10 @@ import { FAQS, FALLBACK } from "@/lib/chatbotKnowledge";
 // তখন ক্লায়েন্ট নিয়মভিত্তিক জ্ঞানভাণ্ডারের উত্তর দেখায়। কোনো ব্যক্তিগত
 // তথ্য (মোবাইল, জন্মতারিখ, পিন ইত্যাদি) এখানে পাঠানো হয় না।
 
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 // Gemini ধীর হলে সর্বোচ্চ এতক্ষণ অপেক্ষা; তারপর fallback উত্তর যাবে,
 // endpoint কখনো ঝুলে থাকবে না।
-const GEMINI_TIMEOUT_MS = 15000;
+const GEMINI_TIMEOUT_MS = 12000;
 const MAX_MESSAGE = 500;
 const WINDOW_MS = 60 * 1000;
 const MAX_PER_WINDOW = 10;
@@ -106,7 +106,7 @@ export async function POST(request) {
             contents,
             generationConfig: {
               maxOutputTokens: 512,
-              thinkingConfig: { thinkingLevel: "LOW" },
+              thinkingConfig: { thinkingLevel: "MINIMAL" },
             },
           }),
           signal: controller.signal,

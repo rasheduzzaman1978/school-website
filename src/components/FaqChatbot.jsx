@@ -12,22 +12,29 @@ import {
 // সহায়তা বট — বিদ্যালয়ের সব সেবা সম্পর্কে বাংলা প্রশ্নোত্তর।
 // জানা প্রশ্নে নিয়মভিত্তিক জ্ঞানভাণ্ডার, অজানা প্রশ্নে Gemini AI
 // (/api/chatbot; চাবি না থাকলে/ভুল হলে আগের fallback উত্তর)।
-// বাটন ও হেডারে স্পষ্ট দুজন মানুষের আইকন — বড় শিক্ষক ও ছোট শিক্ষার্থী,
-// সাধারণ চ্যাট আইকন নয়।
-function TwoPeopleIcon({ className = "h-7 w-7" }) {
+// বাটন ও হেডারে মার্জিত দুজন মানুষের লাইন-আইকন — বড় শিক্ষক (সাদা) ও
+// ছোট শিক্ষার্থী (সোনালি), সাধারণ চ্যাট আইকন নয়। সরু রেখা, ভরা আকৃতি নয়,
+// যাতে ছোট আকারেও পরিষ্কার ও হালকা দেখায়।
+function TwoPeopleIcon({ className = "h-6 w-6" }) {
   return (
     <svg
       viewBox="0 0 48 48"
-      fill="currentColor"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.4"
+      strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden="true"
       className={className}
     >
-      {/* শিক্ষক (বড়) */}
-      <circle cx="17" cy="11" r="6.5" />
-      <path d="M4 40c0-7.2 5.8-12 13-12s13 4.8 13 12v2H4v-2Z" />
-      {/* শিক্ষার্থী (ছোট, ডান পাশে) */}
-      <circle cx="36" cy="19" r="5" />
-      <path d="M26.5 42c0-5.8 4.3-9.5 9.5-9.5S45.5 36.2 45.5 42v1h-19v-1Z" />
+      {/* শিক্ষক (বড়, বামে) */}
+      <circle cx="16.5" cy="13.5" r="5.5" />
+      <path d="M5.5 38.5c1-6.2 5.4-9.5 11-9.5s10 3.3 11 9.5" />
+      {/* শিক্ষার্থী (ছোট, ডান পাশে, সোনালি) */}
+      <g stroke="#fcd34d">
+        <circle cx="35" cy="19" r="4.2" />
+        <path d="M27.5 38.5c.8-4.6 3.8-7 7.5-7s6.7 2.4 7.5 7" />
+      </g>
     </svg>
   );
 }
@@ -112,13 +119,13 @@ export default function FaqChatbot() {
     <div className="fixed bottom-24 right-5 z-[9999] print:hidden">
       {open && (
         <div className="mb-3 flex h-[28rem] max-h-[calc(100vh-9rem)] w-[min(21rem,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-3xl border border-emerald-100 bg-white shadow-2xl dark:border-slate-700 dark:bg-[#04122d]">
-          <div className="flex items-center justify-between bg-gradient-to-r from-emerald-700 to-green-600 px-4 py-3 text-white">
-            <div className="flex items-center gap-3">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/20">
-                <TwoPeopleIcon className="h-9 w-9" />
+          <div className="flex items-center justify-between bg-gradient-to-r from-emerald-800 to-emerald-600 px-4 py-2.5 text-white">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25">
+                <TwoPeopleIcon className="h-7 w-7" />
               </span>
               <div>
-                <p className="font-extrabold leading-tight">সহায়তা বট</p>
+                <p className="text-[15px] font-bold leading-tight">সহায়তা বট</p>
                 <p className="text-xs text-emerald-100">
                   গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়
                 </p>
@@ -212,12 +219,14 @@ export default function FaqChatbot() {
       <button
         onClick={() => setOpen((value) => !value)}
         aria-label="সহায়তা চ্যাট"
-        className="ml-auto flex items-center gap-2.5 rounded-full bg-gradient-to-r from-emerald-700 to-green-600 py-2 pl-2.5 pr-5 text-base font-bold text-white shadow-xl transition hover:-translate-y-0.5"
+        className="ml-auto flex h-10 items-center gap-2 rounded-full bg-gradient-to-r from-emerald-800 to-emerald-600 pl-1.5 pr-4 text-sm font-semibold tracking-wide text-white shadow-lg shadow-emerald-950/25 ring-1 ring-white/20 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-emerald-950/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
       >
         {open ? (
-          <FaTimes aria-hidden="true" />
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25">
+            <FaTimes aria-hidden="true" className="h-3.5 w-3.5" />
+          </span>
         ) : (
-          <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/25"><TwoPeopleIcon className="h-7 w-7" /></span>
+          <span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25"><TwoPeopleIcon className="h-[22px] w-[22px]" /></span>
         )}
         সহায়তা
       </button>

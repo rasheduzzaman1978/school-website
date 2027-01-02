@@ -99,10 +99,13 @@ export async function GET(request) {
 
   let filter;
   if (who.kind === "admin") filter = {};
-  else if (who.kind === "teacher")
+  else if (who.kind === "teacher") {
+    const meDoc0 = await userDoc(authDb, who.user);
+    const myIds = [...new Set([who.user.id, meDoc0?.id, meDoc0 ? String(meDoc0._id) : null].filter(Boolean).map(String))];
     filter = {
-      $or: [{ applicantId: who.user.id }, { substituteId: who.user.id }],
+      $or: [{ applicantId: { $in: myIds } }, { substituteId: { $in: myIds } }],
     };
+  }
   else filter = { applicantId: `student:${who.studentId}` };
 
   const applications = (
@@ -114,7 +117,9 @@ export async function GET(request) {
   const teachers = users
     .filter((u) => ["admin", "teacher"].includes(resolveRole(u)))
     .map((u) => ({
-      id: u.id || String(u._id),
+      // পরিচয় এখন _id-ই; পুরনো আলাদা id ঘর ব্যবহার করলে সম্মতি/
+      // নোটিফিকেশন মিলত না
+      id: String(u._id),
       name: u.name,
       role: resolveRole(u),
     }))
@@ -208,6 +213,7 @@ export async function POST(request) {
   };
 
   let doc;
+  let sub = null;
   if (who.kind === "student") {
     const profile = await studentProfile(who.studentId);
     if (!profile)
@@ -248,7 +254,12 @@ export async function POST(request) {
         { success: false, message: "নিজেকে বিকল্প শিক্ষক দেওয়া যাবে না।" },
         { status: 400 }
       );
-    const sub = await userDocById(authDb, substituteId);
+    sub = await userDocById(authDb, substituteId);
+    if (sub && (String(sub._id) === String(who.user.id) || sub.id === who.user.id))
+      return NextResponse.json(
+        { success: false, message: "নিজেকে বিকল্প শিক্ষক দেওয়া যাবে না।" },
+        { status: 400 }
+      );
     if (!sub || !["admin", "teacher"].includes(resolveRole(sub)))
       return NextResponse.json(
         { success: false, message: "বিকল্প শিক্ষক পাওয়া যায়নি।" },
@@ -262,7 +273,7 @@ export async function POST(request) {
       student: null,
       guardianName: "",
       applicantSignature: meDoc?.signature || null,
-      substituteId,
+      substituteId: String(sub._id),
       substituteName: sub.name,
       substituteSignature: null,
       usedDaysBefore: await usedDays(col, who.user.id),
@@ -280,7 +291,10 @@ export async function POST(request) {
     body: `${doc.applicantName} — ${doc.days} দিনের ছুটির আবেদন`,
     href: "/leave",
     roles: doc.type === "head" ? [] : ["admin"],
-    userIds: doc.substituteId ? [doc.substituteId] : [],
+    // সম্মতির জন্য বিকল্প শিক্ষক — তাঁর সব id রূপেই পাঠানো হয়
+    userIds: doc.substituteId
+      ? [doc.substituteId, sub?.id, sub ? String(sub._id) : null].filter(Boolean)
+      : [],
     actorKey: who.kind === "student" ? `student:${who.studentId}` : `user:${who.user.id}`,
   });
 

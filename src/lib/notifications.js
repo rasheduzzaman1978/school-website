@@ -3,6 +3,7 @@
 // দুই জায়গা থেকেই এখানে লেখা হয়; ঘণ্টার আইকন /api/notifications থেকে পড়ে।
 // দর্শকের অনুমতি অনুযায়ী সার্ভারেই ছাঁকা হয় — Admin সব, শিক্ষক নিজের/সংশ্লিষ্ট,
 // শিক্ষার্থী নিজের ফলাফল/ছুটি ও নোটিশ। লেখায় গোপন তথ্য (মোবাইল/জন্মতারিখ) থাকে না।
+import { ObjectId } from "mongodb";
 import { resolveRole, GENERAL_ROLES } from "@/lib/roles";
 import { getSessionUser, getStudentIdentity } from "@/lib/session-role";
 import { activeNotices } from "@/lib/notices";
@@ -89,7 +90,18 @@ export async function getViewer(request) {
         studentId: String(user.linkedStudentId),
       };
     }
-    return { key: `user:${user.id}`, role, userId: String(user.id), studentId: null };
+    // পুরনো অ্যাকাউন্টে আলাদা id ঘর ছিল, এখন পরিচয় _id — আগের
+    // নোটিফিকেশনে পুরনো id থাকতে পারে, তাই সব রূপই মেলানো হয়।
+    let userIds = [String(user.id)];
+    try {
+      const { authDb } = await import("@/lib/auth");
+      const or = [{ id: user.id }, { _id: user.id }];
+      if (ObjectId.isValid(user.id)) or.push({ _id: new ObjectId(user.id) });
+      if (user.email) or.push({ email: user.email });
+      const doc = await authDb.collection("user").findOne({ $or: or });
+      if (doc) userIds = [...new Set([String(user.id), doc.id, String(doc._id)].filter(Boolean).map(String))];
+    } catch {}
+    return { key: `user:${user.id}`, role, userId: String(user.id), userIds, studentId: null };
   }
   const student = await getStudentIdentity(request, null);
   if (student) {
@@ -105,7 +117,9 @@ export async function getViewer(request) {
 
 export function audienceFilter(viewer) {
   const or = [{ "audience.roles": viewer.role }];
-  if (viewer.userId) or.push({ "audience.userIds": viewer.userId });
+  const userIds = viewer.userIds?.length ? viewer.userIds : viewer.userId ? [viewer.userId] : [];
+  if (userIds.length) or.push({ "audience.userIds": { $in: userIds } });
   if (viewer.studentId) or.push({ "audience.studentIds": viewer.studentId });
-  return { $or: or, actorKey: { $ne: viewer.key } };
+  const actorKeys = [viewer.key, ...userIds.map((id) => `user:${id}`)];
+  return { $or: or, actorKey: { $nin: [...new Set(actorKeys)] } };
 }

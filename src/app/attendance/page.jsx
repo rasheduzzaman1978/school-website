@@ -66,12 +66,16 @@ const genderSplit = (records, genderById) => {
 const WEEKDAYS_BN = ["রবিবার", "সোমবার", "মঙ্গলবার", "বুধবার", "বৃহস্পতিবার", "শুক্রবার", "শনিবার"];
 const weekdayBn = (iso) =>
   WEEKDAYS_BN[new Date(`${iso}T00:00:00Z`).getUTCDay()] || "";
+const PERIODS = [1, 2, 3, 4, 5, 6, 7, 8];
+const periodLabel = (n) => `${bn(n)}${["", "ম", "য়", "য়", "র্থ", "ম", "ষ্ঠ", "ম", "ম"][n] || "ম"} পিরিয়ড`;
+const SUBJECTS = ["বাংলা", "ইংরেজি", "গণিত", "বাংলাদেশ ও বিশ্বপরিচয়", "প্রাথমিক বিজ্ঞান", "ধর্ম ও নৈতিক শিক্ষা", "শারীরিক শিক্ষা", "চারু ও কারুকলা", "সংগীত", "অন্যান্য"];
 const splitText = (b) =>
   `${bn(b.total)} জন (ছেলে ${bn(b.boy)}, মেয়ে ${bn(b.girl)}${b.unknown ? `, অন্যান্য ${bn(b.unknown)}` : ""})`;
 
 export default function AttendancePage() {
   const currentYear = useCurrentAcademicYear();
   const [role, setRole] = useState(null);
+  const [myName, setMyName] = useState("");
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState("take"); // take | summary | monthly | absence
   const [students, setStudents] = useState([]);
@@ -110,6 +114,15 @@ export default function AttendancePage() {
   const [workingOverride, setWorkingOverride] = useState(null);
   const [workingInput, setWorkingInput] = useState("");
   const [workingSaving, setWorkingSaving] = useState(false);
+  // বিষয়ভিত্তিক হাজিরা ট্যাব
+  const [period, setPeriod] = useState(1);
+  const [subject, setSubject] = useState("বাংলা");
+  const [customSubject, setCustomSubject] = useState("");
+  const [subStatuses, setSubStatuses] = useState({});
+  const [subSaved, setSubSaved] = useState(null);
+  const [subSaving, setSubSaving] = useState(false);
+  const [subDay, setSubDay] = useState([]);
+  const effectiveSubject = subject === "অন্যান্য" ? customSubject.trim() : subject;
 
   useEffect(() => {
     fetch("/api/me", { cache: "no-store" })
@@ -117,6 +130,7 @@ export default function AttendancePage() {
       .then(async (me) => {
         const r = me?.role || null;
         setRole(r);
+        setMyName(me?.user?.name || "");
         if (r === "admin" || r === "teacher") {
           const res = await fetch("/api/student-info", { cache: "no-store" });
           const data = await res.json().catch(() => null);
@@ -307,6 +321,76 @@ export default function AttendancePage() {
     } catch (e) {
       toastError(e.message);
     }
+  };
+
+  const loadSubject = useCallback(async () => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
+    const res = await fetch(
+      `/api/subject-attendance?date=${date}&class=${encodeURIComponent(className)}&section=${encodeURIComponent(section)}&period=${period}`,
+      { cache: "no-store" }
+    );
+    const data = await res.json().catch(() => null);
+    const rec = data?.record || null;
+    setSubSaved(rec);
+    const map = {};
+    (rec?.records || []).forEach((r) => { map[String(r.studentId)] = r.status; });
+    setSubStatuses(map);
+    if (rec?.subject) {
+      if (SUBJECTS.includes(rec.subject)) { setSubject(rec.subject); setCustomSubject(""); }
+      else { setSubject("অন্যান্য"); setCustomSubject(rec.subject); }
+    }
+    const resDay = await fetch(`/api/subject-attendance?date=${date}`, { cache: "no-store" });
+    const dataDay = await resDay.json().catch(() => null);
+    setSubDay(dataDay?.records || []);
+  }, [date, className, section, period]);
+
+  useEffect(() => {
+    if (tab === "subject" && (role === "admin" || role === "teacher")) loadSubject();
+  }, [tab, role, loadSubject]);
+
+  const subStatusOf = (st) => subStatuses[String(st.studentId)] || "present";
+  const subAbsent = classStudents.filter((st) => subStatusOf(st) === "absent");
+
+  const saveSubject = async () => {
+    if (!classStudents.length) return toastError("এই শ্রেণি-শাখায় শিক্ষার্থী পাওয়া যায়নি।");
+    if (!effectiveSubject) return toastError("বিষয়ের নাম লিখুন।");
+    setSubSaving(true);
+    try {
+      const res = await fetch("/api/subject-attendance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          date, className, section, period, subject: effectiveSubject,
+          academicYear: effectiveYear,
+          records: classStudents.map((st) => ({
+            studentId: String(st.studentId), name: st.name,
+            roll: st.currentRoll ?? "", status: subStatusOf(st),
+          })),
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) throw new Error(data?.message || "সংরক্ষণ করা যায়নি।");
+      setSubSaved(data.record);
+      toastSuccess(`${periodLabel(period)} (${effectiveSubject}) হাজিরা সংরক্ষিত হয়েছে — উপস্থিত ${bn(data.record.presentCount)} জন, অনুপস্থিত ${bn(data.record.absentCount)} জন।`);
+      loadSubject();
+    } catch (e) { toastError(e.message); } finally { setSubSaving(false); }
+  };
+
+  const deleteSubject = async (rec) => {
+    const d = rec?.date || date, cn = rec?.className || className;
+    const sec = rec?.section || section, per = rec?.period || period;
+    if (!window.confirm(`${formatDobBn(d)} তারিখের ${classDisplayLabel(cn)} (শাখা ${sectionDisplay(sec)}) ${periodLabel(per)}-এর বিষয়ভিত্তিক হাজিরা মুছে ফেলবেন? এটি আর ফিরে পাওয়া যাবে না।`)) return;
+    try {
+      const res = await fetch("/api/subject-attendance", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date: d, className: cn, section: sec, period: per }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.success) throw new Error(data?.message || "মুছে ফেলা যায়নি।");
+      toastSuccess(data.message || "মুছে ফেলা হয়েছে।");
+      loadSubject();
+    } catch (e) { toastError(e.message); }
   };
 
   const genderById = useMemo(() => {
@@ -555,6 +639,7 @@ export default function AttendancePage() {
     ["summary", "দিনের সারসংক্ষেপ"],
     ["monthly", "মাসিক হাজিরা শীট"],
     ["absence", "শিক্ষার্থীর অনুপস্থিতি"],
+    ["subject", "বিষয়ভিত্তিক হাজিরা"],
   ];
 
   return (
@@ -814,6 +899,142 @@ export default function AttendancePage() {
               )}
             </>
           )}
+        </div>
+      )}
+
+      {tab === "subject" && (
+        <div className="mt-6">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <div>
+              <label className={labelCls}>পিরিয়ড</label>
+              <select className={`${inputCls} w-full`} value={period} onChange={(e) => setPeriod(Number(e.target.value))}>
+                {PERIODS.map((n) => (<option key={n} value={n}>{periodLabel(n)}</option>))}
+              </select>
+            </div>
+            <div>
+              <label className={labelCls}>বিষয়</label>
+              <select className={`${inputCls} w-full`} value={subject} onChange={(e) => setSubject(e.target.value)}>
+                {SUBJECTS.map((x) => (<option key={x} value={x}>{x}</option>))}
+              </select>
+            </div>
+            {subject === "অন্যান্য" && (
+              <div>
+                <label className={labelCls}>বিষয়ের নাম লিখুন *</label>
+                <input className={`${inputCls} w-full`} value={customSubject} onChange={(e) => setCustomSubject(e.target.value)} placeholder="যেমন: কম্পিউটার" />
+              </div>
+            )}
+            <div>
+              <label className={labelCls}>শিক্ষক</label>
+              <p className="rounded-xl bg-slate-100 px-3 py-2 font-semibold dark:bg-slate-800">{subSaved?.takenByName || myName || "—"}</p>
+            </div>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <p className="font-semibold">
+              {classDisplayLabel(className)}, শাখা {sectionDisplay(section)} — {periodLabel(period)}
+              {effectiveSubject ? ` (${effectiveSubject})` : ""} — মোট {bn(classStudents.length)} জন,
+              উপস্থিত {bn(classStudents.length - subAbsent.length)} জন, অনুপস্থিত {bn(subAbsent.length)} জন
+            </p>
+            <button onClick={() => setSubStatuses({})} className="rounded-xl bg-white px-3 py-1.5 text-sm font-semibold ring-1 ring-slate-300 dark:bg-slate-800 dark:ring-slate-600">সবাই উপস্থিত</button>
+          </div>
+          {subSaved && (
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
+              এই পিরিয়ডের হাজিরা আগে নেওয়া হয়েছে{subSaved.takenByName ? ` (${subSaved.takenByName})` : ""} — বদলে আবার সংরক্ষণ করা যাবে।
+            </p>
+          )}
+          {!classStudents.length ? (
+            <p className="mt-6 text-slate-600 dark:text-slate-300">এই শ্রেণি-শাখা ও শিক্ষাবর্ষে শিক্ষার্থী পাওয়া যায়নি।</p>
+          ) : (
+            <>
+              <div className="mt-4 overflow-x-auto rounded-2xl bg-white shadow ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+                <table className="w-full text-left">
+                  <thead><tr className="border-b border-slate-200 dark:border-slate-700">
+                    <th className="px-4 py-3">রোল</th><th className="px-4 py-3">নাম</th>
+                    <th className="px-4 py-3">আইডি</th><th className="px-4 py-3">উপস্থিত / অনুপস্থিত</th>
+                  </tr></thead>
+                  <tbody>
+                    {classStudents.map((st) => {
+                      const stt = subStatusOf(st);
+                      return (
+                        <tr key={st.studentId} className={`border-b border-slate-100 dark:border-slate-700 ${stt === "absent" ? "bg-red-50 dark:bg-red-950/40" : ""}`}>
+                          <td className="px-4 py-2.5">{bn(st.currentRoll)}</td>
+                          <td className="px-4 py-2.5 font-medium">{st.name}</td>
+                          <td className="px-4 py-2.5">{bn(st.studentId)}</td>
+                          <td className="px-4 py-2.5"><div className="flex gap-2">
+                            <button onClick={() => setSubStatuses((p) => ({ ...p, [String(st.studentId)]: "present" }))} className={`rounded-lg px-3 py-1 text-sm font-semibold ${stt === "present" ? "bg-green-700 text-white" : "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300"}`}>উপস্থিত</button>
+                            <button onClick={() => setSubStatuses((p) => ({ ...p, [String(st.studentId)]: "absent" }))} className={`rounded-lg px-3 py-1 text-sm font-semibold ${stt === "absent" ? "bg-red-600 text-white" : "bg-slate-100 text-slate-600 dark:bg-slate-700 dark:text-slate-300"}`}>অনুপস্থিত</button>
+                          </div></td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <button onClick={saveSubject} disabled={subSaving} className="mt-5 inline-flex items-center gap-2 rounded-xl bg-green-700 px-6 py-2.5 font-semibold text-white disabled:opacity-60">
+                {subSaving && <ButtonSpinner />} হাজিরা সংরক্ষণ করুন
+              </button>
+              {subSaved && (
+                <button onClick={() => deleteSubject(subSaved)} className="ml-3 mt-5 rounded-xl bg-red-600 px-5 py-2.5 font-semibold text-white">🗑️ এই পিরিয়ডের হাজিরা মুছুন</button>
+              )}
+              {subAbsent.length > 0 && (
+                <div className="mt-8">
+                  <h2 className="text-lg font-bold">অনুপস্থিত শিক্ষার্থী ({bn(subAbsent.length)} জন) — অভিভাবককে জানান</h2>
+                  <div className="mt-3 space-y-2">
+                    {subAbsent.map((st) => {
+                      const mobile = guardianMobile(st);
+                      const childWord = genderKey(st.gender) === "boy" ? "ছেলে" : genderKey(st.gender) === "girl" ? "মেয়ে" : "সন্তান";
+                      const msg = `সম্মানিত অভিভাবক, আপনার ${childWord} ${st.name} আজ ${formatDobBn(date)} তারিখ ${weekdayBn(date)} ${periodLabel(period)}-এর ${effectiveSubject || "বিষয়"} ক্লাসে উপস্থিত ছিল না। নিয়মিত বিদ্যালয়ে আসা একজন শিক্ষার্থীর জন্য অপরিহার্য। ধন্যবাদান্তে- প্রধান শিক্ষক, ${schoolName}।`;
+                      return (
+                        <div key={st.studentId} className="flex flex-wrap items-center gap-3 rounded-2xl bg-white p-3 shadow ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+                          <div className="min-w-40 flex-1">
+                            <div className="font-semibold">{st.name}</div>
+                            <div className="text-sm text-slate-600 dark:text-slate-300">রোল {bn(st.currentRoll)} · {mobile ? bn(mobile) : "মোবাইল নম্বর দেওয়া হয়নি"}</div>
+                          </div>
+                          {mobile && (<>
+                            <a href={`tel:+88${mobile}`} className="rounded-xl bg-green-700 px-4 py-2 font-semibold text-white">📞 ফোন করুন</a>
+                            <a href={`sms:+88${mobile}?&body=${encodeURIComponent(msg)}`} className="rounded-xl bg-amber-500 px-4 py-2 font-semibold text-white">✉️ SMS পাঠান</a>
+                          </>)}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+          <div className="mt-10">
+            <h2 className="text-lg font-bold">{formatDobBn(date)} তারিখের পিরিয়ডভিত্তিক সারসংক্ষেপ</h2>
+            {!subDay.length ? (
+              <p className="mt-3 text-slate-600 dark:text-slate-300">এই তারিখে এখনো কোনো পিরিয়ডের বিষয়ভিত্তিক হাজিরা নেওয়া হয়নি।</p>
+            ) : (
+              <div className="mt-3 overflow-x-auto rounded-2xl bg-white shadow ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-slate-700">
+                <table className="w-full text-left">
+                  <thead><tr className="border-b border-slate-200 dark:border-slate-700">
+                    <th className="px-4 py-3">পিরিয়ড</th><th className="px-4 py-3">বিষয়</th>
+                    <th className="px-4 py-3">শ্রেণি-শাখা</th><th className="px-4 py-3">মোট</th>
+                    <th className="px-4 py-3">উপস্থিত</th><th className="px-4 py-3">অনুপস্থিত</th>
+                    <th className="px-4 py-3">শিক্ষক</th><th className="px-4 py-3">কাজ</th>
+                  </tr></thead>
+                  <tbody>
+                    {subDay.map((r) => (
+                      <tr key={r._id} className="border-b border-slate-100 dark:border-slate-700">
+                        <td className="px-4 py-2.5">{periodLabel(r.period)}</td>
+                        <td className="px-4 py-2.5">{r.subject}</td>
+                        <td className="px-4 py-2.5">{classDisplayLabel(r.className)}, শাখা {sectionDisplay(r.section)}</td>
+                        <td className="px-4 py-2.5">{bn((r.presentCount || 0) + (r.absentCount || 0))}</td>
+                        <td className="px-4 py-2.5">{bn(r.presentCount)}</td>
+                        <td className="px-4 py-2.5 font-semibold text-red-600">{bn(r.absentCount)}</td>
+                        <td className="px-4 py-2.5">{r.takenByName || "—"}</td>
+                        <td className="px-4 py-2.5"><div className="flex gap-2">
+                          <button onClick={() => { setClassName(classLabel(r.className)); setSection(r.section); setPeriod(r.period); }} className="rounded-lg bg-green-700 px-3 py-1 text-sm font-semibold text-white">দেখুন</button>
+                          <button onClick={() => deleteSubject(r)} className="rounded-lg bg-red-600 px-3 py-1 text-sm font-semibold text-white">🗑️ মুছুন</button>
+                        </div></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
       )}
 

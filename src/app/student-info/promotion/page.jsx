@@ -375,7 +375,7 @@ export default function PromotionPage() {
   if (!user || loadError === "unauthorized") {
     return (
       <main className="mx-auto max-w-2xl px-4 py-16 text-center">
-        <h1 className="mb-3 text-2xl font-bold">শ্রেণি উত্তীর্ণ (প্রমোশন)</h1>
+        <h1 className="mb-3 text-2xl font-bold">শ্রেণি প্রমোশন</h1>
         <p className="mb-6 text-slate-600 dark:text-slate-300">
           এই পেজটি শুধু লগইন করা ব্যবহারকারীদের জন্য। প্রমোশন দিতে আগে
           লগইন করুন।
@@ -395,10 +395,10 @@ export default function PromotionPage() {
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold md:text-3xl">
-            শ্রেণি উত্তীর্ণ (প্রমোশন)
+            শ্রেণি প্রমোশন
           </h1>
           <p className="mt-1 text-slate-600 dark:text-slate-300">
-            প্রমোশনের অপেক্ষায় {toBengaliDigits(rows.length)} জন, এই মোডে {toBengaliDigits(visibleRows.length)} জন। একজন একজন করে দিতে শিক্ষার্থী তথ্যের তালিকায় প্রত্যেকের পাশের “প্রমোশন” বাটন ব্যবহার করুন। প্রমোশনের পরেও শিক্ষার্থীর তথ্য সম্পাদনা করে শ্রেণি/শাখা/রোল/শিক্ষাবর্ষ/অবস্থা বদলানো যাবে। নতুন
+            প্রমোশনের অপেক্ষায় {toBengaliDigits(rows.length)} জন, এই মোডে {toBengaliDigits(visibleRows.length)} জন। একজন একজন করে দিতে শিক্ষার্থী তথ্যের তালিকায় প্রত্যেকের পাশের “শ্রেণি প্রমোশন” বাটন ব্যবহার করুন। প্রমোশনের পরেও শিক্ষার্থীর তথ্য সম্পাদনা করে শ্রেণি/শাখা/রোল/শিক্ষাবর্ষ/অবস্থা বদলানো যাবে। নতুন
             শ্রেণি, শাখা ও রোল যাচাই করে তারপর প্রমোশন দিন। একই শ্রেণিতে
             রাখতে চাইলে (রিপিটার) নতুন শ্রেণিতে আগের শ্রেণিটিই বেছে নিন।
           </p>

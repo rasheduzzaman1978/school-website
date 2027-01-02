@@ -42,3 +42,5 @@ export const mobileMatchesQuery = (mobile, query) => {
   if (q.startsWith("01")) return m.startsWith(q) || m.includes(q);
   return q.length >= 6 && m.includes(q);
 };
+
+// সার্চ: পূর্ণ ১১ ডিজিট, +880, বাংলা সংখ্যা ও আংশিক ডিজিট—সবই চলবে।

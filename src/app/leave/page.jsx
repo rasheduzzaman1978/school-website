@@ -25,6 +25,7 @@ import {
 
 const STATUS_STYLES = {
   pending_consent: "bg-amber-100 text-amber-800 ring-amber-300",
+  consent_given: "bg-teal-100 text-teal-800 ring-teal-300",
   pending_approval: "bg-sky-100 text-sky-800 ring-sky-300",
   submitted: "bg-violet-100 text-violet-800 ring-violet-300",
   approved: "bg-emerald-100 text-emerald-800 ring-emerald-300",
@@ -48,6 +49,15 @@ const LEAVE_REASONS = [
 ];
 const OTHER_REASON = "অন্যান্য";
 
+// বাতিলের সাধারণ কারণ — ড্রপডাউন থেকে বেছে নেওয়া যায়, লিখেও দেওয়া যায়
+const REJECTION_REASONS = [
+  "বিদ্যালয়ের কাজের প্রয়োজনে",
+  "পরীক্ষা/জরুরি কাজ থাকায়",
+  "বিকল্প ব্যবস্থা না থাকায়",
+  "ছুটির সীমা অতিক্রম করায়",
+  "তারিখ/তথ্য সঠিক না থাকায়",
+];
+
 export default function LeavePage() {
   const [loading, setLoading] = useState(true);
   const [role, setRole] = useState(null);
@@ -64,6 +74,8 @@ export default function LeavePage() {
   const [pageSize, setPageSize] = useState("10");
   const [consentPage, setConsentPage] = useState(1);
   const [consentPageSize, setConsentPageSize] = useState("10");
+  const [rejectTarget, setRejectTarget] = useState(null);
+  const [rejectReason, setRejectReason] = useState("");
   const letterRef = useRef(null);
   const previewRef = useRef(null);
 
@@ -162,7 +174,7 @@ export default function LeavePage() {
       toast.success(
         role === "student"
           ? "দরখাস্ত জমা হয়েছে, প্রধান শিক্ষকের কাছে পাঠানো হয়েছে। অনুমোদনের পর প্রিন্ট/PDF করা যাবে।"
-          : "দরখাস্ত সম্মতির অপেক্ষায় আছে। বিকল্প শিক্ষক সম্মতি দিলে অনুমোদনের ধাপে যাবে; অনুমোদনের পর প্রিন্ট/PDF করা যাবে।"
+          : "সম্মতির অনুরোধ পাঠানো হয়েছে। বিকল্প শিক্ষক সম্মতি দিলে “আমার দরখাস্ত” থেকে জমা দিন চাপলেই Admin-এর কাছে যাবে।"
       );
       setForm({ reason: "", fromDate: "", toDate: "", substituteId: "", guardianName: "" });
       await load();
@@ -175,7 +187,7 @@ export default function LeavePage() {
     }
   };
 
-  const act = async (app, action) => {
+  const act = async (app, action, extra = {}) => {
     if (action === "delete" && !window.confirm("এই দরখাস্তটি মুছে ফেলবেন?"))
       return;
     setBusyId(app._id);
@@ -183,11 +195,18 @@ export default function LeavePage() {
       const res = await fetch(`/api/leave-applications/${app._id}`, {
         method: action === "delete" ? "DELETE" : "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: action === "delete" ? undefined : JSON.stringify({ action }),
+        body:
+          action === "delete"
+            ? undefined
+            : JSON.stringify({ action, ...extra }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.message || "কাজটি করা যায়নি।");
       toast.success(data.message);
+      if (action === "reject") {
+        setRejectTarget(null);
+        setRejectReason("");
+      }
       if (action === "delete") setSelected(null);
       else if (selected?._id === app._id) setSelected(data.application);
       await load();
@@ -304,6 +323,11 @@ export default function LeavePage() {
             : " · সম্মতি বাকি"}
         </p>
       )}
+      {app.status === "rejected" && app.rejectionReason && (
+        <p className="mt-2 rounded-xl bg-red-50 px-3 py-2 font-semibold text-red-800 ring-1 ring-red-200">
+          বাতিলের কারণ: {app.rejectionReason}
+        </p>
+      )}
       <p className="mt-1 text-sm text-gray-500">
         জমা: {formatTimestampBn(app.createdAt)}
         {app.decidedAt &&
@@ -317,6 +341,23 @@ export default function LeavePage() {
         >
           দরখাস্ত দেখুন
         </button>
+        {app.status === "consent_given" &&
+          (app.applicantId === myId || myIds.includes(String(app.applicantId))) && (
+            <button
+              type="button"
+              disabled={busyId === app._id}
+              onClick={() => act(app, "final_submit")}
+              className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
+            >
+              ✅ সম্মতি পাওয়া গেছে — জমা দিন
+            </button>
+          )}
+        {app.status === "pending_consent" &&
+          (app.applicantId === myId || myIds.includes(String(app.applicantId))) && (
+            <span className="rounded-lg bg-amber-50 px-3 py-2 text-sm font-semibold text-amber-800 ring-1 ring-amber-200">
+              সম্মতি ছাড়া জমা/প্রিন্ট করা যাবে না
+            </span>
+          )}
         {app.status === "pending_consent" &&
           myIds.includes(String(app.substituteId)) && (
           <button
@@ -349,7 +390,10 @@ export default function LeavePage() {
               <button
                 type="button"
                 disabled={busyId === app._id}
-                onClick={() => act(app, "reject")}
+                onClick={() => {
+                  setRejectTarget(app);
+                  setRejectReason("");
+                }}
                 className="rounded-lg bg-red-500 px-4 py-2 text-sm font-bold text-white hover:bg-red-600 disabled:opacity-60"
               >
                 বাতিল
@@ -409,10 +453,8 @@ export default function LeavePage() {
         <p className="mt-1 text-gray-600">
           {role === "admin"
             ? "আপনার দরখাস্ত উপজেলা সহকারী প্রাথমিক শিক্ষা অফিসার বরাবর যাবে; শিক্ষক, কর্মচারী ও শিক্ষার্থীদের দরখাস্ত এখানে অনুমোদন করবেন।"
-            : role === "teacher"
-              ? "দরখাস্ত প্রধান শিক্ষক বরাবর যাবে; বিকল্প শিক্ষক সম্মতি ও স্বাক্ষর দিলে প্রধান শিক্ষক অনুমোদন করবেন।"
-              : isStaff
-                ? "দরখাস্ত প্রধান শিক্ষক বরাবর যাবে; বিকল্প শিক্ষকের সম্মতি ও স্বাক্ষর বাধ্যতামূলক। অনুমোদনের পরই প্রিন্ট/PDF করা যাবে।"
+            : isStaff
+              ? "প্রথমে বিকল্প/পরিচালনাকারী শিক্ষকের সম্মতির জন্য পাঠান। সম্মতি ছাড়া জমা/প্রিন্ট করা যাবে না; সম্মতি পেলে “জমা দিন” চাপলেই Admin-এর কাছে যাবে। অনুমোদনের পরই প্রিন্ট/PDF করা যাবে।"
                 : "অগ্রিম বা পরে এসেও দরখাস্ত জমা দিতে পারবেন; প্রধান শিক্ষক অনুমোদন করবেন।"}
         </p>
 
@@ -460,6 +502,18 @@ export default function LeavePage() {
             <h2 className="mr-auto text-xl font-extrabold text-emerald-950">
               {selected.applicantName}-এর দরখাস্ত
             </h2>
+            {selected.status === "consent_given" &&
+              (selected.applicantId === myId ||
+                myIds.includes(String(selected.applicantId))) && (
+                <button
+                  type="button"
+                  disabled={busyId === selected._id}
+                  onClick={() => act(selected, "final_submit")}
+                  className="rounded-lg bg-emerald-700 px-4 py-2 font-bold text-white hover:bg-emerald-800 disabled:opacity-60"
+                >
+                  ✅ সম্মতি পাওয়া গেছে — জমা দিন
+                </button>
+              )}
             <button
               type="button"
               disabled={selected.status !== "approved"}
@@ -492,11 +546,18 @@ export default function LeavePage() {
               বন্ধ করুন
             </button>
           </div>
+          {selected.status === "rejected" && selected.rejectionReason && (
+            <p className="mb-3 rounded-xl bg-red-50 px-4 py-2.5 font-semibold text-red-800 ring-1 ring-red-200 print:hidden">
+              বাতিলের কারণ: {selected.rejectionReason}
+            </p>
+          )}
           {selected.status !== "approved" && (
             <p className="mb-3 rounded-xl bg-amber-50 px-4 py-2.5 font-semibold text-amber-800 ring-1 ring-amber-200 print:hidden">
               {selected.status === "pending_consent"
-                ? "বিকল্প/পরিচালনাকারী শিক্ষকের সম্মতির অপেক্ষায় আছে। সম্মতি ও অনুমোদনের পর প্রিন্ট/PDF করা যাবে।"
-                : PRINT_BLOCKED_MSG}
+                ? "বিকল্প/পরিচালনাকারী শিক্ষকের সম্মতির অপেক্ষায় আছে। সম্মতি ছাড়া জমা/প্রিন্ট করা যাবে না।"
+                : selected.status === "consent_given"
+                  ? "সম্মতি পাওয়া গেছে। “আমার দরখাস্ত” থেকে জমা দিন চাপলেই Admin-এর কাছে যাবে; অনুমোদনের পর প্রিন্ট/PDF করা যাবে।"
+                  : PRINT_BLOCKED_MSG}
             </p>
           )}
           <div
@@ -662,7 +723,11 @@ export default function LeavePage() {
                 onClick={submit}
                 className="flex-1 rounded-xl bg-emerald-700 px-5 py-3 font-extrabold text-white hover:bg-emerald-800 disabled:opacity-60"
               >
-                {submitting ? "জমা হচ্ছে…" : "জমা দিন"}
+                {submitting
+                  ? "পাঠানো হচ্ছে…"
+                  : role === "student"
+                    ? "জমা দিন"
+                    : "সম্মতির জন্য পাঠান"}
               </button>
               <button
                 type="button"
@@ -762,6 +827,94 @@ export default function LeavePage() {
           </div>
           <PaginationControls total={visibleApps.length} shown={paginate(visibleApps, page, pageSize).paged.length} page={page} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />
         </section>
+      )}
+
+      {rejectTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 print:hidden">
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="text-xl font-extrabold text-red-800">
+                দরখাস্ত বাতিল করুন
+              </h2>
+              <button
+                type="button"
+                aria-label="বন্ধ করুন"
+                onClick={() => setRejectTarget(null)}
+                className="rounded-full bg-gray-100 px-3 py-1 font-bold text-gray-700 hover:bg-gray-200"
+              >
+                ✕
+              </button>
+            </div>
+            <p className="mt-1 text-gray-600">
+              {rejectTarget.applicantName}-এর দরখাস্ত। বাতিলের কারণ আবেদনকারী
+              তালিকা ও নোটিফিকেশনে দেখতে পাবেন।
+            </p>
+            <label className="mt-4 block font-bold text-gray-800">
+              বাতিলের কারণ <span className="text-red-600">*</span>
+            </label>
+            <select
+              value={
+                REJECTION_REASONS.includes(rejectReason)
+                  ? rejectReason
+                  : rejectReason
+                    ? OTHER_REASON
+                    : ""
+              }
+              onChange={(e) => {
+                const choice = e.target.value;
+                setRejectReason(
+                  choice === OTHER_REASON
+                    ? REJECTION_REASONS.includes(rejectReason)
+                      ? ""
+                      : rejectReason
+                    : choice
+                );
+              }}
+              className={inputCls}
+            >
+              <option value="">কারণ বেছে নিন</option>
+              {REJECTION_REASONS.map((reason) => (
+                <option key={reason} value={reason}>
+                  {reason}
+                </option>
+              ))}
+              <option value={OTHER_REASON}>{OTHER_REASON} (নিজে লিখুন)</option>
+            </select>
+            <textarea
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              rows={3}
+              placeholder="অথবা নিজের মতো করে বাতিলের কারণ লিখুন"
+              className={`${inputCls} mt-2`}
+            />
+            <div className="mt-5 flex gap-2">
+              <button
+                type="button"
+                disabled={busyId === rejectTarget._id || !rejectReason.trim()}
+                onClick={() =>
+                  act(rejectTarget, "reject", {
+                    rejectionReason: rejectReason.trim(),
+                  })
+                }
+                className="flex-1 rounded-xl bg-red-600 px-5 py-3 font-extrabold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                বাতিল করুন
+              </button>
+              <button
+                type="button"
+                onClick={() => setRejectTarget(null)}
+                className="rounded-xl bg-white px-5 py-3 font-bold text-gray-700 ring-1 ring-gray-300 hover:bg-gray-50"
+              >
+                ফিরে যান
+              </button>
+            </div>
+            {!rejectReason.trim() && (
+              <p className="mt-2 text-sm font-semibold text-red-700">
+                বাতিলের কারণ বেছে নিন অথবা লিখুন।
+              </p>
+            )}
+          </div>
+        </div>
       )}
     </main>
   );

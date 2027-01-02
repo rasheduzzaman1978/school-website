@@ -313,10 +313,15 @@ export async function POST(request) {
   // নোটিফিকেশন: Admin (সিদ্ধান্তের জন্য) ও বিকল্প শিক্ষক (সম্মতির জন্য)
   await createNotification({
     type: "leave",
-    title: "নতুন ছুটির দরখাস্ত জমা হয়েছে",
+    title:
+      doc.type === "student"
+        ? "নতুন ছুটির দরখাস্ত জমা হয়েছে"
+        : "ছুটির দরখাস্তে আপনার সম্মতি প্রয়োজন",
     body: `${doc.applicantName} — ${doc.days} দিনের ছুটির আবেদন`,
     href: "/leave",
-    roles: doc.type === "head" ? [] : ["admin"],
+    // কর্মচারীদের ক্ষেত্রে এটি শুধু সম্মতির অনুরোধ — Admin পাবেন
+    // চূড়ান্ত জমার পর। শিক্ষার্থীর দরখাস্ত সরাসরি Admin-এর কাছে।
+    roles: doc.type === "student" ? ["admin"] : [],
     // সম্মতির জন্য বিকল্প শিক্ষক — তাঁর সব id রূপেই পাঠানো হয়
     userIds: doc.substituteId
       ? [doc.substituteId, sub?.id, sub ? String(sub._id) : null].filter(Boolean)
@@ -324,7 +329,9 @@ export async function POST(request) {
     actorKey: who.kind === "student" ? `student:${who.studentId}` : `user:${who.user.id}`,
   });
 
-  if (doc.type !== "head") {
+  // ইমেইলও শুধু চূড়ান্ত জমায় — কর্মচারীদের ক্ষেত্রে সম্মতির পর
+  // final_submit-এ Admin নোটিফিকেশন পাবেন; শিক্ষার্থীরটা সরাসরি।
+  if (doc.type === "student") {
     await notifyAdmin(`নতুন ছুটির দরখাস্ত — ${doc.applicantName}`, [
       `আবেদনকারী: ${doc.applicantName}`,
       `কারণ: ${doc.reason}`,
@@ -334,7 +341,10 @@ export async function POST(request) {
 
   return NextResponse.json({
     success: true,
-    message: "দরখাস্ত জমা হয়েছে।",
+    message:
+      doc.type === "student"
+        ? "দরখাস্ত জমা হয়েছে।"
+        : "সম্মতির অনুরোধ পাঠানো হয়েছে। সম্মতি পাওয়ার পর জমা দিতে পারবেন।",
     application: saved,
   });
 }

@@ -252,6 +252,10 @@ export default function CertificateGenerator({ type }) {
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [query, setQuery] = useState("");
+  const [filterClass, setFilterClass] = useState("");
+  const [filterSection, setFilterSection] = useState("");
+  const [filterRoll, setFilterRoll] = useState("");
+  const [filterYear, setFilterYear] = useState("");
   const [gradeNote, setGradeNote] = useState("");
   const [teacherSignatures, setTeacherSignatures] = useState([]);
   const [classTeacherSignature, setClassTeacherSignature] = useState(null);
@@ -263,6 +267,8 @@ export default function CertificateGenerator({ type }) {
     fatherName: "",
     motherName: "",
     village: "",
+    upazila: "উল্লাপাড়া",
+    district: "সিরাজগঞ্জ",
     dateOfBirth: "",
     currentClass: "পঞ্চম",
     currentSection: "ক",
@@ -334,20 +340,30 @@ export default function CertificateGenerator({ type }) {
 
   const results = useMemo(() => {
     const q = query.trim();
-    if (!q) return [];
+    const rollNorm = normalizeDigits(filterRoll).trim();
+    if (!q && !filterClass && !filterSection && !rollNorm && !filterYear)
+      return [];
     const qId = canonicalStudentId(q);
     const qNorm = normalizeDigits(q).replace(/[-\s]/g, "");
     return students
       .filter((s) => {
         const idNorm = String(s.studentId || "").replace(/[-\s]/g, "");
-        return (
+        const matchesQuery =
+          !q ||
           canonicalStudentId(s.studentId) === qId ||
           (qNorm && idNorm.includes(qNorm)) ||
-          String(s.name || "").includes(q)
+          String(s.name || "").includes(q);
+        return (
+          matchesQuery &&
+          (!filterClass || classLabel(s.currentClass) === filterClass) &&
+          (!filterSection || s.currentSection === filterSection) &&
+          (!rollNorm || normalizeDigits(s.currentRoll) === rollNorm) &&
+          (!filterYear ||
+            String(s.academicYear || "") === String(filterYear))
         );
       })
-      .slice(0, 10);
-  }, [query, students]);
+      .slice(0, 20);
+  }, [query, students, filterClass, filterSection, filterRoll, filterYear]);
 
   const selectStudent = (s) => {
     gradeTouchedRef.current = false;
@@ -358,6 +374,8 @@ export default function CertificateGenerator({ type }) {
       fatherName: s.fatherName || "",
       motherName: s.motherName || "",
       village: s.village || "",
+      upazila: s.upazila || "উল্লাপাড়া",
+      district: s.district || "সিরাজগঞ্জ",
       dateOfBirth: toIsoDate(s.dateOfBirth),
       currentClass: classLabel(s.currentClass) || "পঞ্চম",
       currentSection: s.currentSection || "প্রযোজ্য নয়",
@@ -487,6 +505,22 @@ export default function CertificateGenerator({ type }) {
 
   const schoolName = schoolSettings.name || SCHOOL;
   const schoolIsDefault = isDefaultSchoolSettings(schoolSettings);
+  // উদ্দেশ্য/মন্তব্য যোগ হলে লেখা ছোট হয়ে এক পেজেই থাকবে
+  const extraLen = (extra.purpose || "").length + (extra.remarks || "").length;
+  const compact = extraLen > 420 ? 3 : extraLen > 200 ? 2 : extraLen > 0 ? 1 : 0;
+  const bodyCls = isLandscape
+    ? [
+        "space-y-4 text-[19px] leading-9 print:text-[18px] print:leading-8",
+        "space-y-3 text-[17px] leading-8 print:text-[16px] print:leading-7",
+        "space-y-2 text-[15.5px] leading-7 print:text-[14.5px] print:leading-6",
+        "space-y-1.5 text-[14px] leading-6 print:text-[13px] print:leading-5",
+      ][compact]
+    : [
+        "space-y-4 text-[16.5px] leading-8",
+        "space-y-3 text-[15.5px] leading-7",
+        "space-y-2 text-[14.5px] leading-6",
+        "space-y-1.5 text-[13.5px] leading-5",
+      ][compact];
 
   let body = null;
   if (type === "testimonial") {
@@ -512,8 +546,10 @@ export default function CertificateGenerator({ type }) {
     body = (
       <>
         <p>
-          এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, <b>{name}</b>, রোল নং: {roll}, পিতা:{" "}
-          <b>{father}</b>, মাতা: <b>{mother}</b>, {schoolName}য়ের {classPhrase(cls)}{" "}
+          এই মর্মে প্রত্যয়ন করা যাচ্ছে যে, <b>{name}</b>, রোল নং: {roll},
+          শাখা: {section}, পিতা: <b>{father}</b>, মাতা: <b>{mother}</b>,
+          গ্রাম: {village}, উপজেলা: {form.upazila || "………………"}, জেলা:{" "}
+          {form.district || "………………"} — {schoolName}য়ের {classPhrase(cls)}{" "}
           শ্রেণির {year} শিক্ষাবর্ষের একজন নিয়মিত শিক্ষার্থী ছিল।
         </p>
         <p>
@@ -606,7 +642,7 @@ export default function CertificateGenerator({ type }) {
         {title}
       </h1>
       <p className="mb-6 text-slate-600 dark:text-slate-300">
-        আইডি বা নাম দিয়ে শিক্ষার্থী খুঁজুন, তথ্য যাচাই করে প্রিন্ট করুন।
+        আইডি, নাম, শ্রেণি, শাখা, রোল বা শিক্ষাবর্ষ দিয়ে শিক্ষার্থী খুঁজুন, তথ্য যাচাই করে প্রিন্ট করুন।
         শিক্ষার্থী না পাওয়া গেলে হাতে লিখেও তথ্য বসানো যাবে।
       </p>
 
@@ -614,13 +650,49 @@ export default function CertificateGenerator({ type }) {
         {/* ফর্ম */}
         <div className="space-y-5 print:hidden">
           <div className="relative">
-            <label className={labelCls}>শিক্ষার্থী খুঁজুন (আইডি / নাম)</label>
+            <label className={labelCls}>শিক্ষার্থী খুঁজুন (আইডি / নাম / শ্রেণি / শাখা / রোল / শিক্ষাবর্ষ)</label>
             <input
               className={inputCls}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="যেমন: ২০২২০০০১ বা ২২১ বা নামের অংশ"
             />
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div>
+                <label className={labelCls}>শ্রেণি</label>
+                <select className={inputCls} value={filterClass} onChange={(e) => setFilterClass(e.target.value)}>
+                  <option value="">সব শ্রেণি</option>
+                  {CLASS_OPTIONS.map((c) => (
+                    <option key={c.value} value={c.value}>{c.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>শাখা</label>
+                <select className={inputCls} value={filterSection} onChange={(e) => setFilterSection(e.target.value)}>
+                  <option value="">সব শাখা</option>
+                  {SECTIONS.map((sec) => (
+                    <option key={sec} value={sec}>{sec}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={labelCls}>রোল</label>
+                <input className={inputCls} inputMode="numeric" value={filterRoll} onChange={(e) => setFilterRoll(sanitizeDigits(e.target.value))} placeholder="যেমন: ১" />
+              </div>
+              <div>
+                <label className={labelCls}>শিক্ষাবর্ষ</label>
+                <select className={inputCls} value={filterYear} onChange={(e) => setFilterYear(e.target.value)}>
+                  <option value="">সব শিক্ষাবর্ষ</option>
+                  {[2026, 2027, 2028, 2029, 2030].map((y) => (
+                    <option key={y} value={y}>{toBengaliDigits(y)}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            {(filterClass || filterSection || filterRoll || filterYear) && results.length === 0 && !loading && (
+              <p className="mt-2 text-sm text-slate-500">এই শর্তে কোনো শিক্ষার্থী পাওয়া যায়নি।</p>
+            )}
             {loading && (
               <p className="mt-1 flex items-center gap-2 text-xs text-slate-500">
                 <Spinner className="h-3.5 w-3.5" /> তালিকা আনা হচ্ছে…
@@ -639,7 +711,8 @@ export default function CertificateGenerator({ type }) {
                   >
                     <b>{s.name}</b> — {classDisplayLabel(s.currentClass)},
                     শাখা {s.currentSection === "প্রযোজ্য নয়" ? "—" : s.currentSection}, রোল{" "}
-                    {toBengaliDigits(s.currentRoll)} (
+                    {toBengaliDigits(s.currentRoll)}, শিক্ষাবর্ষ{" "}
+                    {toBengaliDigits(s.academicYear || "")} (
                     {formatStudentId(s.studentId)})
                   </button>
                 ))}
@@ -772,7 +845,7 @@ export default function CertificateGenerator({ type }) {
                 onChange={set("academicYear")}
               />
             </div>
-            {type === "transfer" && (
+            {(type === "transfer" || type === "certificate") && (
               <>
                 <div>
                   <label className={labelCls}>গ্রাম</label>
@@ -780,8 +853,21 @@ export default function CertificateGenerator({ type }) {
                     className={inputCls}
                     value={form.village}
                     onChange={set("village")}
+                    placeholder="তথ্যে থাকলে নিজে বসবে"
                   />
                 </div>
+                <div>
+                  <label className={labelCls}>উপজেলা</label>
+                  <input className={inputCls} value={form.upazila} onChange={set("upazila")} />
+                </div>
+                <div>
+                  <label className={labelCls}>জেলা</label>
+                  <input className={inputCls} value={form.district} onChange={set("district")} />
+                </div>
+              </>
+            )}
+            {type === "transfer" && (
+              <>
                 <div>
                   <label className={labelCls}>ধর্ম</label>
                   <input
@@ -1002,7 +1088,7 @@ export default function CertificateGenerator({ type }) {
         <div>
           <div ref={certRef} className={`certificate-print relative overflow-hidden border-[3px] border-green-900 bg-white p-2 text-slate-900 shadow-lg ${isLandscape ? "print:h-[209mm]" : ""}`}>
             <div
-              className={`relative flex flex-col overflow-hidden rounded-[20px] border-2 border-amber-500/90 print:h-full print:min-h-0 ${isLandscape ? "aspect-[297/210] px-12 py-6 print:aspect-auto print:px-[10mm] print:py-[6mm]" : "min-h-[760px] px-7 py-6"}`}
+              className={`relative flex h-full flex-col overflow-hidden rounded-[20px] border-2 border-amber-500/90 print:h-full print:min-h-0 ${isLandscape ? "aspect-[297/210] px-12 py-6 print:aspect-auto print:px-[10mm] print:py-[6mm]" : "min-h-[760px] px-7 py-6"}`}
               style={{
                 outline: "1px solid rgba(22,101,52,0.55)",
                 outlineOffset: "3px",
@@ -1038,11 +1124,11 @@ export default function CertificateGenerator({ type }) {
                 <CertTitle title={title} landscape={isLandscape} />
               </div>
 
-              <div className={`text-justify ${isLandscape ? "space-y-3 text-[17px] leading-8 print:text-[16px] print:leading-7" : "space-y-4 text-[16.5px] leading-8"}`}>
+              <div className={`text-justify ${bodyCls}`}>
                 {body}
               </div>
 
-              <div className={`mt-auto flex items-end justify-between [break-inside:avoid] ${isLandscape ? "pb-4 pt-6 print:pb-[4mm] print:pt-[8mm]" : "pb-40 pt-10 print:pb-[46mm]"}`}>
+              <div className={`mt-auto flex items-end justify-between [break-inside:avoid] ${isLandscape ? (compact ? "pb-2 pt-4 print:pb-[3mm] print:pt-[5mm]" : "pb-6 pt-8 print:pb-[6mm] print:pt-[10mm]") : compact ? "pb-16 pt-6 print:pb-[18mm]" : "pb-40 pt-10 print:pb-[46mm]"}`}>
                 <div className="text-center">
                   <div className="mb-1 flex h-12 w-48 items-end justify-center border-b border-slate-600">
                     {classTeacherSignature && (

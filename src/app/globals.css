@@ -81,3 +81,21 @@ body {
     display: none !important;
   }
 }
+
+/* অপঠিত নোটিফিকেশন থাকলে ঘণ্টা দোল খাবে */
+@keyframes bell-swing {
+  0%, 100% { transform: rotate(0deg); }
+  10% { transform: rotate(16deg); }
+  25% { transform: rotate(-13deg); }
+  40% { transform: rotate(10deg); }
+  55% { transform: rotate(-7deg); }
+  70% { transform: rotate(4deg); }
+  85% { transform: rotate(-2deg); }
+}
+.bell-swinging {
+  transform-origin: 50% 0%;
+  animation: bell-swing 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bell-swinging { animation: none; }
+}

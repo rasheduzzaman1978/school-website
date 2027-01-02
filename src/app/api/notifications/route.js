@@ -21,7 +21,7 @@ export async function GET(request) {
   if (!viewer) return unauthorized();
   await syncNoticeNotifications();
   const col = await notificationsCollection();
-  const filter = audienceFilter(viewer);
+  const filter = { ...audienceFilter(viewer), dismissedBy: { $ne: viewer.key } };
   const docs = await col
     .find(filter)
     .sort({ createdAt: -1 })
@@ -52,7 +52,7 @@ export async function POST(request) {
   if (!viewer) return unauthorized();
   const body = await request.json().catch(() => ({}));
   const col = await notificationsCollection();
-  const filter = audienceFilter(viewer);
+  const filter = { ...audienceFilter(viewer), dismissedBy: { $ne: viewer.key } };
   if (body.action === "read-all") {
     await col.updateMany(
       { ...filter, readBy: { $ne: viewer.key } },
@@ -66,9 +66,11 @@ export async function POST(request) {
       { status: 400 }
     );
   }
+  // কেটে দেওয়া (dismiss): শুধু নিজের তালিকা থেকে যাবে, অন্যেরটা থাকবে
+  const field = body.action === "dismiss" ? "dismissedBy" : "readBy";
   await col.updateOne(
     { _id: new ObjectId(String(body.id)), ...filter },
-    { $addToSet: { readBy: viewer.key } }
+    { $addToSet: { [field]: viewer.key } }
   );
   const unreadCount = await col.countDocuments({
     ...filter,

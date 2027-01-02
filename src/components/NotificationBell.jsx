@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FaBell } from "react-icons/fa";
+import { FaBell, FaTimes } from "react-icons/fa";
 import { toBengaliDigits } from "@/lib/studentId";
 import { formatAuditDateTime } from "@/lib/audit";
 
@@ -72,6 +72,18 @@ export default function NotificationBell() {
     router.push(item.href || "/");
   };
 
+  // কেটে দেওয়া: নিজের তালিকা থেকে সরিয়ে দেওয়া
+  const dismissItem = (e, item) => {
+    e.stopPropagation();
+    setItems((prev) => prev.filter((n) => n.id !== item.id));
+    if (!item.read) setUnread((u) => Math.max(0, u - 1));
+    fetch("/api/notifications", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: item.id, action: "dismiss" }),
+    }).catch(() => {});
+  };
+
   const markAllRead = async () => {
     setItems((prev) => prev.map((n) => ({ ...n, read: true })));
     setUnread(0);
@@ -99,7 +111,7 @@ export default function NotificationBell() {
         }}
         className="relative flex h-10 w-10 items-center justify-center rounded-full text-emerald-800 transition hover:bg-emerald-50 dark:text-emerald-200 dark:hover:bg-emerald-900/40"
       >
-        <FaBell size={19} />
+        <FaBell size={19} className={unread > 0 ? "bell-swinging" : ""} />
         {unread > 0 && (
           <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold leading-none text-white">
             {toBengaliDigits(unread > 99 ? "৯৯+" : unread)}
@@ -135,13 +147,25 @@ export default function NotificationBell() {
               </p>
             ) : (
               items.map((item) => (
-                <button
+                <div
                   key={item.id}
-                  type="button"
-                  onClick={() => openItem(item)}
-                  className={`flex w-full items-start gap-3 border-b border-slate-50 px-4 py-3 text-left transition hover:bg-emerald-50/70 dark:border-slate-800 dark:hover:bg-emerald-900/30 ${
+                  className={`relative border-b border-slate-50 dark:border-slate-800 ${
                     item.read ? "opacity-70" : "bg-emerald-50/50 dark:bg-emerald-900/20"
                   }`}
+                >
+                <button
+                  type="button"
+                  aria-label="নোটিফিকেশন কেটে দিন"
+                  title="কেটে দিন"
+                  onClick={(e) => dismissItem(e, item)}
+                  className="absolute right-2 top-2 z-10 flex h-6 w-6 items-center justify-center rounded-full text-slate-400 transition hover:bg-red-100 hover:text-red-600 dark:hover:bg-red-900/40"
+                >
+                  <FaTimes size={11} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openItem(item)}
+                  className="flex w-full items-start gap-3 px-4 py-3 pr-9 text-left transition hover:bg-emerald-50/70 dark:hover:bg-emerald-900/30"
                 >
                   <span className="mt-0.5 text-lg leading-none">
                     {ICONS[item.type] || "🔔"}
@@ -163,6 +187,7 @@ export default function NotificationBell() {
                     </span>
                   </span>
                 </button>
+                </div>
               ))
             )}
           </div>

@@ -18,6 +18,7 @@ export const notices = [
   },
   {
     id: 101,
+    archived: true, // ফলাফল প্রকাশ ও বই বিতরণ হয়ে গেছে — আর্কাইভে রাখা হলো
     title: "তৃতীয় প্রান্তিক (বার্ষিক) মূল্যায়ন ২০২৬ এর ফলাফল প্রকাশ ও নতুন পাঠ্যবই বিতরণ",
     category: "পরীক্ষা",
     date: "2026-12-22",
@@ -154,6 +155,10 @@ export const notices = [
     attachments: [],
   },
 ];
+
+// আর্কাইভ করা নোটিশ সাধারণ তালিকা/হোম/নোটিফিকেশনে আসবে না; Admin আর্কাইভে দেখতে পারবেন
+export const activeNotices = notices.filter((n) => !n.archived);
+export const archivedNotices = notices.filter((n) => n.archived);
 
 export const noticeCategories = [
   "সকল",

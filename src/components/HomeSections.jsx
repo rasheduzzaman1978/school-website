@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { notices } from "@/lib/notices";
+import { activeNotices } from "@/lib/notices";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -127,7 +127,7 @@ const services = [
 ];
 
 /* ---------- সর্বশেষ নোটিশ (নোটিশ পেজের ডাটা থেকে সর্বশেষ ৩টি) ---------- */
-const latestNotices = notices.slice(0, 3).map((n) => ({
+const latestNotices = activeNotices.slice(0, 3).map((n) => ({
   title: n.title,
   category: n.category,
   date: new Date(n.publishDate).toLocaleDateString("bn-BD", { year: "numeric", month: "long", day: "numeric" }),

@@ -32,6 +32,20 @@ const STATUS_STYLES = {
 const inputCls =
   "w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-gray-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-200";
 
+// ছুটির সাধারণ কারণ — ড্রপডাউন থেকে বেছে নেওয়া যায়, আবার নিচের ঘরে
+// নিজের মতো করে লিখে বদলেও দেওয়া যায়। দরখাস্তে “… কারণে” আকারে বসে।
+const LEAVE_REASONS = [
+  "অসুস্থতার",
+  "পারিবারিক কাজের",
+  "জরুরি ব্যক্তিগত কাজের",
+  "চিকিৎসার",
+  "আত্মীয়ের অসুস্থতার",
+  "আত্মীয়ের মৃত্যুর",
+  "ধর্মীয়/সামাজিক অনুষ্ঠানের",
+  "সরকারি কাজ/প্রশিক্ষণের",
+];
+const OTHER_REASON = "অন্যান্য";
+
 export default function LeavePage() {
   const [loading, setLoading] = useState(true);
   const [role, setRole] = useState(null);
@@ -121,7 +135,8 @@ export default function LeavePage() {
     isStaff && days && (me?.usedDays ?? 0) + days > CASUAL_LEAVE_TOTAL;
 
   const submit = async () => {
-    if (!form.reason.trim()) return toast.error("ছুটির কারণ লিখুন।");
+    if (!form.reason.trim())
+      return toast.error("ছুটির কারণ বেছে নিন অথবা লিখুন।");
     if (!days)
       return toast.error("সঠিক তারিখ দিন (শেষ তারিখ শুরুর আগে হতে পারবে না)।");
     if (isStaff && !form.substituteId)
@@ -462,19 +477,46 @@ export default function LeavePage() {
             <label className="mt-4 block font-bold text-gray-800">
               ছুটির কারণ <span className="text-red-600">*</span>
             </label>
+            <select
+              value={
+                LEAVE_REASONS.includes(form.reason)
+                  ? form.reason
+                  : form.reason
+                    ? OTHER_REASON
+                    : ""
+              }
+              onChange={(e) => {
+                const choice = e.target.value;
+                setForm({
+                  ...form,
+                  reason:
+                    choice === OTHER_REASON
+                      ? LEAVE_REASONS.includes(form.reason)
+                        ? ""
+                        : form.reason
+                      : choice,
+                });
+              }}
+              className={inputCls}
+            >
+              <option value="">কারণ বেছে নিন</option>
+              {LEAVE_REASONS.map((reason) => (
+                <option key={reason} value={reason}>
+                  {reason}
+                </option>
+              ))}
+              <option value={OTHER_REASON}>{OTHER_REASON} (নিজে লিখুন)</option>
+            </select>
             <textarea
               value={form.reason}
               onChange={(e) => setForm({ ...form, reason: e.target.value })}
-              rows={3}
-              placeholder={
-                role === "student"
-                  ? "যেমন: অসুস্থতাজনিত / পারিবারিক"
-                  : "যেমন: পারিবারিক/ব্যক্তিগত / অসুস্থতাজনিত"
-              }
-              className={inputCls}
+              rows={2}
+              placeholder="অথবা নিজের মতো করে কারণ লিখুন"
+              className={`${inputCls} mt-2`}
             />
             <p className="mt-1 text-sm text-gray-500">
-              সংক্ষেপে লিখুন; দরখাস্তে “… কারণে” আকারে বসবে।
+              তালিকা থেকে বেছে নিন, অথবা নিজে লিখুন; বেছে নেওয়ার পরও লেখা
+              বদলানো যাবে। দরখাস্তে “… কারণে” আকারে বসবে।
             </p>
 
             <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">

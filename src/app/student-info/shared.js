@@ -22,6 +22,7 @@ export const STATUSES = [
   { value: "repeat", label: "পুনরাবৃত্তি" },
   { value: "completed", label: "পঞ্চম শ্রেণি সমাপ্ত" },
   { value: "left", label: "অন্যত্র চলে গেছে" },
+  { value: "inactive", label: "নিষ্ক্রিয়" },
 ];
 const STATUS_ALIASES = {
   active: "active", "অধ্যয়নরত": "active",
@@ -31,6 +32,7 @@ const STATUS_ALIASES = {
   "পঞ্চম শ্রেণি সমাপ্ত": "completed", "উত্তীর্ণ": "completed",
   left: "left", "অন্যত্র চলে গেছে": "left", "চলে গেছে": "left",
   "বিদ্যালয় ত্যাগ": "left",
+  inactive: "inactive", "নিষ্ক্রিয়": "inactive", "নিষ্ক্রিয়": "inactive",
 };
 export const normalizeStatus = (value) =>
   STATUS_ALIASES[String(value || "active").trim()] || "active";

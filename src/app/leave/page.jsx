@@ -20,6 +20,7 @@ import {
   formatTimestampBn,
   leaveDays,
   leaveTypeForRole,
+  normalizeLeaveApplication,
   todayIsoDhaka,
 } from "@/lib/leave";
 
@@ -98,7 +99,7 @@ export default function LeavePage() {
       setRole(data.role);
       setMe(data.me);
       setTeachers(data.teachers || []);
-      setApplications(data.applications || []);
+      setApplications((data.applications || []).map(normalizeLeaveApplication));
     } catch {
       toast.error("তথ্য আনা যাচ্ছে না। একটু পরে আবার চেষ্টা করুন।");
     } finally {
@@ -178,7 +179,7 @@ export default function LeavePage() {
       );
       setForm({ reason: "", fromDate: "", toDate: "", substituteId: "", guardianName: "" });
       await load();
-      setSelected(data.application);
+      setSelected(normalizeLeaveApplication(data.application));
       setTab("list");
     } catch (e) {
       toast.error(e.message);
@@ -208,7 +209,7 @@ export default function LeavePage() {
         setRejectReason("");
       }
       if (action === "delete") setSelected(null);
-      else if (selected?._id === app._id) setSelected(data.application);
+      else if (selected?._id === app._id) setSelected(normalizeLeaveApplication(data.application));
       await load();
     } catch (e) {
       toast.error(e.message);
@@ -330,6 +331,8 @@ export default function LeavePage() {
       )}
       <p className="mt-1 text-sm text-gray-500">
         জমা: {formatTimestampBn(app.createdAt)}
+        {app.submittedAt &&
+          ` · চূড়ান্ত জমা: ${formatTimestampBn(app.submittedAt)}`}
         {app.decidedAt &&
           ` · সিদ্ধান্ত: ${formatTimestampBn(app.decidedAt)}`}
       </p>

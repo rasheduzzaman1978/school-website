@@ -4,6 +4,10 @@ import { getSessionUser } from "@/lib/session-role";
 import { resolveRole } from "@/lib/roles";
 import { verifyStudentToken, STUDENT_COOKIE } from "@/lib/student-pin-token";
 import { createNotification } from "@/lib/notifications";
+import {
+  deriveLeaveStatus,
+  normalizeLeaveApplication,
+} from "@/lib/leave";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +44,9 @@ export async function PATCH(request, { params }) {
   if (!doc) return fail("দরখাস্ত পাওয়া যায়নি।", 404);
   const body = await request.json().catch(() => ({}));
   const action = body.action;
+  // সংরক্ষিত status পুরনো/অমিল হলেও consentAt/submittedAt থেকে আসল
+  // অবস্থা বের করা হয় — আটকে যাওয়া রেকর্ডও জমা দেওয়া যাবে।
+  const docStatus = deriveLeaveStatus(doc);
   const now = new Date();
   let updates = null;
 
@@ -54,7 +61,7 @@ export async function PATCH(request, { params }) {
     const myIds = [who.user.id, meDoc?.id, meDoc ? String(meDoc._id) : null].filter(Boolean).map(String);
     if (!myIds.includes(String(doc.substituteId)))
       return fail("এই দরখাস্তে আপনার নাম দেওয়া হয়নি।", 403);
-    if (doc.status !== "pending_consent")
+    if (docStatus !== "pending_consent")
       return fail("এই দরখাস্তে সম্মতি দেওয়ার অবস্থা নেই।", 400);
     const or = [{ id: who.user.id }, { _id: who.user.id }];
     if (ObjectId.isValid(who.user.id))
@@ -87,12 +94,12 @@ export async function PATCH(request, { params }) {
       if (!myIds.includes(String(doc.applicantId)))
         return fail("এই দরখাস্ত জমা দেওয়ার অনুমতি আপনার নেই।", 403);
     }
-    if (doc.status === "pending_consent" || !doc.consentAt)
+    if (docStatus === "pending_consent" || !doc.consentAt)
       return fail(
         "বিকল্প/পরিচালনাকারী শিক্ষকের সম্মতি ছাড়া জমা দেওয়া যাবে না। সম্মতি পাওয়ার পর জমা দিন।",
         400
       );
-    if (doc.status !== "consent_given")
+    if (docStatus !== "consent_given")
       return fail("এই দরখাস্ত আগেই জমা দেওয়া হয়েছে।", 400);
     updates = {
       // প্রধান শিক্ষকেরটা অফিসে জমা; বাকিদেরটা Admin-এর অনুমোদনের অপেক্ষায়
@@ -106,10 +113,10 @@ export async function PATCH(request, { params }) {
     // অনুমোদন করা যাবে না (বাতিল করা যাবে)। শিক্ষার্থীর সম্মতি লাগে না।
     if (
       action === "approve" &&
-      ["pending_consent", "consent_given"].includes(doc.status)
+      ["pending_consent", "consent_given"].includes(docStatus)
     )
       return fail(
-        doc.status === "pending_consent"
+        docStatus === "pending_consent"
           ? "বিকল্প/পরিচালনাকারী শিক্ষকের সম্মতির অপেক্ষায় আছে। সম্মতি ও চূড়ান্ত জমার পর অনুমোদন করা যাবে।"
           : "সম্মতি পাওয়া গেছে, কিন্তু আবেদনকারী এখনো চূড়ান্ত জমা দেননি। জমার পর অনুমোদন করা যাবে।",
         400
@@ -118,7 +125,7 @@ export async function PATCH(request, { params }) {
       doc.type === "head"
         ? ["submitted", "pending_consent", "approved", "rejected"]
         : ["pending_approval", "pending_consent"];
-    if (!allowed.includes(doc.status))
+    if (!allowed.includes(docStatus))
       return fail("এই দরখাস্তের সিদ্ধান্ত আগেই হয়েছে।", 400);
     // বাতিলে কারণ বাধ্যতামূলক — আবেদনকারী তালিকা ও নোটিফিকেশনে দেখবেন
     const rejectionReason = String(body.rejectionReason || "")
@@ -194,7 +201,11 @@ export async function PATCH(request, { params }) {
           : action === "approve"
             ? "দরখাস্ত অনুমোদিত হয়েছে।"
             : `দরখাস্ত বাতিল করা হয়েছে। বাতিলের কারণ: ${updates.rejectionReason}`,
-    application: { ...doc, ...updates, _id: String(doc._id) },
+    application: normalizeLeaveApplication({
+      ...doc,
+      ...updates,
+      _id: String(doc._id),
+    }),
   });
 }
 

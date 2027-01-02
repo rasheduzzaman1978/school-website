@@ -120,7 +120,10 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-12 z-50 w-[min(92vw,360px)] overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-xl dark:border-emerald-900 dark:bg-slate-900 print:hidden">
+        // ছোট স্ক্রিনে ঘণ্টা পর্দার ডান প্রান্তে থাকে না (পাশে ছবি ও মেনু বাটন),
+        // তাই তালিকা পর্দার দুই পাশে মার্জিন রেখে বসে—বামে কেটে যাবে না।
+        // বড় স্ক্রিনে আগের মতোই ঘণ্টার নিচে ডানদিকে খোলে।
+        <div className="fixed inset-x-3 top-[4.25rem] z-50 w-auto overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-xl dark:border-emerald-900 dark:bg-slate-900 print:hidden sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-[360px]">
           <div className="flex items-center justify-between border-b border-emerald-50 px-4 py-3 dark:border-emerald-900/60">
             <p className="font-bold text-emerald-900 dark:text-emerald-100">
               নোটিফিকেশন

@@ -7,7 +7,6 @@ import { authClient } from "@/lib/auth-client";
 import { isAdmin } from "@/lib/roles";
 import { PageLoader, Spinner } from "@/components/Loader";
 import { toastInfo, toastError, toastSuccess } from "@/lib/toast";
-import DpeWatermark from "@/components/DpeWatermark";
 import DateInput from "@/components/DateInput";
 import { sanitizeDigits } from "@/lib/marks";
 import { DEFAULT_ACADEMIC_YEAR } from "@/lib/academic-year-default";
@@ -1199,8 +1198,7 @@ export default function CertificateGenerator({ type }) {
               }}
             >
             <CertificateFrameOrnaments />
-            <DpeWatermark />
-            <div className="relative z-10 flex flex-1 flex-col">
+                        <div className="relative z-10 flex flex-1 flex-col">
               {type === "transfer" ? (
                 <TransferHeader title={title} settings={schoolSettings} />
               ) : (
@@ -1222,7 +1220,7 @@ export default function CertificateGenerator({ type }) {
                 <p>তারিখ: {extra.date} খ্রিষ্টাব্দ</p>
               </div>
 
-              <div className={isLandscape ? "mb-4 mt-1 print:mb-1 print:mt-0" : "mb-6 mt-2"}>
+              <div className={type === "testimonial" ? "mb-[115px] mt-1 print:mb-[30.5mm] print:mt-0" : isLandscape ? "mb-4 mt-1 print:mb-1 print:mt-0" : "mb-6 mt-2"}>
                 <CertTitle title={title} landscape={isLandscape} />
               </div>
 

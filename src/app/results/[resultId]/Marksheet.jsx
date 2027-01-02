@@ -9,7 +9,6 @@ import {
   normalizeStudentId,
 } from "@/lib/studentId";
 import { classDisplayLabel } from "@/lib/classes";
-import DpeWatermark from "@/components/DpeWatermark";
 import { SCHOOL_BANNER } from "@/lib/schoolBanner";
 import { downloadElementAsPdf } from "@/lib/downloadPdf";
 import { toastSuccess, toastError } from "@/lib/toast";
@@ -282,8 +281,7 @@ export default function Marksheet({
         ref={printRef}
         className="relative overflow-x-auto print:overflow-hidden rounded-2xl border border-slate-300 bg-white p-6 text-slate-900 shadow-sm dark:border-slate-700 dark:bg-[#04122d] dark:text-white sm:p-10 print:rounded-none print:border-0 print:bg-white print:px-[10mm] print:pb-[4mm] print:pt-[4mm] print:text-black print:shadow-none"
       >
-        <DpeWatermark />
-        <div className="relative z-10 min-w-[640px] print:flex print:h-[282mm] print:min-w-0 print:flex-col print:overflow-hidden">
+                <div className="relative z-10 min-w-[640px] print:flex print:h-[282mm] print:min-w-0 print:flex-col print:overflow-hidden">
         {/* হেডার */}
         <div className="flex items-start gap-4">
           <div className="min-w-0 flex-1">

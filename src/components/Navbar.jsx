@@ -20,6 +20,7 @@ import {
 
 import { Avatar, Button } from "@heroui/react";
 import { authClient } from "@/lib/auth-client";
+import { performLogout } from "@/lib/logout";
 import { permissionMessage, resolveRole, ROLE_LABELS, GENERAL_ROLES } from "@/lib/roles";
 import { toBengaliDigits } from "@/lib/studentId";
 import { PermissionModal } from "@/components/PermissionAlert";
@@ -166,19 +167,13 @@ export default function CustomNavbar() {
     }
   };
 
-  // Logout
+  // Logout — ব্যর্থ হলেও /login-এ হার্ড redirect (src/lib/logout.js)
   const handleLogout = async () => {
-    try {
-      await authClient.signOut();
-      await fetch("/api/student-pin/logout", { method: "POST" }).catch(() => {});
-      setProfileOpen(false);
-      setStudentSession(false);
-      setStudentProfile(null);
-      setIsMenuOpen(false);
-      router.refresh();
-    } catch (error) {
-      console.error("Logout Error:", error);
-    }
+    setProfileOpen(false);
+    setStudentSession(false);
+    setStudentProfile(null);
+    setIsMenuOpen(false);
+    await performLogout();
   };
 
   const displayName = effectiveRole === "student" ? studentProfile?.name || user?.name || "শিক্ষার্থী" : user?.name || studentProfile?.name || "শিক্ষার্থী";

@@ -7,7 +7,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { authClient } from "@/lib/auth-client";
+import { performLogout } from "@/lib/logout";
 
 const IDLE_LIMIT_MS = 30 * 60 * 1000;
 const WARNING_AT_MS = 28 * 60 * 1000;
@@ -83,8 +83,7 @@ export default function AutoLogout() {
       if (e.key === LOGOUT_KEY && e.newValue && !loggingOutRef.current) {
         // অন্য ট্যাবে লগআউট হয়েছে — এই ট্যাবও লগইন পেজে যাবে
         loggingOutRef.current = true;
-        router.replace("/login?reason=idle");
-        router.refresh();
+        window.location.assign("/login?reason=logout");
       }
     };
 
@@ -106,17 +105,9 @@ export default function AutoLogout() {
     const doLogout = async () => {
       if (loggingOutRef.current) return;
       loggingOutRef.current = true;
-      try {
-        localStorage.setItem(LOGOUT_KEY, String(Date.now()));
-      } catch {}
-      try {
-        await authClient.signOut();
-      } catch {}
-      await fetch("/api/student-pin/logout", { method: "POST" }).catch(() => {});
       setWarning(false);
       setLoggedIn(false);
-      router.replace("/login?reason=idle");
-      router.refresh();
+      await performLogout({ redirectTo: "/login?reason=idle" });
     };
 
     const check = () => {

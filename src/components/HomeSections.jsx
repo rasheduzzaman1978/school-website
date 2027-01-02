@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { notices } from "@/lib/notices";
 import Link from "next/link";
 import Image from "next/image";
 import {
@@ -126,29 +127,12 @@ const services = [
 ];
 
 /* ---------- সর্বশেষ নোটিশ (নোটিশ পেজের ডাটা থেকে সর্বশেষ ৩টি) ---------- */
-const latestNotices = [
-  {
-    title: "তৃতীয় প্রান্তিক (বার্ষিক) মূল্যায়ন ২০২৬ এর ফলাফল প্রকাশ ও নতুন পাঠ্যবই বিতরণ",
-    category: "পরীক্ষা",
-    date: "২২ ডিসেম্বর ২০২৬",
-    content:
-      "আগামী ২৪ ডিসেম্বর ২০২৬, বৃহস্পতিবার, সকাল ১০:০০ ঘটিকায় তৃতীয় প্রান্তিক মূল্যায়নের ফলাফল প্রকাশ ও ২০২৭ শিক্ষাবর্ষের নতুন পাঠ্যবই বিতরণ করা হবে।",
-  },
-  {
-    title: "২০২৭ শিক্ষাবর্ষের শ্রেণি কার্যক্রম শুরু সংক্রান্ত নির্দেশনা",
-    category: "সাধারণ",
-    date: "২০ ডিসেম্বর ২০২৬",
-    content:
-      "আগামী ৩ জানুয়ারি ২০২৭ থেকে নতুন শিক্ষাবর্ষের নিয়মিত পাঠদান শুরু হবে। নির্ধারিত পোশাক ও পাঠ্যবইসহ উপস্থিত থাকার জন্য অনুরোধ করা হলো।",
-  },
-  {
-    title: "২০২৭ শিক্ষাবর্ষে ৪+, ৫+ এবং ১ম–৫ম শ্রেণিতে ভর্তি সংক্রান্ত বিজ্ঞপ্তি",
-    category: "ভর্তি",
-    date: "১৮ ডিসেম্বর ২০২৬",
-    content:
-      "২০২৭ শিক্ষাবর্ষে ৪+, ৫+ এবং ১ম থেকে ৫ম শ্রেণিতে ভর্তি কার্যক্রম চলছে। প্রয়োজনীয় কাগজপত্রসহ বিদ্যালয় অফিসে যোগাযোগ করুন।",
-  },
-];
+const latestNotices = notices.slice(0, 3).map((n) => ({
+  title: n.title,
+  category: n.category,
+  date: new Date(n.publishDate).toLocaleDateString("bn-BD", { year: "numeric", month: "long", day: "numeric" }),
+  content: n.content,
+}));
 
 const galleryThumbs = [
   "school_image/img6.jpg",

@@ -14,6 +14,26 @@ export const LEAVE_STATUS_LABELS = {
   rejected: "বাতিল",
 };
 
+// অবস্থা সবসময় consentAt/submittedAt থেকে বের করা হয়, শুধু সংরক্ষিত
+// status ঘর থেকে নয়। পুরনো/আটকে যাওয়া রেকর্ডে সম্মতির পর status
+// "pending_approval" হয়ে থাকলেও submittedAt না থাকলে সেটি আসলে
+// "সম্মতি পাওয়া গেছে — জমা বাকি": আবেদনকারী জমা দিতে পারবেন, Admin
+// তখনো অনুমোদন করতে পারবেন না। এতে আবেদনকারী ও Admin — দুই পর্দাতেই
+// একই অবস্থা দেখায়, ডেটা বদলানোর দরকার হয় না।
+export const deriveLeaveStatus = (app = {}) => {
+  if (app.status === "approved" || app.status === "rejected")
+    return app.status;
+  if (app.type === "student") return "pending_approval";
+  if (app.consentAt && !app.submittedAt) return "consent_given";
+  if (app.submittedAt)
+    return app.type === "head" ? "submitted" : "pending_approval";
+  if (!app.consentAt) return "pending_consent";
+  return app.status || "pending_consent";
+};
+
+export const normalizeLeaveApplication = (app) =>
+  app ? { ...app, status: deriveLeaveStatus(app) } : app;
+
 // আবেদনকারীর ধরন — "সব দরখাস্ত"-এর "সব ধরন" ফিল্টারের ক্রম অনুযায়ী।
 // পুরনো দরখাস্তে type head/teacher/student আছে; নতুনগুলোতে ভূমিকা
 // (applicantRole) থেকেই type বসে: admin→head, বাকি ভূমিকা হুবহু।

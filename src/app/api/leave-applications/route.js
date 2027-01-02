@@ -7,6 +7,7 @@ import {
   LEAVE_STAFF_ROLES,
   leaveDays,
   leaveTypeForRole,
+  normalizeLeaveApplication,
   todayIsoDhaka,
 } from "@/lib/leave";
 import { createNotification } from "@/lib/notifications";
@@ -100,7 +101,7 @@ async function usedDays(col, applicantId) {
     .reduce((sum, a) => sum + (Number(a.days) || 0), 0);
 }
 
-const publicApp = (a) => ({ ...a, _id: String(a._id) });
+const publicApp = (a) => normalizeLeaveApplication({ ...a, _id: String(a._id) });
 
 export async function GET(request) {
   const who = await identify(request);

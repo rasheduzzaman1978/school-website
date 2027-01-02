@@ -3,10 +3,17 @@ import { SCHOOL_BANNER } from "@/lib/schoolBanner";
 import { classDisplayLabel } from "@/lib/classes";
 import { toBengaliDigits } from "@/lib/studentId";
 import { formatDobBn } from "@/lib/bengaliDateWords";
+import { mobileAccountsText } from "@/lib/mobileAccounts";
 
 
 
 const bn = (v) => (v ? toBengaliDigits(v) : "—");
+// মোবাইল নম্বর + টিক দেওয়া অ্যাকাউন্ট: "০১৭… (নগদ, বিকাশ)"
+const mobileWithAccounts = (mobile, accounts) => {
+  if (!mobile) return "—";
+  const text = mobileAccountsText(accounts);
+  return text ? `${bn(mobile)} (${text})` : bn(mobile);
+};
 const addr = (d, p) =>
   [d[`${p}Village`] && `গ্রাম: ${d[`${p}Village`]}`,
    d[`${p}PostOffice`] && `ডাকঘর: ${d[`${p}PostOffice`]}`,
@@ -34,8 +41,8 @@ export default function AdmissionFormPrint({ data = {}, photoUrl = "", reference
     ["বর্তমান ঠিকানা", addr(d, "current")],
     ["রক্তের গ্রুপ", d.bloodGroup || "—"],
     ["পূর্বের বিদ্যালয়ের নাম (যদি থাকে)", d.previousSchool || "—"],
-    ["মায়ের মোবাইল নম্বর (নগদ/বিকাশ/রকেট)", bn(d.motherMobile)],
-    ["বাবার মোবাইল নম্বর", bn(d.fatherMobile)],
+    ["মায়ের মোবাইল নম্বর", mobileWithAccounts(d.motherMobile, d.motherMobileAccounts)],
+    ["বাবার মোবাইল নম্বর", mobileWithAccounts(d.fatherMobile, d.fatherMobileAccounts)],
   ];
   return (
     <div className="admission-print relative mx-auto w-full max-w-[210mm] bg-white px-[12mm] py-[8mm] text-[13px] leading-snug text-black">

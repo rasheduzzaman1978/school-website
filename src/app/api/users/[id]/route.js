@@ -3,7 +3,7 @@ import { requireRole } from "@/lib/session-role";
 import { normalizeMobile, isValidMobile, MOBILE_ERROR_MESSAGE } from "@/lib/mobile";
 import { resolveRole } from "@/lib/roles";
 import { validateProfileImage } from "@/lib/user-profile";
-import { normalizeStudentId } from "@/lib/studentId";
+import { normalizeStudentId, normalizePasswordDigits } from "@/lib/studentId";
 import { ObjectId } from "mongodb";
 
 export const dynamic = "force-dynamic";
@@ -193,7 +193,7 @@ export async function PATCH(request, { params }) {
     const { hashPassword } = await import("better-auth/crypto");
     await authDb.collection("account").updateOne(
       { userId: { $in: userIdVariants(target, id) }, providerId: "credential" },
-      { $set: { password: await hashPassword(String(body.password)), updatedAt: new Date() } }
+      { $set: { password: await hashPassword(normalizePasswordDigits(body.password)), updatedAt: new Date() } }
     );
     await authDb
       .collection("user")

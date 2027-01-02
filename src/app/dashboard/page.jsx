@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import { authClient } from "@/lib/auth-client";
-import { toBengaliDigits, formatStudentId } from "@/lib/studentId";
+import { toBengaliDigits, formatStudentId, normalizePasswordDigits } from "@/lib/studentId";
 import PasswordInput from "@/components/PasswordInput";
 import { useCurrentAcademicYear } from "@/lib/useCurrentAcademicYear";
 
@@ -175,13 +175,16 @@ export default function DashboardPage() {
         <form
           onSubmit={async (e) => {
             e.preventDefault();
-            if (pwForm.newPassword !== pwForm.confirmPassword) return toast.error("নতুন পাসওয়ার্ড দুইবার একই হতে হবে।");
+            if (normalizePasswordDigits(pwForm.newPassword) !== normalizePasswordDigits(pwForm.confirmPassword)) return toast.error("নতুন পাসওয়ার্ড দুইবার একই হতে হবে।");
             if (pwForm.newPassword.length < 8) return toast.error("পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।");
-            const res = await authClient.changePassword({
-              currentPassword: pwForm.currentPassword,
-              newPassword: pwForm.newPassword,
+            const current = normalizePasswordDigits(pwForm.currentPassword);
+            const attempt = (cur) => authClient.changePassword({
+              currentPassword: cur,
+              newPassword: normalizePasswordDigits(pwForm.newPassword),
               revokeOtherSessions: true,
             });
+            let res = await attempt(current);
+            if (res?.error && current !== pwForm.currentPassword) res = await attempt(pwForm.currentPassword);
             if (res?.error) return toast.error("বর্তমান পাসওয়ার্ড সঠিক নয়।");
             await fetch("/api/me/password-changed", { method: "POST" });
             toast.success("পাসওয়ার্ড বদলানো হয়েছে।");

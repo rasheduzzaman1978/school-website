@@ -12,6 +12,12 @@ export const normalizeDigits = (value) =>
     .trim()
     .replace(/[০-৯]/g, (digit) => "০১২৩৪৫৬৭৮৯".indexOf(digit));
 
+// পাসওয়ার্ডের বাংলা সংখ্যা → ইংরেজি সংখ্যা (বাকি অক্ষর হুবহু, trim নয়)।
+// পাসওয়ার্ড বসানো ও লগইন—সব জায়গায় একই নিয়ম, যাতে ১১২২৩৩৪৪ আর
+// 11223344 একই পাসওয়ার্ড হিসেবে কাজ করে।
+export const normalizePasswordDigits = (value) =>
+  String(value ?? "").replace(/[০-৯]/g, (digit) => "০১২৩৪৫৬৭৮৯".indexOf(digit));
+
 // ইংরেজি সংখ্যা → বাংলা সংখ্যা (প্রদর্শনের জন্য)
 export const toBengaliDigits = (value) =>
   String(value ?? "").replace(/\d/g, (digit) => "০১২৩৪৫৬৭৮৯"[digit]);

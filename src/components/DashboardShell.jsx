@@ -48,6 +48,12 @@ const MENUS = {
     { name: "ছুটির তালিকা", path: "/holidays", icon: "🌴" },
     { name: "ছুটির দরখাস্ত", path: "/leave", icon: "📝" },
     { name: "আমার হাজিরা", path: "/attendance", icon: "✅" },
+    { heading: "পড়াশোনা ও মজা" },
+    { name: "ফলাফল চেক", path: "/results/check", icon: "🔎", indent: true },
+    { name: "নোটিশ", path: "/notices", icon: "📢", indent: true },
+    { name: "ভর্তি তথ্য", path: "/admissions", icon: "🎒", indent: true },
+    { name: "ক্লাস রুটিন", path: "/teachers", icon: "🕘", indent: true },
+    { name: "বর্ণমালা ও নামতা", path: "/learn/posters", icon: "🔤", indent: true },
   ],
   pending: [{ name: "ড্যাশবোর্ড", path: "/dashboard", icon: "🏠" }],
 };

@@ -8,6 +8,7 @@ import { authClient } from "@/lib/auth-client";
 import { toBengaliDigits, formatStudentId, normalizePasswordDigits } from "@/lib/studentId";
 import PasswordInput from "@/components/PasswordInput";
 import LeaveHonoreeCard from "@/components/LeaveHonoreeCard";
+import StudentFunSection from "@/components/StudentFunSection";
 import { useCurrentAcademicYear } from "@/lib/useCurrentAcademicYear";
 
 const ICONS = {
@@ -15,7 +16,7 @@ const ICONS = {
   "প্রাপ্ত পরামর্শ বার্তা": "💬", "প্রমোশন": "⬆️", "বিদ্যালয়ের তথ্য সেটিংস": "🏫",
   "সনদপত্র": "🏅", "ফলাফল": "📊", "শিক্ষক তালিকা": "🧑‍🏫",
   "ফলাফল এন্ট্রি": "✏️", "শিক্ষার্থী সংখ্যা": "🔢", "পরীক্ষার সূচি": "🗓️",
-  "ছুটির তালিকা": "🌴", "আমার নম্বরপত্র": "📄", "আমার প্রোফাইল": "👤",
+  "ছুটির তালিকা": "🌴", "ফলাফল চেক": "🔎", "নোটিশ": "📢", "ভর্তি তথ্য": "🎒", "ক্লাস রুটিন": "🕘", "পরীক্ষার রুটিন": "🗓️", "বর্ণমালা ও নামতা": "🔤", "আমার নম্বরপত্র": "📄", "আমার প্রোফাইল": "👤",
 };
 const Card = ({ title, desc, href, badge }) => (
   <Link
@@ -314,9 +315,15 @@ export default function DashboardPage() {
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Card title="আমার নম্বরপত্র" desc="সব পরীক্ষার ফলাফল" href="/results" badge={student?.results?.length} />
-            <Card title="পরীক্ষার সূচি" desc="পরীক্ষার সময়সূচি" href="/exam-routine" />
+            <Card title="ফলাফল চেক" desc="পরীক্ষার ফলাফল দেখো" href="/results/check" />
+            <Card title="নোটিশ" desc="বিদ্যালয়ের সর্বশেষ নোটিশ" href="/notices" />
+            <Card title="ভর্তি তথ্য" desc="ভর্তি সংক্রান্ত তথ্য" href="/admissions" />
+            <Card title="ক্লাস রুটিন" desc="শিক্ষকদের রুটিন দেখো" href="/teachers" />
+            <Card title="পরীক্ষার রুটিন" desc="পরীক্ষার সময়সূচি" href="/exam-routine" />
             <Card title="ছুটির তালিকা" desc="২০২৭ সালের ছুটি" href="/holidays" />
+            <Card title="বর্ণমালা ও নামতা" desc="পোস্টার দেখো ও প্রিন্ট করো" href="/learn/posters" />
           </div>
+          <StudentFunSection name={student?.profile?.name} />
           {myAttendance?.perfectAttendance && (
             <div className="mt-6 rounded-2xl bg-gradient-to-r from-green-700 to-emerald-600 p-5 text-center text-white shadow">
               <div className="text-3xl">🏆</div>

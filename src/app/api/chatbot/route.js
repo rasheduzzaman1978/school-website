@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { FAQS } from "@/lib/chatbotKnowledge";
+import { FAQS, FALLBACK } from "@/lib/chatbotKnowledge";
 
 // সহায়তা বটের AI উত্তর (Google Gemini)।
 // GEMINI_API_KEY Vercel-এর Environment Variables-এ বসাতে হবে (Netlify-তেও একইভাবে) (কোডে নয়)।
@@ -8,6 +8,9 @@ import { FAQS } from "@/lib/chatbotKnowledge";
 // তথ্য (মোবাইল, জন্মতারিখ, পিন ইত্যাদি) এখানে পাঠানো হয় না।
 
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+// Gemini ধীর হলে সর্বোচ্চ এতক্ষণ অপেক্ষা; তারপর fallback উত্তর যাবে,
+// endpoint কখনো ঝুলে থাকবে না।
+const GEMINI_TIMEOUT_MS = 15000;
 const MAX_MESSAGE = 500;
 const WINDOW_MS = 60 * 1000;
 const MAX_PER_WINDOW = 10;
@@ -42,29 +45,33 @@ const SYSTEM_PROMPT = `তুমি গয়হাট্টা মডেল স
 জ্ঞানভাণ্ডার:
 ${KNOWLEDGE}`;
 
+function fallback(reason) {
+  return NextResponse.json({ fallback: true, reason, reply: FALLBACK });
+}
+
 export async function POST(request) {
   const ip =
     request.headers.get("x-nf-client-connection-ip") ||
     (request.headers.get("x-forwarded-for") || "").split(",")[0].trim() ||
     "unknown";
   if (rateLimited(ip)) {
-    return NextResponse.json({ fallback: true, reason: "rate_limit" });
+    return fallback("rate_limit");
   }
 
   let body;
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ fallback: true, reason: "bad_request" });
+    return fallback("bad_request");
   }
   const message = String(body?.message || "").trim().slice(0, MAX_MESSAGE);
   if (!message) {
-    return NextResponse.json({ fallback: true, reason: "empty" });
+    return fallback("empty");
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return NextResponse.json({ fallback: true, reason: "no_key" });
+    return fallback("no_key");
   }
 
   // আগের কথোপকথনের শেষ কয়েকটি বার্তা (শুধু লেখা, সীমিত দৈর্ঘ্য)
@@ -80,46 +87,51 @@ export async function POST(request) {
   }
   contents.push({ role: "user", parts: [{ text: message }] });
 
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), GEMINI_TIMEOUT_MS);
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 25000);
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey,
-        },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-          contents,
-          generationConfig: {
-            maxOutputTokens: 1024,
-            temperature: 0.4,
-            thinkingConfig: { thinkingLevel: "low" },
+    // fetch ও উত্তরের body পড়া — দুটোই একই timeout-এর ভেতরে;
+    // Promise.race নিশ্চিত করে endpoint কখনো ঝুলে থাকবে না।
+    const work = (async () => {
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey,
           },
-        }),
-        signal: controller.signal,
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+            contents,
+            generationConfig: {
+              maxOutputTokens: 512,
+              thinkingConfig: { thinkingLevel: "LOW" },
+            },
+          }),
+          signal: controller.signal,
+        }
+      );
+      if (!res.ok) {
+        return fallback(res.status === 429 ? "quota" : "api_error");
       }
+      const data = await res.json();
+      const text = (data?.candidates?.[0]?.content?.parts || [])
+        .map((part) => part.text || "")
+        .join("")
+        .trim();
+      if (!text) {
+        return fallback("empty_reply");
+      }
+      return NextResponse.json({ reply: text.slice(0, 2000) });
+    })();
+    const timeout = new Promise((resolve) =>
+      setTimeout(() => resolve(fallback("timeout")), GEMINI_TIMEOUT_MS + 1000)
     );
+    return await Promise.race([work, timeout]);
+  } catch (error) {
+    return fallback(error?.name === "AbortError" ? "timeout" : "network");
+  } finally {
     clearTimeout(timer);
-    if (!res.ok) {
-      return NextResponse.json({
-        fallback: true,
-        reason: res.status === 429 ? "quota" : "api_error",
-      });
-    }
-    const data = await res.json();
-    const text = (data?.candidates?.[0]?.content?.parts || [])
-      .map((part) => part.text || "")
-      .join("")
-      .trim();
-    if (!text) {
-      return NextResponse.json({ fallback: true, reason: "empty_reply" });
-    }
-    return NextResponse.json({ reply: text.slice(0, 2000) });
-  } catch {
-    return NextResponse.json({ fallback: true, reason: "network" });
   }
 }

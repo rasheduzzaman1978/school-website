@@ -3,7 +3,7 @@
 // দুই জায়গা থেকেই এখানে লেখা হয়; ঘণ্টার আইকন /api/notifications থেকে পড়ে।
 // দর্শকের অনুমতি অনুযায়ী সার্ভারেই ছাঁকা হয় — Admin সব, শিক্ষক নিজের/সংশ্লিষ্ট,
 // শিক্ষার্থী নিজের ফলাফল/ছুটি ও নোটিশ। লেখায় গোপন তথ্য (মোবাইল/জন্মতারিখ) থাকে না।
-import { resolveRole } from "@/lib/roles";
+import { resolveRole, GENERAL_ROLES } from "@/lib/roles";
 import { getSessionUser, getStudentIdentity } from "@/lib/session-role";
 import { activeNotices } from "@/lib/notices";
 
@@ -68,7 +68,7 @@ export async function syncNoticeNotifications() {
       title: "নতুন নোটিশ প্রকাশিত হয়েছে",
       body: n.title,
       href: `/notices/${n.id}`,
-      roles: ["admin", "teacher", "student"],
+      roles: ["admin", "teacher", "student", ...GENERAL_ROLES],
       dedupeKey: `notice:${n.id}:${n.publishDate || n.date}`,
       createdAt: when,
     });

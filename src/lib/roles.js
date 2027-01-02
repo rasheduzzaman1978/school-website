@@ -1,38 +1,47 @@
-// ব্যবহারকারীর ভূমিকা: admin (প্রধান শিক্ষক), teacher (সহকারী শিক্ষক),
-// student (শিক্ষার্থী, পিন লগইন), pending (অনুমোদনের অপেক্ষায়)।
-// পুরনো অ্যাকাউন্টে role ঘর নেই — সেটাই বিদ্যমান Admin অ্যাকাউন্ট,
-// তাই role না থাকলে admin ধরা হয় (Admin যেন কখনো আটকে না যান)।
+// ব্যবহারকারীর ভূমিকা। পুরনো অ্যাকাউন্টে role ঘর নেই — সেটাই বিদ্যমান
+// প্রধান শিক্ষক (Admin) অ্যাকাউন্ট, তাই role না থাকলে admin ধরা হয়
+// (Admin যেন কখনো আটকে না যান)। অজানা role থাকলে pending ধরা হয়।
+export const ROLE_OPTIONS = [
+  { value: "admin", label: "প্রধান শিক্ষক (Admin)" },
+  { value: "teacher", label: "সহকারী শিক্ষক" },
+  { value: "office_assistant", label: "অফিস সহকারী" },
+  { value: "caretaker", label: "দপ্তরী কাম নৈশপ্রহরী" },
+  { value: "peon", label: "পিয়ন" },
+  { value: "student", label: "শিক্ষার্থী" },
+  { value: "guardian", label: "অভিভাবক" },
+  { value: "other", label: "অন্যান্য" },
+  { value: "pending", label: "অনুমোদনের অপেক্ষায়" },
+];
+export const ALL_ROLES = ROLE_OPTIONS.map((o) => o.value);
+// অফিস সহকারী/দপ্তরী/পিয়ন/অভিভাবক/অন্যান্য: সাধারণ অনুমতি মাত্র
+// (ড্যাশবোর্ড, নিজের প্রোফাইল, নোটিশ) — শিক্ষক/Admin-এর ক্ষমতা নয়।
+export const GENERAL_ROLES = ["office_assistant", "caretaker", "peon", "guardian", "other"];
 export const resolveRole = (user) => {
   if (!user) return null;
   if (user.disabled) return "disabled";
-  // শিক্ষার্থী ভূমিকা শুধু নির্দিষ্ট শিক্ষার্থীর আইডির সঙ্গে যুক্ত থাকলেই
-  // কার্যকর; যুক্ত না থাকলে অনুমোদনের অপেক্ষায় ধরা হয়।
+  if (!user.role) return "admin";
   if (user.role === "student")
     return user.linkedStudentId ? "student" : "pending";
-  return user.role || "admin";
+  return ALL_ROLES.includes(user.role) ? user.role : "pending";
 };
 export const isAdmin = (user) => resolveRole(user) === "admin";
 export const isTeacherOrAdmin = (user) =>
   ["admin", "teacher"].includes(resolveRole(user));
+export const isGeneralRole = (role) => GENERAL_ROLES.includes(role);
 export const ROLE_LABELS = {
-  admin: "Admin (প্রধান শিক্ষক)",
-  teacher: "সহকারী শিক্ষক",
-  student: "শিক্ষার্থী",
-  pending: "অনুমোদনের অপেক্ষায়",
+  ...Object.fromEntries(ROLE_OPTIONS.map((o) => [o.value, o.label])),
   disabled: "বন্ধ করা হয়েছে",
 };
-
-// অনুমতি না থাকলে ভূমিকা অনুযায়ী বার্তা
 export const permissionMessage = (currentRole, allowedRoles = []) => {
   if (!currentRole) return "এটা দেখতে লগইন করতে হবে";
-  if (currentRole === "student")
+  if (currentRole === "student" || isGeneralRole(currentRole))
     return "এটি Admin ও শিক্ষকবৃন্দের জন্য";
   if (
     currentRole === "teacher" &&
     allowedRoles.length === 1 &&
     allowedRoles[0] === "admin"
   )
-    return "এটি শুধু Admin (প্রধান শিক্ষক)-এর জন্য";
+    return "এটি শুধু প্রধান শিক্ষক (Admin)-এর জন্য";
   if (currentRole === "pending")
     return "আপনার অ্যাকাউন্টের অনুমতি এখনো চালু হয়নি";
   if (currentRole === "disabled") return "আপনার অ্যাকাউন্টটি বন্ধ আছে";

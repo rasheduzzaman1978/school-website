@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireRole } from "@/lib/session-role";
-import { resolveRole } from "@/lib/roles";
+import { resolveRole, GENERAL_ROLES } from "@/lib/roles";
 import { normalizeMobile, isValidMobile, MOBILE_ERROR_MESSAGE } from "@/lib/mobile";
 import { validateProfileImage } from "@/lib/user-profile";
 import { ObjectId } from "mongodb";
@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 
 // নিজের প্রোফাইল — শিক্ষক/Admin। স্বাক্ষর শুধু নিজের লগইনেই আসে।
 export async function GET(request) {
-  const { user, error } = await requireRole(request, ["admin", "teacher"]);
+  const { user, error } = await requireRole(request, ["admin", "teacher", ...GENERAL_ROLES]);
   if (error) return error;
   const { authDb } = await import("@/lib/auth");
   const doc = await findUserDoc(authDb, user);
@@ -44,7 +44,7 @@ export async function GET(request) {
 
 // নিজের প্রোফাইল হালনাগাদ: নাম, মোবাইল, ছবি, স্বাক্ষর
 export async function PATCH(request) {
-  const { user, error } = await requireRole(request, ["admin", "teacher"]);
+  const { user, error } = await requireRole(request, ["admin", "teacher", ...GENERAL_ROLES]);
   if (error) return error;
   const body = await request.json().catch(() => ({}));
   const { authDb } = await import("@/lib/auth");

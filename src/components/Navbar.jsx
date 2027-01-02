@@ -20,7 +20,7 @@ import {
 
 import { Avatar, Button } from "@heroui/react";
 import { authClient } from "@/lib/auth-client";
-import { permissionMessage, resolveRole, ROLE_LABELS } from "@/lib/roles";
+import { permissionMessage, resolveRole, ROLE_LABELS, GENERAL_ROLES } from "@/lib/roles";
 import { toBengaliDigits } from "@/lib/studentId";
 import { PermissionModal } from "@/components/PermissionAlert";
 
@@ -98,8 +98,8 @@ export default function CustomNavbar() {
   const dropdownLinks = {
     "/": [
       { name: "হোম পেজ", path: "/" },
-      { name: "ড্যাশবোর্ড", path: "/dashboard", roles: ["admin", "teacher", "student", "pending"] },
-      { name: "প্রোফাইল", path: "/profile", roles: ["admin", "teacher"] },
+      { name: "ড্যাশবোর্ড", path: "/dashboard", roles: ["admin", "teacher", "student", "pending", ...GENERAL_ROLES] },
+      { name: "প্রোফাইল", path: "/profile", roles: ["admin", "teacher", ...GENERAL_ROLES] },
       { name: "বিদ্যালয়ের তথ্য সেটিংস", path: "/school-settings", roles: ["admin"] },
       { name: "ব্যবহারকারী ব্যবস্থাপনা", path: "/users", roles: ["admin"] },
     ],

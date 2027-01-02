@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
-import { ROLE_LABELS } from "@/lib/roles";
+import { ROLE_LABELS, ROLE_OPTIONS, GENERAL_ROLES } from "@/lib/roles";
 import { toBengaliDigits, formatStudentId, normalizeStudentId } from "@/lib/studentId";
 import PasswordInput from "@/components/PasswordInput";
 import ProfileImageUpload from "@/components/ProfileImageUpload";
@@ -15,7 +15,8 @@ const inputCls =
 export default function UsersPage() {
   const router = useRouter();
   const [users, setUsers] = useState([]);
-  const [form, setForm] = useState({ name: "", mobile: "", email: "", password: "", role: "teacher" });
+  const [form, setForm] = useState({ name: "", mobile: "", email: "", password: "", role: "teacher", studentId: "" });
+  const [createLookup, setCreateLookup] = useState(null);
   const [pinSingle, setPinSingle] = useState({ studentId: "", pin: "" });
   const [bulk, setBulk] = useState({ mode: "missing", currentClass: "", currentSection: "" });
   const [generated, setGenerated] = useState([]);
@@ -51,19 +52,36 @@ export default function UsersPage() {
 
   useEffect(() => { load(); }, [load]);
 
+  const verifyCreateStudent = async () => {
+    const id = normalizeStudentId(form.studentId);
+    if (!id) return toast.error("সঠিক শিক্ষার্থী আইডি দিন।");
+    const res = await fetch("/api/student-lookup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ studentId: id }) });
+    const data = await res.json().catch(() => null);
+    if (res.ok && data?.student) setCreateLookup(data.student);
+    else { setCreateLookup(null); toast.error(data?.message || "শিক্ষার্থী পাওয়া যায়নি।"); }
+  };
+
   const createUser = async (e) => {
     e.preventDefault();
+    const body = { ...form };
+    if (form.role === "student") {
+      const id = normalizeStudentId(form.studentId);
+      if (!id || !createLookup || normalizeStudentId(createLookup.studentId) !== id)
+        return toast.error("আগে শিক্ষার্থীর আইডি যাচাই করে নাম নিশ্চিত করুন।");
+      body.linkedStudentId = id;
+    }
+    delete body.studentId;
     setBusy(true);
     const res = await fetch("/api/users", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
+      body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => null);
     setBusy(false);
     if (res.ok) {
       toast.success(data.message);
-      setForm({ name: "", mobile: "", email: "", password: "", role: "teacher" });
+      setForm({ name: "", mobile: "", email: "", password: "", role: "teacher", studentId: "" }); setCreateLookup(null);
       load();
     } else toast.error(data?.message || "তৈরি করা যায়নি।");
   };
@@ -164,22 +182,32 @@ export default function UsersPage() {
       <div className="rounded-3xl bg-gradient-to-r from-emerald-800 via-emerald-600 to-teal-500 p-6 shadow-lg sm:p-8">
         <h1 className="text-3xl font-extrabold text-white sm:text-4xl">👥 ব্যবহারকারী ব্যবস্থাপনা</h1>
         <p className="mt-2 font-medium text-emerald-50">
-          সহকারী শিক্ষকের অ্যাকাউন্ট তৈরি/বন্ধ এবং শিক্ষার্থীদের পিন এখান থেকে হবে।
+          সব ভূমিকার অ্যাকাউন্ট তৈরি/বন্ধ, ভূমিকা বদল এবং শিক্ষার্থীদের পিন এখান থেকে হবে।
         </p>
       </div>
 
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <form onSubmit={createUser} className="rounded-2xl border-t-4 border-amber-400 bg-white p-5 shadow-md dark:bg-white/[0.04]">
-          <h2 className="text-xl font-bold">🧑‍🏫 নতুন শিক্ষক/Admin অ্যাকাউন্ট</h2>
+          <h2 className="text-xl font-bold">👥 নতুন ব্যবহারকারীর অ্যাকাউন্ট</h2>
           <div className="mt-4 space-y-3">
             <input required placeholder="নাম *" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={inputCls} />
             <input required inputMode="numeric" placeholder="মোবাইল নম্বর (লগইনের জন্য) *" value={form.mobile} onChange={(e) => setForm({ ...form, mobile: e.target.value })} className={inputCls} />
             <input type="email" placeholder="ইমেইল (ঐচ্ছিক)" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={inputCls} />
             <PasswordInput required placeholder="অস্থায়ী পাসওয়ার্ড (কমপক্ষে ৮ অক্ষর) *" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className={inputCls} />
-            <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })} className={inputCls}>
-              <option value="teacher">সহকারী শিক্ষক</option>
-              <option value="admin">Admin (প্রধান শিক্ষক)</option>
+            <label className="block text-sm font-semibold">ভূমিকা</label>
+            <select value={form.role} onChange={(e) => { setForm({ ...form, role: e.target.value }); setCreateLookup(null); }} className={inputCls}>
+              {ROLE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
+            {GENERAL_ROLES.includes(form.role) && <p className="text-xs text-slate-500">এই ভূমিকায় সাধারণ অনুমতি থাকবে—ড্যাশবোর্ড, নিজের প্রোফাইল ও নোটিশ; শিক্ষক/Admin-এর ক্ষমতা নয়।</p>}
+            {form.role === "student" && (
+              <div className="space-y-2">
+                <div className="flex gap-2">
+                  <input required placeholder="শিক্ষার্থীর আইডি (যেমন: ২৬১) *" value={form.studentId} onChange={(e) => { setForm({ ...form, studentId: e.target.value }); setCreateLookup(null); }} className={inputCls} />
+                  <button type="button" onClick={verifyCreateStudent} className="shrink-0 rounded-lg bg-slate-700 px-4 font-semibold text-white">যাচাই করুন</button>
+                </div>
+                {createLookup && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-800">✅ {createLookup.name} · {createLookup.currentClass} শ্রেণি · শাখা {createLookup.currentSection === "প্রযোজ্য নয়" ? "—" : createLookup.currentSection} · রোল {toBengaliDigits(createLookup.currentRoll ?? "")} · আইডি {formatStudentId(createLookup.studentId)}</p>}
+              </div>
+            )}
             <button disabled={busy} className="rounded-lg bg-emerald-600 px-5 py-2.5 font-semibold text-white disabled:opacity-50">
               অ্যাকাউন্ট তৈরি করুন
             </button>
@@ -207,9 +235,7 @@ export default function UsersPage() {
                         Inactive (বন্ধ)
                       </span>
                     )}
-                    {u.role === "admin" && (
-                      <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-xs font-bold text-white">Admin (প্রধান শিক্ষক)</span>
-                    )}
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold text-white ${u.role === "admin" ? "bg-amber-500" : u.role === "teacher" ? "bg-emerald-600" : u.role === "student" ? "bg-sky-600" : u.role === "pending" ? "bg-orange-500" : "bg-teal-600"}`}>{ROLE_LABELS[u.role] || u.role}</span>
                     {u.id === meId && (
                       <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-xs font-bold text-white">আপনি</span>
                     )}
@@ -347,11 +373,9 @@ export default function UsersPage() {
             </p>
             <div className="mt-4 space-y-3">
               <select value={roleForm.role} onChange={(e) => setRoleForm({ ...roleForm, role: e.target.value })} className={inputCls}>
-                <option value="pending">অনুমোদনের অপেক্ষায় (কোনো ক্ষমতা নেই)</option>
-                <option value="student">শিক্ষার্থী</option>
-                <option value="teacher">সহকারী শিক্ষক</option>
-                <option value="admin">Admin (প্রধান শিক্ষক)</option>
+                {ROLE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.value === "pending" ? "অনুমোদনের অপেক্ষায় (কোনো ক্ষমতা নেই)" : o.label}</option>)}
               </select>
+              {GENERAL_ROLES.includes(roleForm.role) && <p className="text-xs text-slate-500">এই ভূমিকায় সাধারণ অনুমতি থাকবে—ড্যাশবোর্ড, নিজের প্রোফাইল ও নোটিশ; শিক্ষক/Admin-এর ক্ষমতা নয়।</p>}
               {roleForm.role === "student" && (
                 <>
                   <div className="flex gap-2">

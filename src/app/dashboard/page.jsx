@@ -10,6 +10,7 @@ import PasswordInput from "@/components/PasswordInput";
 import LeaveHonoreeCard from "@/components/LeaveHonoreeCard";
 import StudentFunSection from "@/components/StudentFunSection";
 import { useCurrentAcademicYear } from "@/lib/useCurrentAcademicYear";
+import { ROLE_LABELS, GENERAL_ROLES } from "@/lib/roles";
 
 const ICONS = {
   "শিক্ষার্থী তথ্য": "🧑‍🎓", "ব্যবহারকারী ব্যবস্থাপনা": "👥", "ভর্তি আবেদন": "📝",
@@ -157,11 +158,7 @@ export default function DashboardPage() {
     <section className="mx-auto max-w-6xl px-4 py-10">
       <div className="rounded-3xl bg-gradient-to-r from-emerald-800 via-emerald-600 to-teal-500 p-6 shadow-lg sm:p-8">
       <h1 className="text-3xl font-extrabold text-white sm:text-4xl">
-        {me.role === "admin" && "Admin ড্যাশবোর্ড"}
-        {me.role === "teacher" && "শিক্ষক ড্যাশবোর্ড"}
-        {me.role === "student" && "শিক্ষার্থী ড্যাশবোর্ড"}
-        {me.role === "pending" && "অনুমোদনের অপেক্ষায়"}
-        {me.role === "disabled" && "অ্যাকাউন্ট বন্ধ"}
+        {me.role === "admin" ? "প্রধান শিক্ষক (Admin) ড্যাশবোর্ড" : me.role === "teacher" ? "সহকারী শিক্ষক ড্যাশবোর্ড" : me.role === "disabled" ? "অ্যাকাউন্ট বন্ধ" : `${ROLE_LABELS[me.role] || ""} ড্যাশবোর্ড`}
       </h1>
       {me.role === "student" && student?.profile?.name && (
         <p className="mt-2 font-medium text-emerald-50">স্বাগতম, {student.profile.name}</p>
@@ -234,7 +231,7 @@ export default function DashboardPage() {
                   🟢 {o.name}
                   <span className="text-emerald-600 dark:text-emerald-300">
                     {" · "}
-                    {o.role === "admin" ? "Admin" : o.role === "teacher" ? "সহকারী শিক্ষক" : o.role === "student" ? `শিক্ষার্থী${o.detail ? ` (${o.detail})` : ""}` : o.role}
+                    {o.role === "student" ? `শিক্ষার্থী${o.detail ? ` (${o.detail})` : ""}` : ROLE_LABELS[o.role] || o.role}
                   </span>
                 </li>
               ))}
@@ -272,6 +269,13 @@ export default function DashboardPage() {
           <Card title="পরীক্ষার সূচি" desc="পরীক্ষার সময়সূচি" href="/exam-routine" />
           <Card title="ছুটির তালিকা" desc="২০২৭ সালের ছুটি" href="/holidays" />
           <Card title="আমার প্রোফাইল" desc="নাম, মোবাইল, ছবি ও স্বাক্ষর" href="/profile" />
+        </div>
+      )}
+
+      {GENERAL_ROLES.includes(me.role) && (
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Card title="নোটিশ" desc="বিদ্যালয়ের সর্বশেষ নোটিশ" href="/notices" />
+          <Card title="আমার প্রোফাইল" desc="নাম, মোবাইল, ছবি ও পাসওয়ার্ড" href="/profile" />
         </div>
       )}
 

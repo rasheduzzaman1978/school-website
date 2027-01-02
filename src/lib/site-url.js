@@ -12,7 +12,8 @@
 // করা হয় — লোকাল .env ফাইল import করলে এই ভুলটাই হয় এবং Google
 // "redirect_uri_mismatch" দেখায়।
 
-const FALLBACK_BASE_URL = "https://goyhatta-mgps.netlify.app";
+// প্রধান ঠিকানা Vercel (2027-01-02 থেকে); Netlify ঠিকানাও trustedOrigins-এ আছে
+const FALLBACK_BASE_URL = "https://goyhatta-mgps.vercel.app";
 
 function normalizeUrl(value) {
   if (!value || typeof value !== "string") return null;

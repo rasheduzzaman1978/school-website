@@ -5,7 +5,7 @@
 // অফিসার বরাবর; শিক্ষার্থী: প্রধান শিক্ষক বরাবর।
 
 import { toBengaliDigits } from "@/lib/studentId";
-import { daysLabelBn, formatDateLongBn } from "@/lib/leave";
+import { LEAVE_TYPE_LABELS, daysLabelBn, formatDateLongBn } from "@/lib/leave";
 
 const SCHOOL = "গয়হাট্টা মডেল সরকারি প্রাথমিক বিদ্যালয়";
 const PLACE = "উল্লাপাড়া, সিরাজগঞ্জ";
@@ -103,29 +103,30 @@ export default function LeaveApplicationLetter({ app }) {
       SCHOOL,
     ];
   } else {
+    // সহকারী শিক্ষক ও অন্য কর্মচারী (অফিস সহকারী/দপ্তরী কাম নৈশপ্রহরী/
+    // পিয়ন/অন্যান্য): প্রধান শিক্ষক বরাবর; পদবি ধরন অনুযায়ী।
+    const designation = LEAVE_TYPE_LABELS[app.type] || "সহকারী শিক্ষক";
     addressee = ["প্রধান শিক্ষক", SCHOOL, `${PLACE}।`];
     subject = `বিষয়ঃ ${daysLabelBn(days)} দিনের নৈমিত্তিক ছুটির জন্য আবেদন।`;
     body = (
       <>
         <p className="text-justify leading-8">
           সবিনয় নিবেদন এই যে, আমি নিম্নস্বাক্ষরকারী আপনার অধীনে {SCHOOL}ের
-          একজন সহকারী শিক্ষক হিসেবে কর্মরত আছি। {app.reason} কারণে আগামী{" "}
+          একজন {designation} হিসেবে কর্মরত আছি। {app.reason} কারণে আগামী{" "}
           {dateRange} {daysLabelBn(days)} দিন ছুটির বিশেষ প্রয়োজন।
         </p>
         <p className="mt-5 text-justify leading-8">
           প্রকাশ থাকে যে, আমি চলতি শিক্ষাবর্ষে {daysLabelBn(used)} দিন নৈমিত্তিক
-          ছুটি ভোগ করেছি। আরও প্রকাশ থাকে যে, আমি নৈমিত্তিক ছুটিতে থাকাকালীন
-          আমার ক্লাসগুলো জনাব {app.substituteName || "………………"} সহকারী শিক্ষক
-          নিবেন।
+          ছুটি ভোগ করেছি।
+          {app.substituteName
+            ? app.type === "teacher"
+              ? ` আরও প্রকাশ থাকে যে, আমি নৈমিত্তিক ছুটিতে থাকাকালীন আমার ক্লাসগুলো জনাব ${app.substituteName} সহকারী শিক্ষক নিবেন।`
+              : ` আরও প্রকাশ থাকে যে, আমি নৈমিত্তিক ছুটিতে থাকাকালীন আমার দায়িত্ব জনাব ${app.substituteName} পালন করবেন।`
+            : ""}
         </p>
       </>
     );
-    applicantLines = [
-      app.applicantName,
-      "সহকারী শিক্ষক",
-      SCHOOL,
-      `${PLACE}।`,
-    ];
+    applicantLines = [app.applicantName, designation, SCHOOL, `${PLACE}।`];
   }
 
   return (
@@ -161,10 +162,11 @@ export default function LeaveApplicationLetter({ app }) {
         <SignatureBlock
           signature={app.applicantSignature}
           lines={applicantLines}
-          boldFirst={app.type !== "teacher"}
+          boldFirst={app.type === "head" || app.type === "student"}
           className="min-w-[300px] flex-1"
         />
-        {app.type !== "student" && (
+        {app.type !== "student" &&
+          (app.substituteName || app.type === "head" || app.type === "teacher") && (
           <div>
             <p className="mb-1">অবগত হলাম</p>
             <SignatureBlock

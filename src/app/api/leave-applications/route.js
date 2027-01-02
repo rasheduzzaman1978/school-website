@@ -2,7 +2,13 @@ import { NextResponse } from "next/server";
 import { ObjectId } from "mongodb";
 import { getSessionUser, getStudentIdentity } from "@/lib/session-role";
 import { resolveRole } from "@/lib/roles";
-import { CASUAL_LEAVE_TOTAL, leaveDays, todayIsoDhaka } from "@/lib/leave";
+import {
+  CASUAL_LEAVE_TOTAL,
+  LEAVE_STAFF_ROLES,
+  leaveDays,
+  leaveTypeForRole,
+  todayIsoDhaka,
+} from "@/lib/leave";
 import { createNotification } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
@@ -82,7 +88,11 @@ async function studentProfile(studentId) {
 async function usedDays(col, applicantId) {
   const year = todayIsoDhaka().slice(0, 4);
   const approved = await col
-    .find({ applicantId, status: "approved", type: { $in: ["teacher", "head"] } })
+    .find({
+      applicantId,
+      status: "approved",
+      type: { $in: ["teacher", "head", ...LEAVE_STAFF_ROLES] },
+    })
     .toArray();
   return approved
     .filter((a) => String(a.fromDate || "").startsWith(year))
@@ -93,13 +103,16 @@ const publicApp = (a) => ({ ...a, _id: String(a._id) });
 
 export async function GET(request) {
   const who = await identify(request);
-  if (!who || !["admin", "teacher", "student"].includes(who.kind))
+  if (
+    !who ||
+    !["admin", "teacher", "student", ...LEAVE_STAFF_ROLES].includes(who.kind)
+  )
     return unauthorized();
   const { authDb, col } = await getCollection();
 
   let filter;
   if (who.kind === "admin") filter = {};
-  else if (who.kind === "teacher") {
+  else if (who.kind !== "student") {
     const meDoc0 = await userDoc(authDb, who.user);
     const myIds = [...new Set([who.user.id, meDoc0?.id, meDoc0 ? String(meDoc0._id) : null].filter(Boolean).map(String))];
     filter = {
@@ -133,6 +146,14 @@ export async function GET(request) {
     const used = await usedDays(col, who.user.id);
     me = {
       id: who.user.id,
+      // সম্মতির তালিকা মেলাতে নিজের সব id রূপ (পুরনো id ঘর / _id)
+      ids: [
+        ...new Set(
+          [who.user.id, doc?.id, doc ? String(doc._id) : null]
+            .filter(Boolean)
+            .map(String)
+        ),
+      ],
       name: doc?.name || who.user.name,
       signature: doc?.signature || null,
       usedDays: used,
@@ -174,7 +195,10 @@ async function notifyAdmin(subject, lines) {
 
 export async function POST(request) {
   const who = await identify(request);
-  if (!who || !["admin", "teacher", "student"].includes(who.kind))
+  if (
+    !who ||
+    !["admin", "teacher", "student", ...LEAVE_STAFF_ROLES].includes(who.kind)
+  )
     return unauthorized();
   const body = await request.json().catch(() => ({}));
   const reason = String(body.reason || "").trim().slice(0, 1000);
@@ -224,6 +248,7 @@ export async function POST(request) {
     doc = {
       ...base,
       type: "student",
+      applicantRole: "student",
       applicantId: `student:${who.studentId}`,
       applicantName: profile.name,
       student: profile,
@@ -267,7 +292,8 @@ export async function POST(request) {
       );
     doc = {
       ...base,
-      type: who.kind === "admin" ? "head" : "teacher",
+      type: leaveTypeForRole(who.kind),
+      applicantRole: who.kind,
       applicantId: who.user.id,
       applicantName: meDoc?.name || who.user.name,
       student: null,

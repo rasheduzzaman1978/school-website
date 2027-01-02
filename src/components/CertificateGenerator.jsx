@@ -1128,7 +1128,7 @@ export default function CertificateGenerator({ type }) {
                 {body}
               </div>
 
-              <div className={`mt-auto flex items-end justify-between [break-inside:avoid] ${isLandscape ? (compact ? "pb-2 pt-4 print:pb-[3mm] print:pt-[5mm]" : "pb-6 pt-8 print:pb-[6mm] print:pt-[10mm]") : compact ? "pb-16 pt-6 print:pb-[18mm]" : "pb-40 pt-10 print:pb-[46mm]"}`}>
+              <div className={`mt-auto flex items-end justify-between [break-inside:avoid] ${isLandscape ? (compact ? "pb-4 pt-4 print:pb-[7mm] print:pt-[5mm]" : "pb-8 pt-8 print:pb-[10mm] print:pt-[10mm]") : compact ? "pb-16 pt-6 print:pb-[18mm]" : "pb-40 pt-10 print:pb-[46mm]"}`}>
                 <div className="text-center">
                   <div className="mb-1 flex h-12 w-48 items-end justify-center border-b border-slate-600">
                     {classTeacherSignature && (

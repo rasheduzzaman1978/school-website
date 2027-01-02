@@ -49,6 +49,15 @@ const LEAVE_REASONS = [
 ];
 const OTHER_REASON = "অন্যান্য";
 
+// বাতিলের সাধারণ কারণ — ড্রপডাউন থেকে বেছে নেওয়া যায়, লিখেও দেওয়া যায়
+const REJECTION_REASONS = [
+  "বিদ্যালয়ের কাজের প্রয়োজনে",
+  "পরীক্ষা/জরুরি কাজ থাকায়",
+  "বিকল্প ব্যবস্থা না থাকায়",
+  "ছুটির সীমা অতিক্রম করায়",
+  "তারিখ/তথ্য সঠিক না থাকায়",
+];
+
 export default function LeavePage() {
   const [loading, setLoading] = useState(true);
   const [role, setRole] = useState(null);
@@ -65,6 +74,8 @@ export default function LeavePage() {
   const [pageSize, setPageSize] = useState("10");
   const [consentPage, setConsentPage] = useState(1);
   const [consentPageSize, setConsentPageSize] = useState("10");
+  const [rejectTarget, setRejectTarget] = useState(null);
+  const [rejectReason, setRejectReason] = useState("");
   const letterRef = useRef(null);
   const previewRef = useRef(null);
 
@@ -176,7 +187,7 @@ export default function LeavePage() {
     }
   };
 
-  const act = async (app, action) => {
+  const act = async (app, action, extra = {}) => {
     if (action === "delete" && !window.confirm("এই দরখাস্তটি মুছে ফেলবেন?"))
       return;
     setBusyId(app._id);
@@ -184,11 +195,18 @@ export default function LeavePage() {
       const res = await fetch(`/api/leave-applications/${app._id}`, {
         method: action === "delete" ? "DELETE" : "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: action === "delete" ? undefined : JSON.stringify({ action }),
+        body:
+          action === "delete"
+            ? undefined
+            : JSON.stringify({ action, ...extra }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.message || "কাজটি করা যায়নি।");
       toast.success(data.message);
+      if (action === "reject") {
+        setRejectTarget(null);
+        setRejectReason("");
+      }
       if (action === "delete") setSelected(null);
       else if (selected?._id === app._id) setSelected(data.application);
       await load();
@@ -305,6 +323,11 @@ export default function LeavePage() {
             : " · সম্মতি বাকি"}
         </p>
       )}
+      {app.status === "rejected" && app.rejectionReason && (
+        <p className="mt-2 rounded-xl bg-red-50 px-3 py-2 font-semibold text-red-800 ring-1 ring-red-200">
+          বাতিলের কারণ: {app.rejectionReason}
+        </p>
+      )}
       <p className="mt-1 text-sm text-gray-500">
         জমা: {formatTimestampBn(app.createdAt)}
         {app.decidedAt &&
@@ -367,7 +390,10 @@ export default function LeavePage() {
               <button
                 type="button"
                 disabled={busyId === app._id}
-                onClick={() => act(app, "reject")}
+                onClick={() => {
+                  setRejectTarget(app);
+                  setRejectReason("");
+                }}
                 className="rounded-lg bg-red-500 px-4 py-2 text-sm font-bold text-white hover:bg-red-600 disabled:opacity-60"
               >
                 বাতিল
@@ -520,6 +546,11 @@ export default function LeavePage() {
               বন্ধ করুন
             </button>
           </div>
+          {selected.status === "rejected" && selected.rejectionReason && (
+            <p className="mb-3 rounded-xl bg-red-50 px-4 py-2.5 font-semibold text-red-800 ring-1 ring-red-200 print:hidden">
+              বাতিলের কারণ: {selected.rejectionReason}
+            </p>
+          )}
           {selected.status !== "approved" && (
             <p className="mb-3 rounded-xl bg-amber-50 px-4 py-2.5 font-semibold text-amber-800 ring-1 ring-amber-200 print:hidden">
               {selected.status === "pending_consent"
@@ -796,6 +827,94 @@ export default function LeavePage() {
           </div>
           <PaginationControls total={visibleApps.length} shown={paginate(visibleApps, page, pageSize).paged.length} page={page} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={setPageSize} />
         </section>
+      )}
+
+      {rejectTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 print:hidden">
+          <div className="w-full max-w-md rounded-3xl bg-white p-6 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <h2 className="text-xl font-extrabold text-red-800">
+                দরখাস্ত বাতিল করুন
+              </h2>
+              <button
+                type="button"
+                aria-label="বন্ধ করুন"
+                onClick={() => setRejectTarget(null)}
+                className="rounded-full bg-gray-100 px-3 py-1 font-bold text-gray-700 hover:bg-gray-200"
+              >
+                ✕
+              </button>
+            </div>
+            <p className="mt-1 text-gray-600">
+              {rejectTarget.applicantName}-এর দরখাস্ত। বাতিলের কারণ আবেদনকারী
+              তালিকা ও নোটিফিকেশনে দেখতে পাবেন।
+            </p>
+            <label className="mt-4 block font-bold text-gray-800">
+              বাতিলের কারণ <span className="text-red-600">*</span>
+            </label>
+            <select
+              value={
+                REJECTION_REASONS.includes(rejectReason)
+                  ? rejectReason
+                  : rejectReason
+                    ? OTHER_REASON
+                    : ""
+              }
+              onChange={(e) => {
+                const choice = e.target.value;
+                setRejectReason(
+                  choice === OTHER_REASON
+                    ? REJECTION_REASONS.includes(rejectReason)
+                      ? ""
+                      : rejectReason
+                    : choice
+                );
+              }}
+              className={inputCls}
+            >
+              <option value="">কারণ বেছে নিন</option>
+              {REJECTION_REASONS.map((reason) => (
+                <option key={reason} value={reason}>
+                  {reason}
+                </option>
+              ))}
+              <option value={OTHER_REASON}>{OTHER_REASON} (নিজে লিখুন)</option>
+            </select>
+            <textarea
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              rows={3}
+              placeholder="অথবা নিজের মতো করে বাতিলের কারণ লিখুন"
+              className={`${inputCls} mt-2`}
+            />
+            <div className="mt-5 flex gap-2">
+              <button
+                type="button"
+                disabled={busyId === rejectTarget._id || !rejectReason.trim()}
+                onClick={() =>
+                  act(rejectTarget, "reject", {
+                    rejectionReason: rejectReason.trim(),
+                  })
+                }
+                className="flex-1 rounded-xl bg-red-600 px-5 py-3 font-extrabold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                বাতিল করুন
+              </button>
+              <button
+                type="button"
+                onClick={() => setRejectTarget(null)}
+                className="rounded-xl bg-white px-5 py-3 font-bold text-gray-700 ring-1 ring-gray-300 hover:bg-gray-50"
+              >
+                ফিরে যান
+              </button>
+            </div>
+            {!rejectReason.trim() && (
+              <p className="mt-2 text-sm font-semibold text-red-700">
+                বাতিলের কারণ বেছে নিন অথবা লিখুন।
+              </p>
+            )}
+          </div>
+        </div>
       )}
     </main>
   );

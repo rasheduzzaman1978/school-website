@@ -120,8 +120,15 @@ export async function PATCH(request, { params }) {
         : ["pending_approval", "pending_consent"];
     if (!allowed.includes(doc.status))
       return fail("এই দরখাস্তের সিদ্ধান্ত আগেই হয়েছে।", 400);
+    // বাতিলে কারণ বাধ্যতামূলক — আবেদনকারী তালিকা ও নোটিফিকেশনে দেখবেন
+    const rejectionReason = String(body.rejectionReason || "")
+      .trim()
+      .slice(0, 500);
+    if (action === "reject" && !rejectionReason)
+      return fail("বাতিলের কারণ বেছে নিন অথবা লিখুন।", 400);
     updates = {
       status: action === "approve" ? "approved" : "rejected",
+      rejectionReason: action === "reject" ? rejectionReason : null,
       decidedAt: now,
       decidedBy: who.user.name || "Admin",
     };
@@ -160,7 +167,10 @@ export async function PATCH(request, { params }) {
           : action === "approve"
             ? "ছুটির দরখাস্ত অনুমোদিত হয়েছে"
             : "ছুটির দরখাস্ত বাতিল করা হয়েছে",
-    body: `${doc.applicantName} — ${doc.days} দিনের ছুটির আবেদন`,
+    body:
+      action === "reject"
+        ? `${doc.applicantName} — বাতিলের কারণ: ${updates.rejectionReason}`
+        : `${doc.applicantName} — ${doc.days} দিনের ছুটির আবেদন`,
     href: "/leave",
     // সম্মতির খবর শুধু আবেদনকারীকে; চূড়ান্ত জমার খবর Admin-কে
     roles:
@@ -183,7 +193,7 @@ export async function PATCH(request, { params }) {
             : "দরখাস্ত জমা হয়েছে, প্রধান শিক্ষকের কাছে পাঠানো হয়েছে। অনুমোদনের পর প্রিন্ট/PDF করা যাবে।"
           : action === "approve"
             ? "দরখাস্ত অনুমোদিত হয়েছে।"
-            : "দরখাস্ত বাতিল করা হয়েছে।",
+            : `দরখাস্ত বাতিল করা হয়েছে। বাতিলের কারণ: ${updates.rejectionReason}`,
     application: { ...doc, ...updates, _id: String(doc._id) },
   });
 }

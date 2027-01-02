@@ -10,6 +10,7 @@ import {
   buildPhoneLink,
   isValidEmail,
 } from "@/data/teachers";
+import LeaveHonoreeCard from "@/components/LeaveHonoreeCard";
 
 const normalizeName = (name) =>
   String(name || "").replace(/[।.,]/g, " ").replace(/\s+/g, " ").trim().toLowerCase();
@@ -48,6 +49,8 @@ export default function TeachersPage() {
             {schoolInfo.name}-এর অভিজ্ঞ ও দক্ষ শিক্ষকগণ
           </p>
         </header>
+
+        <LeaveHonoreeCard />
 
         {/* Introduction */}
         <section className="mb-6 sm:mb-8 lg:mb-10 rounded-2xl bg-white dark:bg-zinc-900 p-4 sm:p-6 shadow-md border border-slate-200 dark:border-zinc-800">

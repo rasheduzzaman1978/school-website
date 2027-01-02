@@ -7,6 +7,7 @@ import { toast } from "react-toastify";
 import { authClient } from "@/lib/auth-client";
 import { toBengaliDigits, formatStudentId, normalizePasswordDigits } from "@/lib/studentId";
 import PasswordInput from "@/components/PasswordInput";
+import LeaveHonoreeCard from "@/components/LeaveHonoreeCard";
 import { useCurrentAcademicYear } from "@/lib/useCurrentAcademicYear";
 
 const ICONS = {
@@ -242,6 +243,8 @@ export default function DashboardPage() {
           )}
         </div>
       )}
+
+      {me.role === "admin" && <LeaveHonoreeCard preview />}
 
       {me.role === "admin" && (
         <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
